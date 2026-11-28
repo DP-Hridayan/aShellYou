@@ -4,11 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -19,10 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,10 +42,13 @@ import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.CodePairingStage
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.inputfield.DigitBoxInputField
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
 private const val PAIRING_CODE_LENGTH = 6
+private const val BRING_INTO_VIEW_SETTLE_MS = 50L
 private val PROGRESS_SIZE = 16.dp
 private val PROGRESS_STROKE = 2.dp
 private val PROGRESS_SPACING = 10.dp
@@ -61,11 +73,18 @@ fun DiscoveredDeviceCard(
     errorMessage: String? = null,
     onPair: (pairingCode: String) -> Unit = {},
     onCodeChange: () -> Unit = {},
-    initialCode: String = ""
+    initialCode: String = "",
+    sessionKey: Any = Unit
 ) {
-    val pairingCodeState = rememberTextFieldState(initialText = initialCode)
+    val pairingCodeState = remember(service.key, sessionKey) {
+        TextFieldState(initialText = initialCode)
+    }
     val currentOnCodeChange by rememberUpdatedState(onCodeChange)
     val isBusy = stage != CodePairingStage.Idle
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var isInputFocused by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
 
     LaunchedEffect(pairingCodeState) {
         snapshotFlow { pairingCodeState.text.toString() }
@@ -74,8 +93,21 @@ fun DiscoveredDeviceCard(
             .collect { currentOnCodeChange() }
     }
 
+    LaunchedEffect(isInputFocused) {
+        if (!isInputFocused) return@LaunchedEffect
+        snapshotFlow { imeInsets.getBottom(density) }
+            .collectLatest { imeBottom ->
+                if (imeBottom > 0) {
+                    delay(BRING_INTO_VIEW_SETTLE_MS)
+                    bringIntoViewRequester.bringIntoView()
+                }
+            }
+    }
+
     CustomCard(
-        modifier = modifier,
+        modifier = modifier
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { isInputFocused = it.hasFocus },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface

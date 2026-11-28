@@ -3,15 +3,20 @@ package `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.screens
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
@@ -121,6 +126,29 @@ fun PairingOtherDeviceScreen(
 
     val tabs = PairingTab.entries
     val pagerState = rememberPagerState(initialPage = 0) { tabs.size }
+    val isKeyboardVisible by isKeyboardVisible()
+    var wasCollapsedForIme by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pagerState.currentPage, isKeyboardVisible) {
+        if (tabs[pagerState.currentPage] == PairingTab.CodePair && isKeyboardVisible) {
+            val currentOffset = scrollBehavior.state.heightOffset
+            val targetOffset = scrollBehavior.state.heightOffsetLimit
+            if (currentOffset > targetOffset) {
+                wasCollapsedForIme = true
+                animate(initialValue = currentOffset, targetValue = targetOffset) { value, _ ->
+                    scrollBehavior.state.heightOffset = value
+                }
+            }
+        } else if (!isKeyboardVisible && wasCollapsedForIme) {
+            wasCollapsedForIme = false
+            val currentOffset = scrollBehavior.state.heightOffset
+            if (currentOffset < 0f) {
+                animate(initialValue = currentOffset, targetValue = 0f) { value, _ ->
+                    scrollBehavior.state.heightOffset = value
+                }
+            }
+        }
+    }
 
     var wasReconnectCancelled by remember { mutableStateOf(false) }
     var lastReconnectingDeviceId by remember { mutableStateOf<String?>(null) }
@@ -234,7 +262,7 @@ fun PairingOtherDeviceScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.safeDrawing,
+        contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -263,6 +291,7 @@ fun PairingOtherDeviceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
             if (!isWifiConnected) {
@@ -589,6 +618,7 @@ fun CodePairTab(
 ) {
     val wifiAdbState by viewModel.state.collectAsStateWithLifecycle()
     val discoveredServices by viewModel.discoveredPairingServices.collectAsStateWithLifecycle()
+    val codeDiscoverySession by viewModel.codeDiscoverySession.collectAsStateWithLifecycle()
     val pairingServiceKey by viewModel.pairingServiceKey.collectAsStateWithLifecycle()
     val codePairingError by viewModel.codePairingError.collectAsStateWithLifecycle()
     val isKeyboardVisible = isKeyboardVisible()
@@ -596,6 +626,7 @@ fun CodePairTab(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -652,7 +683,10 @@ fun CodePairTab(
             )
         }
 
-        items(discoveredServices, key = { it.key }) { service ->
+        items(
+            discoveredServices,
+            key = { "$codeDiscoverySession:${it.key}" }
+        ) { service ->
             DiscoveredDeviceCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -663,7 +697,8 @@ fun CodePairTab(
                 onPair = { pairingCode ->
                     viewModel.pairWithCode(service, pairingCode)
                 },
-                onCodeChange = { viewModel.clearCodePairingError() }
+                onCodeChange = { viewModel.clearCodePairingError() },
+                sessionKey = codeDiscoverySession
             )
         }
 
@@ -694,9 +729,7 @@ fun CodePairTab(
         }
 
         item {
-            if (!isKeyboardVisible.value) {
-                Spacer(modifier = Modifier.height(32.dp))
-            }
+            Spacer(modifier = Modifier.height(if (isKeyboardVisible.value) 16.dp else 32.dp))
         }
     }
 }

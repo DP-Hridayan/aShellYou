@@ -16,6 +16,8 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.CodePairingStage
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.PairingDiscoveryMode
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.reachablePort
+import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.removeDiscoveredPairingService
+import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.upsertDiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.EnableAdbTcpIpUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.model.TcpIpEnableUiState
@@ -75,6 +77,11 @@ class WifiAdbViewModel @Inject constructor(
     val discoveredPairingServices: StateFlow<List<DiscoveredPairingService>> =
         _discoveredPairingServices.asStateFlow()
 
+    private val _codeDiscoverySession = MutableStateFlow(0)
+
+    /** Monotonic token bumped on each code-discovery start so stale UI input state is never reused. */
+    val codeDiscoverySession: StateFlow<Int> = _codeDiscoverySession.asStateFlow()
+
     /**
      * Set a device to disconnected state.
      * Used when WiFi is lost or device should be marked as disconnected.
@@ -113,7 +120,16 @@ class WifiAdbViewModel @Inject constructor(
         viewModelScope.launch {
             WifiAdbConnection.state.collect { state ->
                 if (state.isLoading || state.isConnected) cancelQrExpiryTimer()
-                if (state.isConnected) _pairingServiceKey.value = null
+                if (state.isConnected) {
+                    val pairedKey = _pairingServiceKey.value
+                    _pairingServiceKey.value = null
+                    if (pairedKey != null) {
+                        _discoveredPairingServices.value = removeDiscoveredPairingService(
+                            current = _discoveredPairingServices.value,
+                            serviceKey = pairedKey
+                        )
+                    }
+                }
             }
         }
     }
@@ -333,15 +349,15 @@ class WifiAdbViewModel @Inject constructor(
      * Used when "Pair Using Code" tab is opened.
      */
     private fun startCodePairingDiscovery() {
+        _codeDiscoverySession.value += 1
+        _codePairingError.value = null
         _discoveredPairingServices.value = emptyList()
         wifiAdbRepository.startCodePairingDiscovery(
             onPairingServiceFound = { service ->
-                val current = _discoveredPairingServices.value.toMutableList()
-                // Avoid duplicates
-                if (current.none { it.key == service.key }) {
-                    current.add(service)
-                    _discoveredPairingServices.value = current
-                }
+                _discoveredPairingServices.value = upsertDiscoveredPairingService(
+                    current = _discoveredPairingServices.value,
+                    incoming = service
+                )
             },
             onPairingServiceLost = { serviceName ->
                 val current = _discoveredPairingServices.value.toMutableList()
@@ -357,6 +373,7 @@ class WifiAdbViewModel @Inject constructor(
     private fun stopCodePairingDiscovery() {
         wifiAdbRepository.stopCodePairingDiscovery()
         _discoveredPairingServices.value = emptyList()
+        _codePairingError.value = null
     }
 
     /**
@@ -379,11 +396,23 @@ class WifiAdbViewModel @Inject constructor(
             pairingCode = pairingCode,
             callback = object : WifiAdbRepositoryImpl.MdnsDiscoveryCallback {
                 override fun onPairingSuccess(ip: String, port: Int) {
-                    // State is already set by repository
+                    _pairingServiceKey.value = null
+                    _discoveredPairingServices.value = removeDiscoveredPairingService(
+                        current = _discoveredPairingServices.value,
+                        serviceKey = service.key
+                    )
                 }
 
                 override fun onPairingFailed(ip: String, port: Int) {
-                    reportCodePairingFailure()
+                    if (port == service.port) {
+                        reportCodePairingFailure()
+                    } else {
+                        _pairingServiceKey.value = null
+                        _discoveredPairingServices.value = removeDiscoveredPairingService(
+                            current = _discoveredPairingServices.value,
+                            serviceKey = service.key
+                        )
+                    }
                 }
 
                 override fun onServiceFound(name: String, ip: String, port: Int) {}

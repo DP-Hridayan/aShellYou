@@ -31,10 +31,11 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.data.local.database.WifiAdbDevi
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.local.mapper.toDomainList
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.local.mapper.toEntity
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.AdbCommand
+import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.ConsumedPairingEndpointTracker
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.UnsupportedHint
-import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.ParseAdbCommandUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
+import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.ParseAdbCommandUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.service.AdbConnectionService
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbPairingRequiredException
@@ -63,9 +64,9 @@ import java.net.NetworkInterface
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceEvent
 import javax.jmdns.ServiceListener
@@ -165,6 +166,7 @@ class WifiAdbRepositoryImpl(
     private val discoveryLock = Any()
 
     private val cachedConnectPorts = mutableMapOf<String, Int>()
+    private val consumedPairingEndpoints = ConsumedPairingEndpointTracker()
     private var pairingNsdManager: NsdManager? = null
     private var pairingNsdDiscoveryListener: NsdManager.DiscoveryListener? = null
 
@@ -252,6 +254,9 @@ class WifiAdbRepositoryImpl(
                                 object : PairingListener {
                                     override fun onPairingSuccess() {
                                         pairingInProgress.remove(key)
+                                        synchronized(discoveryLock) {
+                                            consumedPairingEndpoints.markConsumed(ip, port)
+                                        }
                                         Log.d(TAG, "Pairing succeeded for $key!")
                                         callback?.onPairingSuccess(ip, port)
 
@@ -2175,8 +2180,7 @@ class WifiAdbRepositoryImpl(
 
     private var codePairingNsdManager: NsdManager? = null
     private var codePairingDiscoveryListener: NsdManager.DiscoveryListener? = null
-    private var onPairingServiceFoundCallback: ((DiscoveredPairingService) -> Unit)? = null
-    private var onPairingServiceLostCallback: ((String) -> Unit)? = null
+    private var codePairingSessionToken = 0L
 
     /**
      * This function is only to discover the ip and port for Pairing with pairing code
@@ -2195,83 +2199,135 @@ class WifiAdbRepositoryImpl(
         onPairingServiceLost: (serviceName: String) -> Unit
     ) = synchronized(discoveryLock) {
         stopCodePairingDiscoveryInternal()
+        val sessionToken = ++codePairingSessionToken
         Log.d(TAG, "Starting Code Pairing discovery (dual: pairing + connect)")
-
-        onPairingServiceFoundCallback = onPairingServiceFound
-        onPairingServiceLostCallback = onPairingServiceLost
 
         val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
         codePairingNsdManager = nsdManager
 
-        // Start connect service discovery first to cache ports
         startParallelConnectDiscovery()
 
-        // Now start pairing service discovery
-        codePairingDiscoveryListener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) {
-                Log.d(TAG, "Code pairing discovery started: $serviceType")
-            }
-
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.e(TAG, "Code pairing discovery start failed: $errorCode")
-            }
-
-            override fun onDiscoveryStopped(serviceType: String) {
-                Log.d(TAG, "Code pairing discovery stopped: $serviceType")
-            }
-
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.e(TAG, "Code pairing discovery stop failed: $errorCode")
-            }
-
-            override fun onServiceFound(info: NsdServiceInfo) {
-                Log.d(TAG, "Code pairing: Found pairing service: ${info.serviceName}")
-                @Suppress("DEPRECATION")
-                nsdManager.resolveService(
-                    info,
-                    object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(
-                            serviceInfo: NsdServiceInfo,
-                            errorCode: Int
-                        ) {
-                            Log.w(TAG, "Code pairing: Resolve failed: $errorCode")
-                        }
-
-                        override fun onServiceResolved(resolvedService: NsdServiceInfo) {
-                            val ip = resolvedService.host?.hostAddress ?: return
-                            val port = resolvedService.port
-                            val name = resolvedService.serviceName
-
-                            Log.d(TAG, "Code pairing: Resolved service $name at $ip:$port")
-
-                            val service = DiscoveredPairingService(
-                                serviceName = name, ip = ip, port = port, deviceName = name
-                            )
-
-                            mainScope.launch {
-                                onPairingServiceFoundCallback?.invoke(service)
-                            }
-                        }
-                    }
-                )
-            }
-
-            override fun onServiceLost(info: NsdServiceInfo) {
-                Log.d(TAG, "Code pairing: Pairing service lost: ${info.serviceName}")
-                mainScope.launch {
-                    onPairingServiceLostCallback?.invoke(info.serviceName)
-                }
-            }
-        }
+        val listener = createCodePairingDiscoveryListener(
+            nsdManager = nsdManager,
+            sessionToken = sessionToken,
+            onPairingServiceFound = onPairingServiceFound,
+            onPairingServiceLost = onPairingServiceLost
+        )
+        codePairingDiscoveryListener = listener
 
         try {
             nsdManager.discoverServices(
                 TLS_PAIRING,
                 NsdManager.PROTOCOL_DNS_SD,
-                codePairingDiscoveryListener
+                listener
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error starting code pairing discovery", e)
+        }
+    }
+
+    private fun createCodePairingDiscoveryListener(
+        nsdManager: NsdManager,
+        sessionToken: Long,
+        onPairingServiceFound: (DiscoveredPairingService) -> Unit,
+        onPairingServiceLost: (serviceName: String) -> Unit
+    ): NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
+        override fun onDiscoveryStarted(serviceType: String) {
+            Log.d(TAG, "Code pairing discovery started: $serviceType")
+        }
+
+        override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+            Log.e(TAG, "Code pairing discovery start failed: $errorCode")
+        }
+
+        override fun onDiscoveryStopped(serviceType: String) {
+            Log.d(TAG, "Code pairing discovery stopped: $serviceType")
+        }
+
+        override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
+            Log.e(TAG, "Code pairing discovery stop failed: $errorCode")
+        }
+
+        override fun onServiceFound(info: NsdServiceInfo) {
+            Log.d(TAG, "Code pairing: Found pairing service: ${info.serviceName}")
+            resolveCodePairingService(
+                nsdManager = nsdManager,
+                info = info,
+                sessionToken = sessionToken,
+                onPairingServiceFound = onPairingServiceFound
+            )
+        }
+
+        override fun onServiceLost(info: NsdServiceInfo) {
+            Log.d(TAG, "Code pairing: Pairing service lost: ${info.serviceName}")
+            mainScope.launch {
+                val isCurrentSession = synchronized(discoveryLock) {
+                    codePairingSessionToken == sessionToken
+                }
+                if (isCurrentSession) {
+                    onPairingServiceLost(info.serviceName)
+                }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveCodePairingService(
+        nsdManager: NsdManager,
+        info: NsdServiceInfo,
+        sessionToken: Long,
+        onPairingServiceFound: (DiscoveredPairingService) -> Unit
+    ) {
+        val isActive = synchronized(discoveryLock) { codePairingSessionToken == sessionToken }
+        if (!isActive) return
+        nsdManager.resolveService(
+            info,
+            object : NsdManager.ResolveListener {
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                    Log.w(TAG, "Code pairing: Resolve failed: $errorCode")
+                }
+
+                override fun onServiceResolved(resolvedService: NsdServiceInfo) {
+                    handleResolvedCodePairingService(
+                        resolvedService = resolvedService,
+                        sessionToken = sessionToken,
+                        onPairingServiceFound = onPairingServiceFound
+                    )
+                }
+            }
+        )
+    }
+
+    private fun handleResolvedCodePairingService(
+        resolvedService: NsdServiceInfo,
+        sessionToken: Long,
+        onPairingServiceFound: (DiscoveredPairingService) -> Unit
+    ) {
+        val ip = resolvedService.host?.hostAddress ?: return
+        val port = resolvedService.port
+        val name = resolvedService.serviceName
+        val shouldEmit = synchronized(discoveryLock) {
+            codePairingSessionToken == sessionToken && !consumedPairingEndpoints.isConsumed(ip, port)
+        }
+        if (!shouldEmit) {
+            Log.d(TAG, "Ignoring stale or consumed pairing service $name at $ip:$port")
+            return
+        }
+        Log.d(TAG, "Code pairing: Resolved service $name at $ip:$port")
+        val service = DiscoveredPairingService(
+            serviceName = name,
+            ip = ip,
+            port = port,
+            deviceName = name
+        )
+        mainScope.launch {
+            val isStillEmitEligible = synchronized(discoveryLock) {
+                codePairingSessionToken == sessionToken &&
+                    !consumedPairingEndpoints.isConsumed(ip, port)
+            }
+            if (isStillEmitEligible) {
+                onPairingServiceFound(service)
+            }
         }
     }
 
@@ -2280,6 +2336,7 @@ class WifiAdbRepositoryImpl(
     }
 
     private fun stopCodePairingDiscoveryInternal() = synchronized(discoveryLock) {
+        codePairingSessionToken += 1
         try {
             codePairingDiscoveryListener?.let { listener ->
                 codePairingNsdManager?.stopServiceDiscovery(listener)
@@ -2291,8 +2348,6 @@ class WifiAdbRepositoryImpl(
         stopParallelConnectDiscovery()
         clearCachedConnectPorts()
         codePairingNsdManager = null
-        onPairingServiceFoundCallback = null
-        onPairingServiceLostCallback = null
     }
 
     override fun pairAndConnect(
@@ -2304,11 +2359,14 @@ class WifiAdbRepositoryImpl(
         executor.submit {
             Log.d(TAG, "Starting pair and connect for $ip:$pairingPort")
 
-            // Check if already connected to this device
             val currentDev = currentDevice
             if (currentDev != null && currentDev.ip == ip && isConnected()) {
                 Log.d(TAG, "Device $ip is already connected")
                 mainScope.launch {
+                    WifiAdbConnection.setDeviceConnected(
+                        currentDev.id,
+                        "${currentDev.ip}:${currentDev.port}"
+                    )
                     WifiAdbConnection.tryEmitEvent(WifiAdbEvent.AlreadyConnected(currentDev.id))
                 }
                 return@submit
@@ -2320,6 +2378,9 @@ class WifiAdbRepositoryImpl(
                 pairingCode,
                 object : PairingListener {
                     override fun onPairingSuccess() {
+                        synchronized(discoveryLock) {
+                            consumedPairingEndpoints.markConsumed(ip, pairingPort)
+                        }
                         Log.d(
                             TAG,
                             "Pairing succeeded for $ip:$pairingPort, looking up connect port..."
