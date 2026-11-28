@@ -66,3 +66,15 @@ class ConsumedPairingEndpointTracker(
     /** Returns true when `ip:port` already completed a pairing handshake in this tracker. */
     fun isConsumed(ip: String, port: Int): Boolean = consumedKeys.contains("$ip:$port")
 }
+
+/**
+ * Returns true when an mDNS service instance name belongs to [expectedSessionId], filtering out
+ * unrelated LAN pairing broadcasts and stale QR sessions.
+ */
+fun matchesQrPairingSession(
+    serviceName: String,
+    expectedSessionId: String
+): Boolean {
+    if (expectedSessionId.isBlank()) return false
+    return serviceName.trim() == expectedSessionId
+}

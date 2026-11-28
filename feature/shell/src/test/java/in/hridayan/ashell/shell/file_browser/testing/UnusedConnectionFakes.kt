@@ -43,7 +43,8 @@ class DisconnectedWifiAdbRepository : WifiAdbRepository {
     override fun pairingWithQr(
         pairingCode: String,
         autoPair: Boolean,
-        callback: MdnsDiscoveryCallback?
+        callback: MdnsDiscoveryCallback?,
+        sessionId: String
     ) = error(UNUSED)
 
     override fun startCodePairingDiscovery(

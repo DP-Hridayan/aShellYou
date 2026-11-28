@@ -80,4 +80,13 @@ class DiscoveredPairingServiceTest {
 
         assertEquals(listOf(second), result)
     }
+
+    @Test
+    fun `qr session matching accepts exact session id and rejects lan broadcasts`() {
+        assertTrue(matchesQrPairingSession("ashell_you_deadbeef", "ashell_you_deadbeef"))
+        assertTrue(matchesQrPairingSession(" ashell_you_deadbeef ", "ashell_you_deadbeef"))
+        assertFalse(matchesQrPairingSession("adb-pixel-1234", "ashell_you_deadbeef"))
+        assertFalse(matchesQrPairingSession("ashell_you", "ashell_you_deadbeef"))
+        assertFalse(matchesQrPairingSession("ashell_you", ""))
+    }
 }

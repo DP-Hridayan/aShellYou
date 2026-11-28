@@ -34,6 +34,7 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.AdbCommand
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.ConsumedPairingEndpointTracker
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.UnsupportedHint
+import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.matchesQrPairingSession
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.ParseAdbCommandUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.service.AdbConnectionService
@@ -63,9 +64,13 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 import java.nio.charset.StandardCharsets
 import java.util.Collections
+import java.util.Locale
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceEvent
@@ -83,7 +88,13 @@ class WifiAdbRepositoryImpl(
         private const val TAG = "WifiAdbRepositoryImpl"
         private const val TLS_CONNECT = "_adb-tls-connect._tcp"
         private const val TLS_PAIRING = "_adb-tls-pairing._tcp"
+        private const val MDNS_PAIRING_SERVICE_LOCAL = "_adb-tls-pairing._tcp.local."
         private const val LOOPBACK_HOST = "127.0.0.1"
+        private const val JMDNS_CLOSE_TIMEOUT_MS = 2_000L
+        private const val CONNECT_DISCOVERY_DELAY_SECONDS = 2L
+        private const val PAIRING_FLOW_NONE = 0
+        private const val PAIRING_FLOW_QR = 1
+        private const val PAIRING_FLOW_CODE = 2
         private const val SHELL_READ_BUFFER_SIZE = 4096
         private const val SHELL_IDLE_TIMEOUT_MS = 500L
         private const val SHELL_POLL_INTERVAL_MS = 20L
@@ -167,6 +178,14 @@ class WifiAdbRepositoryImpl(
 
     private val cachedConnectPorts = mutableMapOf<String, Int>()
     private val consumedPairingEndpoints = ConsumedPairingEndpointTracker()
+    private val jmDnsCloseExecutor = Executors.newSingleThreadExecutor()
+    private var multicastLock: WifiManager.MulticastLock? = null
+    private var pendingJmDnsClose: Future<*>? = null
+    private var qrPairingSessionToken = 0L
+    private var isQrPairingAttemptActive = false
+    private var lastPairingAttemptFlow = PAIRING_FLOW_NONE
+    private var qrPairingNsdManager: NsdManager? = null
+    private var qrPairingNsdListener: NsdManager.DiscoveryListener? = null
     private var pairingNsdManager: NsdManager? = null
     private var pairingNsdDiscoveryListener: NsdManager.DiscoveryListener? = null
 
@@ -195,197 +214,376 @@ class WifiAdbRepositoryImpl(
     }
 
     private fun acquireMdnsLock() {
-        val wifi =
-            context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val lock = wifi.createMulticastLock("adb_mdns_lock")
-        lock.setReferenceCounted(true)
-        lock.acquire()
+        val lock = multicastLock ?: run {
+            val wifi =
+                context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            wifi.createMulticastLock("adb_mdns_lock").apply {
+                setReferenceCounted(false)
+                multicastLock = this
+            }
+        }
+        if (!lock.isHeld) {
+            lock.acquire()
+        }
     }
+
+    private fun releaseMdnsLock() {
+        val lock = multicastLock ?: return
+        if (lock.isHeld) {
+            lock.release()
+        }
+    }
+
+    private fun resolveMdnsBindAddress(): InetAddress? {
+        val rawInterfaces = try {
+            NetworkInterface.getNetworkInterfaces()
+        } catch (e: IOException) {
+            Log.w(TAG, "Failed to enumerate network interfaces", e)
+            null
+        } ?: return null
+
+        val candidates = Collections.list(rawInterfaces)
+            .filter { it.isUp && !it.isLoopback && it.supportsMulticast() }
+            .sortedByDescending { iface ->
+                val lower = iface.name.lowercase(Locale.ROOT)
+                lower.contains("wlan") || lower.contains("wifi") || lower.contains("eth")
+            }
+
+        return candidates
+            .flatMap { Collections.list(it.inetAddresses) }
+            .firstOrNull { !it.isLoopbackAddress && it is Inet4Address }
+    }
+
+    private data class QrDiscoveryRequest(
+        val sessionId: String,
+        val sessionToken: Long,
+        val pairingCode: String,
+        val autoPair: Boolean,
+        val callback: MdnsDiscoveryCallback?
+    )
 
     // region QR/Code Pairing Flow
 
     override fun pairingWithQr(
         pairingCode: String,
         autoPair: Boolean,
-        callback: MdnsDiscoveryCallback?
+        callback: MdnsDiscoveryCallback?,
+        sessionId: String
     ) {
         discoveryExecutor.submit {
-            try {
-                jmDns?.close()
+            runQrPairingDiscovery(pairingCode, autoPair, callback, sessionId)
+        }
+    }
 
-                acquireMdnsLock()
+    private fun runQrPairingDiscovery(
+        pairingCode: String,
+        autoPair: Boolean,
+        callback: MdnsDiscoveryCallback?,
+        sessionId: String
+    ) {
+        try {
+            stopQrMdnsResourcesOnly()
+            awaitPendingJmDnsClose()
+            val sessionToken = synchronized(discoveryLock) {
+                isQrPairingAttemptActive = false
+                ++qrPairingSessionToken
+            }
+            acquireMdnsLock()
+            val request = QrDiscoveryRequest(sessionId, sessionToken, pairingCode, autoPair, callback)
+            val instance = activateJmDnsSession(sessionToken) ?: return
+            attachQrJmDnsListener(instance, request)
+            startQrPairingNsdDiscovery(request)
+            startParallelConnectDiscovery()
+            Log.d(TAG, "Started QR mDNS/NSD discovery for session=$sessionId")
+        } catch (e: Throwable) {
+            releaseMdnsLock()
+            Log.e(TAG, "mDNS discovery failed", e)
+            callback?.onError(e)
+        }
+    }
 
-                val addr = getHostIpAddress(context)
-                jmDns = JmDNS.create(InetAddress.getByName(addr))
-
-                val listener = object : ServiceListener {
-                    override fun serviceAdded(event: ServiceEvent) {
-                        jmDns?.getServiceInfo(event.type, event.name)
-                    }
-
-                    override fun serviceRemoved(event: ServiceEvent) {
-                        Log.d(TAG, "Service lost: ${event.name}")
-                        callback?.onServiceLost(event.name)
-                    }
-
-                    override fun serviceResolved(event: ServiceEvent) {
-                        val info = event.info
-                        val ip = info.inet4Addresses.firstOrNull()?.hostAddress ?: return
-                        val port = info.port
-                        val key = "$ip:$port"
-
-                        if (pairingInProgress.contains(key)) {
-                            Log.d(TAG, "Pairing already in progress for $key, skipping...")
-                            return
-                        }
-
-                        Log.d(TAG, "Found service: ${event.name} at $ip:$port")
-                        callback?.onServiceFound(event.name, ip, port)
-
-                        if (autoPair && event.type.contains("_adb-tls-pairing")) {
-                            pairingInProgress.add(key)
-
-                            disconnect(publishState = false)
-
-                            pair(
-                                ip,
-                                port,
-                                pairingCode,
-                                object : PairingListener {
-                                    override fun onPairingSuccess() {
-                                        pairingInProgress.remove(key)
-                                        synchronized(discoveryLock) {
-                                            consumedPairingEndpoints.markConsumed(ip, port)
-                                        }
-                                        Log.d(TAG, "Pairing succeeded for $key!")
-                                        callback?.onPairingSuccess(ip, port)
-
-                                        // Check if we have a cached connect port from parallel discovery
-                                        val cachedPort =
-                                            synchronized(discoveryLock) { cachedConnectPorts[ip] }
-
-                                        if (cachedPort != null) {
-                                            // Use cached port for immediate connection
-                                            Log.d(
-                                                TAG,
-                                                "Using cached connect port for $ip -> $cachedPort"
-                                            )
-                                            stopParallelConnectDiscovery()
-
-                                            mainScope.launch {
-                                                WifiAdbConnection.updateState(
-                                                    WifiAdbState.Connecting(address = "$ip:$cachedPort")
-                                                )
-                                            }
-
-                                            connect(
-                                                ip,
-                                                cachedPort,
-                                                object : ConnectionListener {
-                                                    override fun onConnectionSuccess() {
-                                                        val serial = getDeviceSerialNumber()
-                                                        val deviceName = getDeviceName()
-                                                        Log.d(
-                                                            TAG,
-                                                            "Device info - Serial: $serial, Name: $deviceName"
-                                                        )
-
-                                                        val connectedDevice = WifiAdbDevice(
-                                                            ip = ip,
-                                                            port = cachedPort,
-                                                            deviceName = deviceName,
-                                                            isPaired = true,
-                                                            lastConnected = System.currentTimeMillis(),
-                                                            serialNumber = serial
-                                                        )
-                                                        ioScope.launch {
-                                                            deviceDao.insertDevice(
-                                                                connectedDevice.toEntity()
-                                                            )
-                                                        }
-                                                        currentDevice = connectedDevice
-                                                        WifiAdbConnection.setCurrentDevice(
-                                                            connectedDevice
-                                                        )
-
-                                                        mainScope.launch {
-                                                            WifiAdbConnection.setDeviceConnected(
-                                                                connectedDevice.id,
-                                                                "$ip:$cachedPort"
-                                                            )
-                                                            WifiAdbConnection.tryEmitEvent(
-                                                                WifiAdbEvent.ConnectSuccess(
-                                                                    connectedDevice.id,
-                                                                    "$ip:$cachedPort"
-                                                                )
-                                                            )
-                                                        }
-                                                        Log.d(
-                                                            TAG,
-                                                            "Connected successfully via cached port to $ip:$cachedPort"
-                                                        )
-                                                        clearCachedConnectPorts()
-                                                        callback?.onPairingSuccess(ip, cachedPort)
-                                                    }
-
-                                                    override fun onConnectionFailed() {
-                                                        Log.e(
-                                                            TAG,
-                                                            "Cached port connection failed for $ip:$cachedPort, trying discovery..."
-                                                        )
-                                                        clearCachedConnectPorts()
-                                                        // Fallback to NSD discovery
-                                                        discoverConnectService(callback, ip)
-                                                    }
-                                                }
-                                            )
-                                        } else {
-                                            // No cached port, wait a moment then try discovery
-                                            Log.d(
-                                                TAG,
-                                                "No cached connect port for $ip, falling back to discovery..."
-                                            )
-                                            stopParallelConnectDiscovery()
-                                            timeoutScheduler.schedule({
-                                                mainScope.launch {
-                                                    WifiAdbConnection.updateState(
-                                                        WifiAdbState.Discovering("connect service discovery started")
-                                                    )
-                                                }
-                                                discoverConnectService(callback, ip)
-                                            }, 2, TimeUnit.SECONDS)
-                                        }
-                                    }
-
-                                    override fun onPairingFailed() {
-                                        pairingInProgress.remove(key)
-                                        stopParallelConnectDiscovery()
-                                        clearCachedConnectPorts()
-                                        Log.d(TAG, "Pairing failed for $key!")
-                                        mainScope.launch {
-                                            WifiAdbConnection.tryEmitEvent(
-                                                WifiAdbEvent.PairingFailed("Pairing failed for $key")
-                                            )
-                                        }
-                                        callback?.onPairingFailed(ip, port)
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                jmDns?.addServiceListener("_adb-tls-pairing._tcp.local.", listener)
-                Log.d(TAG, "Started mDNS discovery for ADB pairing...")
-
-                // Start parallel NSD discovery for connect services
-                // This runs alongside pairing to cache connect ports by IP
-                startParallelConnectDiscovery()
-            } catch (e: Throwable) {
-                Log.e(TAG, "mDNS discovery failed", e)
-                callback?.onError(e)
+    private fun activateJmDnsSession(sessionToken: Long): JmDNS? {
+        val created = createJmDnsInstance()
+        val isCurrent = synchronized(discoveryLock) {
+            if (qrPairingSessionToken == sessionToken) {
+                jmDns = created
+                true
+            } else {
+                false
             }
         }
+        if (!isCurrent) {
+            submitJmDnsClose(created)
+            return null
+        }
+        return created
+    }
+
+    private fun createJmDnsInstance(): JmDNS {
+        val bindAddress = resolveMdnsBindAddress()
+        return if (bindAddress != null) {
+            JmDNS.create(bindAddress, bindAddress.hostAddress)
+        } else {
+            JmDNS.create()
+        }
+    }
+
+    private fun attachQrJmDnsListener(
+        instance: JmDNS,
+        request: QrDiscoveryRequest
+    ) {
+        val listener = object : ServiceListener {
+            override fun serviceAdded(event: ServiceEvent) {
+                if (!matchesQrPairingSession(event.name, request.sessionId)) return
+                val isCurrent = synchronized(discoveryLock) {
+                    qrPairingSessionToken == request.sessionToken
+                }
+                if (isCurrent) {
+                    instance.requestServiceInfo(event.type, event.name, false)
+                }
+            }
+
+            override fun serviceRemoved(event: ServiceEvent) {
+                if (!matchesQrPairingSession(event.name, request.sessionId)) return
+                val isCurrent = synchronized(discoveryLock) {
+                    qrPairingSessionToken == request.sessionToken
+                }
+                if (isCurrent) {
+                    request.callback?.onServiceLost(event.name)
+                }
+            }
+
+            override fun serviceResolved(event: ServiceEvent) {
+                val ip = event.info.inet4Addresses.firstOrNull()?.hostAddress ?: return
+                handleResolvedQrService(event.name, ip, event.info.port, request)
+            }
+        }
+        instance.addServiceListener(MDNS_PAIRING_SERVICE_LOCAL, listener)
+    }
+
+    private fun startQrPairingNsdDiscovery(
+        request: QrDiscoveryRequest
+    ) = synchronized(discoveryLock) {
+        stopQrPairingNsdDiscoveryLocked()
+        if (qrPairingSessionToken != request.sessionToken) return@synchronized
+        val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+        val listener = createQrPairingNsdListener(nsdManager, request)
+        qrPairingNsdManager = nsdManager
+        qrPairingNsdListener = listener
+        try {
+            nsdManager.discoverServices(TLS_PAIRING, NsdManager.PROTOCOL_DNS_SD, listener)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error starting QR NSD discovery", e)
+        }
+    }
+
+    private fun createQrPairingNsdListener(
+        nsdManager: NsdManager,
+        request: QrDiscoveryRequest
+    ): NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
+        override fun onDiscoveryStarted(serviceType: String) = Unit
+        override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+            Log.w(TAG, "QR NSD discovery start failed: $errorCode")
+        }
+
+        override fun onDiscoveryStopped(serviceType: String) = Unit
+        override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
+
+        override fun onServiceFound(info: NsdServiceInfo) {
+            if (!matchesQrPairingSession(info.serviceName, request.sessionId)) return
+            resolveQrNsdService(nsdManager, info, request)
+        }
+
+        override fun onServiceLost(info: NsdServiceInfo) {
+            if (!matchesQrPairingSession(info.serviceName, request.sessionId)) return
+            val isCurrent = synchronized(discoveryLock) {
+                qrPairingSessionToken == request.sessionToken
+            }
+            if (isCurrent) {
+                request.callback?.onServiceLost(info.serviceName)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveQrNsdService(
+        nsdManager: NsdManager,
+        info: NsdServiceInfo,
+        request: QrDiscoveryRequest
+    ) {
+        val isActive = synchronized(discoveryLock) { qrPairingSessionToken == request.sessionToken }
+        if (!isActive) return
+        nsdManager.resolveService(
+            info,
+            object : NsdManager.ResolveListener {
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                    Log.w(TAG, "QR NSD resolve failed: $errorCode")
+                }
+
+                override fun onServiceResolved(resolvedService: NsdServiceInfo) {
+                    val ip = resolvedService.host?.hostAddress ?: return
+                    handleResolvedQrService(
+                        serviceName = resolvedService.serviceName,
+                        ip = ip,
+                        port = resolvedService.port,
+                        request = request
+                    )
+                }
+            }
+        )
+    }
+
+    private fun handleResolvedQrService(
+        serviceName: String,
+        ip: String,
+        port: Int,
+        request: QrDiscoveryRequest
+    ) {
+        if (!matchesQrPairingSession(serviceName, request.sessionId)) return
+        val key = "$ip:$port"
+        val accepted = synchronized(discoveryLock) {
+            val validSession = qrPairingSessionToken == request.sessionToken &&
+                !consumedPairingEndpoints.isConsumed(ip, port)
+            if (!validSession) {
+                false
+            } else if (request.autoPair && !pairingInProgress.add(key)) {
+                false
+            } else {
+                if (request.autoPair) {
+                    isQrPairingAttemptActive = true
+                    lastPairingAttemptFlow = PAIRING_FLOW_QR
+                }
+                true
+            }
+        }
+        if (!accepted) return
+        Log.d(TAG, "Found QR pairing service: $serviceName at $key")
+        request.callback?.onServiceFound(serviceName, ip, port)
+        if (request.autoPair) {
+            disconnect(publishState = false)
+            pairQrTarget(ip, port, key, request.pairingCode, request.callback)
+        }
+    }
+
+    private fun pairQrTarget(
+        ip: String,
+        port: Int,
+        key: String,
+        pairingCode: String,
+        callback: MdnsDiscoveryCallback?
+    ) {
+        pair(
+            ip,
+            port,
+            pairingCode,
+            object : PairingListener {
+                override fun onPairingSuccess() {
+                    handleQrPairingSucceeded(ip, port, key, callback)
+                }
+
+                override fun onPairingFailed() {
+                    handleQrPairingFailed(ip, port, key, callback)
+                }
+            }
+        )
+    }
+
+    private fun handleQrPairingSucceeded(
+        ip: String,
+        port: Int,
+        key: String,
+        callback: MdnsDiscoveryCallback?
+    ) {
+        val cachedPort = synchronized(discoveryLock) {
+            pairingInProgress.remove(key)
+            isQrPairingAttemptActive = false
+            consumedPairingEndpoints.markConsumed(ip, port)
+            cachedConnectPorts[ip]
+        }
+        Log.d(TAG, "Pairing succeeded for $key!")
+        callback?.onPairingSuccess(ip, port)
+        if (cachedPort != null) {
+            connectQrCachedPort(ip, cachedPort, callback)
+        } else {
+            stopParallelConnectDiscovery()
+            timeoutScheduler.schedule({
+                mainScope.launch {
+                    WifiAdbConnection.updateState(
+                        WifiAdbState.Discovering("connect service discovery started")
+                    )
+                }
+                discoverConnectService(callback, ip)
+            }, CONNECT_DISCOVERY_DELAY_SECONDS, TimeUnit.SECONDS)
+        }
+    }
+
+    private fun connectQrCachedPort(
+        ip: String,
+        cachedPort: Int,
+        callback: MdnsDiscoveryCallback?
+    ) {
+        stopParallelConnectDiscovery()
+        mainScope.launch {
+            WifiAdbConnection.updateState(WifiAdbState.Connecting(address = "$ip:$cachedPort"))
+        }
+        connect(
+            ip,
+            cachedPort,
+            object : ConnectionListener {
+                override fun onConnectionSuccess() {
+                    publishQrConnectedDevice(ip, cachedPort, callback)
+                }
+
+                override fun onConnectionFailed() {
+                    clearCachedConnectPorts()
+                    discoverConnectService(callback, ip)
+                }
+            }
+        )
+    }
+
+    private fun publishQrConnectedDevice(
+        ip: String,
+        port: Int,
+        callback: MdnsDiscoveryCallback?
+    ) {
+        val connectedDevice = WifiAdbDevice(
+            ip = ip,
+            port = port,
+            deviceName = getDeviceName(),
+            isPaired = true,
+            lastConnected = System.currentTimeMillis(),
+            serialNumber = getDeviceSerialNumber()
+        )
+        ioScope.launch { deviceDao.insertDevice(connectedDevice.toEntity()) }
+        currentDevice = connectedDevice
+        WifiAdbConnection.setCurrentDevice(connectedDevice)
+        mainScope.launch {
+            WifiAdbConnection.setDeviceConnected(connectedDevice.id, "$ip:$port")
+            WifiAdbConnection.tryEmitEvent(WifiAdbEvent.ConnectSuccess(connectedDevice.id, "$ip:$port"))
+        }
+        clearCachedConnectPorts()
+        callback?.onPairingSuccess(ip, port)
+    }
+
+    private fun handleQrPairingFailed(
+        ip: String,
+        port: Int,
+        key: String,
+        callback: MdnsDiscoveryCallback?
+    ) {
+        synchronized(discoveryLock) {
+            pairingInProgress.remove(key)
+            isQrPairingAttemptActive = false
+        }
+        stopParallelConnectDiscovery()
+        clearCachedConnectPorts()
+        Log.d(TAG, "Pairing failed for $key!")
+        mainScope.launch {
+            WifiAdbConnection.updateState(WifiAdbState.Idle)
+            WifiAdbConnection.tryEmitEvent(WifiAdbEvent.PairingFailed("Pairing failed for $key"))
+        }
+        callback?.onPairingFailed(ip, port)
     }
 
     /**
@@ -1225,21 +1423,77 @@ class WifiAdbRepositoryImpl(
     }
 
     private fun stopMdnsDiscoveryInternal() {
-        try {
-            jmDns?.close()
+        val hadActiveQrPairing = stopQrMdnsResourcesOnly()
+        clearCachedConnectPorts()
+        mainScope.launch {
+            val currentState = WifiAdbConnection.currentState
+            val isQrOwnedPairing = synchronized(discoveryLock) {
+                lastPairingAttemptFlow == PAIRING_FLOW_QR
+            }
+            val shouldResetPairing =
+                currentState is WifiAdbState.Pairing && hadActiveQrPairing && isQrOwnedPairing
+            if (currentState is WifiAdbState.Discovering || shouldResetPairing) {
+                WifiAdbConnection.updateState(WifiAdbState.Idle)
+            }
+        }
+    }
+
+    private fun stopQrMdnsResourcesOnly(): Boolean {
+        val closingJmDns: JmDNS?
+        val hadActiveQrPairing: Boolean
+        synchronized(discoveryLock) {
+            qrPairingSessionToken += 1
+            closingJmDns = jmDns
             jmDns = null
-            // Also stop parallel connect discovery and clear cache
-            stopParallelConnectDiscovery()
-            clearCachedConnectPorts()
-            // Only reset state if not currently connected - preserve existing connection
-            mainScope.launch {
-                val currentState = WifiAdbConnection.currentState
-                if (!currentState.isConnected) {
-                    WifiAdbConnection.updateState(WifiAdbState.Idle)
-                }
+            hadActiveQrPairing = isQrPairingAttemptActive
+            isQrPairingAttemptActive = false
+            stopQrPairingNsdDiscoveryLocked()
+        }
+        stopParallelConnectDiscovery()
+        releaseMdnsLock()
+        if (closingJmDns != null) {
+            submitJmDnsClose(closingJmDns)
+        }
+        return hadActiveQrPairing
+    }
+
+    private fun stopQrPairingNsdDiscoveryLocked() {
+        try {
+            qrPairingNsdListener?.let { listener ->
+                qrPairingNsdManager?.stopServiceDiscovery(listener)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error closing JmDNS", e)
+            Log.e(TAG, "Error stopping QR NSD discovery", e)
+        }
+        qrPairingNsdListener = null
+        qrPairingNsdManager = null
+    }
+
+    private fun submitJmDnsClose(instance: JmDNS) {
+        val closeFuture = jmDnsCloseExecutor.submit {
+            try {
+                instance.close()
+            } catch (e: IOException) {
+                Log.e(TAG, "Error closing JmDNS", e)
+            }
+        }
+        synchronized(discoveryLock) {
+            pendingJmDnsClose = closeFuture
+        }
+    }
+
+    private fun awaitPendingJmDnsClose() {
+        val pending = synchronized(discoveryLock) {
+            pendingJmDnsClose.also { pendingJmDnsClose = null }
+        } ?: return
+        try {
+            pending.get(JMDNS_CLOSE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (e: TimeoutException) {
+            Log.w(TAG, "Timed out waiting for previous JmDNS close", e)
+        } catch (e: ExecutionException) {
+            Log.w(TAG, "Previous JmDNS close failed", e)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
@@ -2357,6 +2611,10 @@ class WifiAdbRepositoryImpl(
         callback: MdnsDiscoveryCallback?
     ) {
         executor.submit {
+            synchronized(discoveryLock) {
+                isQrPairingAttemptActive = false
+                lastPairingAttemptFlow = PAIRING_FLOW_CODE
+            }
             Log.d(TAG, "Starting pair and connect for $ip:$pairingPort")
 
             val currentDev = currentDevice

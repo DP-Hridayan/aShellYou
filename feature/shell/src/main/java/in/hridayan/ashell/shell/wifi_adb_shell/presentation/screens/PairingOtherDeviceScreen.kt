@@ -412,6 +412,9 @@ fun PairingOtherDeviceScreen(
             onDismiss = {
                 it.dismiss()
                 WifiAdbConnection.updateState(WifiAdbState.Idle)
+                if (isWifiConnected && tabs[pagerState.currentPage] == PairingTab.QrPair) {
+                    viewModel.refreshQrPairing()
+                }
             }
         )
     }

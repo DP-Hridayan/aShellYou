@@ -11,6 +11,10 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingS
 import kotlinx.coroutines.flow.Flow
 
 interface WifiAdbRepository {
+    companion object {
+        const val DEFAULT_QR_SESSION_ID = "ashell_you"
+    }
+
     fun pair(ip: String, port: Int, pairingCode: String, listener: PairingListener? = null)
     fun connect(ip: String?, port: Int, callback: ConnectionListener? = null)
     fun execute(commandText: String): Flow<OutputLine>
@@ -43,7 +47,8 @@ interface WifiAdbRepository {
     fun pairingWithQr(
         pairingCode: String,
         autoPair: Boolean = true,
-        callback: MdnsDiscoveryCallback? = null
+        callback: MdnsDiscoveryCallback? = null,
+        sessionId: String = DEFAULT_QR_SESSION_ID
     )
 
     // "Pair Using Code" tab - dual discovery for pairing and connect services

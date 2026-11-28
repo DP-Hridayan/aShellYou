@@ -30,7 +30,9 @@ import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import javax.inject.Inject
 
-private const val QR_SESSION_ID = "ashell_you"
+private const val QR_SESSION_PREFIX = "ashell_you"
+private const val SESSION_HEX_RADIX = 16
+private const val SESSION_HEX_LENGTH = 8
 private const val PAIRING_CODE_LENGTH = 6
 private const val PAIRING_CODE_MIN = 100000
 private const val PAIRING_CODE_RANGE = 900000
@@ -66,7 +68,8 @@ class WifiAdbViewModel @Inject constructor(
 
     private var discoveryMode = PairingDiscoveryMode.None
     private var qrExpiryJob: Job? = null
-    private var generatedQrForCode: String? = null
+    private var qrSessionId = generateQrSessionId()
+    private var generatedQrKey: String? = null
     private var qrGenerationJob: Job? = null
 
     private val _tcpIpEnableState = MutableStateFlow<TcpIpEnableUiState>(TcpIpEnableUiState.Idle)
@@ -220,19 +223,21 @@ class WifiAdbViewModel @Inject constructor(
      * the code actually changes.
      */
     fun ensureQrGenerated() {
-        if (generatedQrForCode == _pairingCode.value && _qrBitmap.value != null) return
+        val currentKey = "$qrSessionId:${_pairingCode.value}"
+        if (generatedQrKey == currentKey && _qrBitmap.value != null) return
         qrGenerationJob?.cancel()
         qrGenerationJob = viewModelScope.launch { generateQrForCurrentCode() }
     }
 
     private suspend fun generateQrForCurrentCode() {
+        val sessionId = qrSessionId
         val code = _pairingCode.value
         try {
             _qrBitmap.value = wifiAdbRepository.generatePairingQR(
-                sessionId = QR_SESSION_ID,
+                sessionId = sessionId,
                 pairingCode = code
             )
-            generatedQrForCode = code
+            generatedQrKey = "$sessionId:$code"
         } catch (e: Exception) {
             Log.e(QR_GENERATION_ERROR_TAG, "Failed to generate QR", e)
         }
@@ -274,6 +279,7 @@ class WifiAdbViewModel @Inject constructor(
         discoveryMode = PairingDiscoveryMode.None
         qrGenerationJob?.cancel()
         qrGenerationJob = viewModelScope.launch {
+            qrSessionId = generateQrSessionId()
             _pairingCode.value = generatePairingCode()
             generateQrForCurrentCode()
             _isQrExpired.value = false
@@ -305,14 +311,24 @@ class WifiAdbViewModel @Inject constructor(
     private fun generatePairingCode(): String =
         (PAIRING_CODE_MIN + SecureRandom().nextInt(PAIRING_CODE_RANGE)).toString()
 
+    private fun generateQrSessionId(): String {
+        val suffix = SecureRandom()
+            .nextInt()
+            .toUInt()
+            .toString(SESSION_HEX_RADIX)
+            .padStart(SESSION_HEX_LENGTH, '0')
+        return "${QR_SESSION_PREFIX}_$suffix"
+    }
+
     private fun startQrPairDiscovery(pairingCode: String) {
         if (pairingCode.length != PAIRING_CODE_LENGTH) return
         _isQrExpired.value = false
         startQrExpiryTimer()
 
         wifiAdbRepository.pairingWithQr(
-            pairingCode,
+            pairingCode = pairingCode,
             autoPair = true,
+            sessionId = qrSessionId,
             callback = object :
                 WifiAdbRepositoryImpl.MdnsDiscoveryCallback {
                 override fun onServiceFound(name: String, ip: String, port: Int) {
@@ -320,12 +336,18 @@ class WifiAdbViewModel @Inject constructor(
                 }
 
                 override fun onPairingSuccess(ip: String, port: Int) {
-                    // State is already set to Connected by the repository
-                    // Do not overwrite it here - this was causing the success dialog to not appear
+                    Log.d("ADB", "QR pairing connected: $ip:$port")
                 }
 
                 override fun onPairingFailed(ip: String, port: Int) {
-                    // Event is emitted by repository
+                    viewModelScope.launch {
+                        if (
+                            discoveryMode == PairingDiscoveryMode.Qr &&
+                            WifiAdbConnection.currentState is WifiAdbState.Idle
+                        ) {
+                            refreshQrPairing()
+                        }
+                    }
                 }
 
                 override fun onServiceLost(name: String) {
