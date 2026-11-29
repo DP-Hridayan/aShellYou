@@ -231,6 +231,7 @@ sealed class SettingsKeys<out T>(
     data object LastAutoBackupCloudError : SettingsKeys<String>("LAST_AUTO_BACKUP_CLOUD_ERROR", "")
 
     data object AiCloudProvider : SettingsKeys<String>("AI_CLOUD_PROVIDER", "")
+    data object AiThinkingLevel : SettingsKeys<String>("AI_THINKING_LEVEL", "auto")
 
 
     companion object {

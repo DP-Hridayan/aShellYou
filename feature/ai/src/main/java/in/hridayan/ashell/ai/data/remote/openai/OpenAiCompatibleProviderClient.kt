@@ -8,6 +8,7 @@ import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import io.ktor.client.HttpClient
@@ -83,13 +84,15 @@ internal class OpenAiCompatibleProviderClient(
         systemPrompt: String,
         history: List<LlmMessage>,
         apiKey: String,
-        tools: List<AiTool>
+        tools: List<AiTool>,
+        thinkingLevel: ThinkingLevel,
     ): LlmMessage = requestCompletion(
         model = model,
         systemPrompt = systemPrompt,
         history = history,
         apiKey = apiKey,
         tools = OpenAiRequestMapper.mapTools(tools),
+        thinkingLevel = thinkingLevel,
     )
 
     override suspend fun completeWithHistoryStream(
@@ -98,6 +101,7 @@ internal class OpenAiCompatibleProviderClient(
         history: List<LlmMessage>,
         apiKey: String,
         tools: List<AiTool>,
+        thinkingLevel: ThinkingLevel,
         onChunk: suspend (String) -> Unit
     ): LlmMessage {
         val accumulator = OpenAiStreamAccumulator()
@@ -106,6 +110,8 @@ internal class OpenAiCompatibleProviderClient(
             messages = OpenAiRequestMapper.mapHistory(systemPrompt, history),
             tools = OpenAiRequestMapper.mapTools(tools),
             stream = true,
+            provider = provider,
+            thinkingLevel = thinkingLevel,
         )
         streamInto(accumulator, request, apiKey, onChunk)
 
@@ -147,12 +153,15 @@ internal class OpenAiCompatibleProviderClient(
         history: List<LlmMessage>,
         apiKey: String,
         tools: List<OpenAiTool>?,
+        thinkingLevel: ThinkingLevel = ThinkingLevel.AUTO,
     ): LlmMessage {
         val request = OpenAiRequestMapper.createRequest(
             model = model,
             messages = OpenAiRequestMapper.mapHistory(systemPrompt, history),
             tools = tools,
             stream = false,
+            provider = provider,
+            thinkingLevel = thinkingLevel,
         )
 
         val response: HttpResponse = try {

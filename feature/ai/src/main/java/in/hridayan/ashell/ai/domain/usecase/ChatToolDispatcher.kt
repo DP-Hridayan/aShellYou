@@ -27,11 +27,21 @@ private const val UNKNOWN_TOOL_ERROR = "Unknown error"
  * Every call is answered, including ones that fail: providers reject a turn where a requested call
  * is left without a result.
  */
-class ChatToolDispatcher @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class ChatToolDispatcher internal constructor(
     private val toolRegistry: ToolRegistry,
     private val settingsRepository: SettingsRepository,
+    private val resolveString: (Int) -> String,
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        toolRegistry: ToolRegistry,
+        settingsRepository: SettingsRepository,
+    ) : this(
+        toolRegistry = toolRegistry,
+        settingsRepository = settingsRepository,
+        resolveString = context::getString,
+    )
     suspend fun dispatch(
         sessionId: String,
         toolCalls: List<LlmToolCall>,
@@ -55,7 +65,7 @@ class ChatToolDispatcher @Inject constructor(
             val isEnabled = settingsRepository.getBoolean(skill.settingsKey).firstOrNull()
                 ?: skill.settingsKey.default
             if (!isEnabled) {
-                val name = context.getString(skill.displayNameRes)
+                val name = resolveString(skill.displayNameRes)
                 return "Execution Blocked: The user has disabled the \"$name\" skill. " +
                     "Please inform the user."
             }

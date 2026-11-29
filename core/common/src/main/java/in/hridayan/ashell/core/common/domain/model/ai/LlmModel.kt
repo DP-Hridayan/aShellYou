@@ -8,11 +8,13 @@ import kotlinx.serialization.Serializable
  * @param id The provider's own model identifier, sent verbatim on the wire.
  * @param supportsTools Whether the model can be given function declarations. Chat and Ask AI
  * require this; command analysis, theme generation and title generation do not.
+ * @param supportsReasoning Whether the model accepts reasoning or thinking depth parameters.
  */
 @Serializable
 data class LlmModel(
     val id: String,
     val supportsTools: Boolean,
+    val supportsReasoning: Boolean = false,
 )
 
 /**

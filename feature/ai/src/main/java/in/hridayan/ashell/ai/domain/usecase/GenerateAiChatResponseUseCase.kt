@@ -7,11 +7,13 @@ import `in`.hridayan.ashell.ai.domain.tool.ToolRegistry
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
 import `in`.hridayan.ashell.core.common.domain.model.ai.ModelTier
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmModelCatalog
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import `in`.hridayan.ashell.core.common.domain.repository.ApiKeyRepository
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.GetActiveLlmProviderUseCase
+import `in`.hridayan.ashell.core.common.domain.usecase.ai.GetAiThinkingLevelUseCase
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.ModelFallbackExecutor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,7 @@ class GenerateAiChatResponseUseCase @Inject constructor(
     private val modelCatalog: LlmModelCatalog,
     private val fallbackExecutor: ModelFallbackExecutor,
     private val getActiveLlmProvider: GetActiveLlmProviderUseCase,
+    private val getAiThinkingLevel: GetAiThinkingLevelUseCase,
     private val systemPromptBuilder: ChatSystemPromptBuilder,
     private val toolDispatcher: ChatToolDispatcher,
 ) {
@@ -44,13 +47,14 @@ class GenerateAiChatResponseUseCase @Inject constructor(
         encodeDefaults = true
     }
 
-    suspend operator fun invoke(sessionId: String) {
-        val session = openSession() ?: return
+    suspend operator fun invoke(sessionId: String, thinkingLevel: ThinkingLevel? = null) {
+        val effectiveThinking = thinkingLevel ?: getAiThinkingLevel()
+        val session = openSession(effectiveThinking) ?: return
         val systemPrompt = systemPromptBuilder.build()
         var needsTitleUpdate = shouldGenerateTitle(sessionId)
 
         while (true) {
-            val response = requestTurn(sessionId, session, systemPrompt)
+            val response = requestTurn(sessionId, session, systemPrompt, effectiveThinking)
             persist(sessionId, response)
 
             if (response.toolCalls.isEmpty()) {
@@ -69,6 +73,7 @@ class GenerateAiChatResponseUseCase @Inject constructor(
         sessionId: String,
         session: ChatSession,
         systemPrompt: String,
+        thinkingLevel: ThinkingLevel,
     ): LlmMessage {
         val history = loadHistory(sessionId)
         val tools = toolRegistry.getEnabledTools()
@@ -82,6 +87,7 @@ class GenerateAiChatResponseUseCase @Inject constructor(
                     history = history,
                     apiKey = session.apiKey,
                     tools = tools,
+                    thinkingLevel = thinkingLevel,
                 ) { chunk ->
                     val current = chatRepository.streamingContents.value[sessionId].orEmpty()
                     chatRepository.setStreamingContent(sessionId, current + chunk)
@@ -98,11 +104,17 @@ class GenerateAiChatResponseUseCase @Inject constructor(
             providerId = response.providerId,
         )
 
-    private suspend fun openSession(): ChatSession? {
+    private suspend fun openSession(thinkingLevel: ThinkingLevel): ChatSession? {
         val provider = getActiveLlmProvider() ?: return null
         val client = clients[provider] ?: return null
         val apiKey = apiKeyRepository.getKey(provider)?.takeIf { it.isNotBlank() } ?: return null
-        val models = modelCatalog.chain(provider, ModelTier.LITE, toolsRequired = true)
+        val tier = if (thinkingLevel.prefersQualityTier) ModelTier.QUALITY else ModelTier.LITE
+        val models = modelCatalog.chain(
+            provider = provider,
+            tier = tier,
+            toolsRequired = true,
+            preferReasoning = thinkingLevel.prefersReasoningModels,
+        )
 
         return models.takeIf { it.isNotEmpty() }
             ?.let { ChatSession(provider, client, apiKey, it) }
@@ -147,7 +159,8 @@ class GenerateAiChatResponseUseCase @Inject constructor(
             .filter { it.role == ROLE_USER }
             .takeLast(TITLE_CONTEXT_MESSAGES)
             .joinToString(" | ") { it.content }
-        val model = session.models.first()
+        val model = modelCatalog.chain(session.provider, ModelTier.LITE, toolsRequired = false)
+            .firstOrNull() ?: session.models.first()
 
         CoroutineScope(Dispatchers.IO).launch {
             generateTitle(sessionId, contextSummary, session, model)

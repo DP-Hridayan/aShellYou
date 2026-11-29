@@ -63,7 +63,8 @@ object StubAiModule {
         override suspend fun chain(
             provider: LlmProvider,
             tier: ModelTier,
-            toolsRequired: Boolean
+            toolsRequired: Boolean,
+            preferReasoning: Boolean,
         ): List<String> = emptyList()
     }
 }

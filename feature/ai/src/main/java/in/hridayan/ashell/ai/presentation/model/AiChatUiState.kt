@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.presentation.model
 import androidx.compose.runtime.Immutable
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 
 @Immutable
 data class AiChatUiState(
@@ -12,7 +13,8 @@ data class AiChatUiState(
     val isGenerating: Boolean = false,
     val generatingSessionIds: Set<String> = emptySet(),
     val permissionPrompt: PermissionPrompt? = null,
-    val runningTasks: List<RunningTaskUiModel> = emptyList()
+    val runningTasks: List<RunningTaskUiModel> = emptyList(),
+    val thinkingLevel: ThinkingLevel = ThinkingLevel.AUTO,
 )
 
 @Immutable

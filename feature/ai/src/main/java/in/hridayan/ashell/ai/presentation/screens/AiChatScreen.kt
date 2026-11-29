@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.ai.presentation.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DrawerValue
@@ -47,10 +50,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,21 +77,25 @@ import `in`.hridayan.ashell.ai.presentation.components.loadingindicator.BouncyDo
 import `in`.hridayan.ashell.ai.presentation.model.ChatUiItem
 import `in`.hridayan.ashell.ai.presentation.viewmodel.AiChatViewModel
 import `in`.hridayan.ashell.core.common.domain.model.SharedTextHolder
+import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
+import `in`.hridayan.ashell.core.presentation.components.dialog.ActiveProviderDialog
 import `in`.hridayan.ashell.core.presentation.components.dialog.AiAccessPromptHost
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
 import `in`.hridayan.ashell.core.presentation.utils.hideKeyboard
 import `in`.hridayan.ashell.core.presentation.utils.isKeyboardVisible
+import `in`.hridayan.ashell.core.presentation.viewmodel.ActiveProviderViewModel
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.ClipboardUtils
 import kotlinx.coroutines.launch
 
 @Composable
 fun AiChatScreen(
-    viewModel: AiChatViewModel = hiltViewModel()
+    viewModel: AiChatViewModel = hiltViewModel(),
+    activeProviderViewModel: ActiveProviderViewModel = hiltViewModel(),
 ) {
     val navController = LocalNavController.current
     val context = LocalContext.current
@@ -94,10 +103,13 @@ fun AiChatScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val uiItems by viewModel.uiItems.collectAsState()
+    val activeProvider by activeProviderViewModel.activeProvider.collectAsState()
+    val providerDialogState by activeProviderViewModel.dialogState.collectAsState()
 
     var selectedThoughtGroupId by remember { mutableStateOf<String?>(null) }
     var selectedSessionForOptions by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var showRenameDialogForSession by remember { mutableStateOf<ChatSessionEntity?>(null) }
+    var showProviderDialog by remember { mutableStateOf(false) }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -148,11 +160,24 @@ fun AiChatScreen(
                             uiState.sessions.find { it.id == uiState.currentSessionId }
                         val topBarTitle = currentSession?.title?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.adb_agent)
-                        Text(
-                            text = topBarTitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Column {
+                            Text(
+                                text = topBarTitle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            ActiveProviderTopBarSubtitle(
+                                provider = activeProvider,
+                                onClick = withHaptic {
+                                    if (activeProvider == null) {
+                                        navController.navigate(NavRoutes.CloudModelsScreen)
+                                    } else {
+                                        activeProviderViewModel.prepare()
+                                        showProviderDialog = true
+                                    }
+                                }
+                            )
+                        }
                     },
                     navigationIcon = {
                         IconButton(onClick = withHaptic { scope.launch { drawerState.open() } }) {
@@ -218,6 +243,8 @@ fun AiChatScreen(
                     PromptInputField(
                         modifier = Modifier.fillMaxWidth(),
                         isGenerating = uiState.isGenerating,
+                        thinkingLevel = uiState.thinkingLevel,
+                        onThinkingLevelChange = viewModel::onThinkingLevelSelected,
                         onClickTrailingButton = withHaptic {
                             if (uiState.isGenerating) {
                                 viewModel.stopGeneration()
@@ -509,4 +536,62 @@ fun AiChatScreen(
             navController.navigate(NavRoutes.CloudModelsScreen)
         }
     )
+
+    if (showProviderDialog) {
+        ActiveProviderDialog(
+            providers = activeProviderViewModel.providers,
+            selected = providerDialogState.selected,
+            errorMessage = providerDialogState.error,
+            onSelect = activeProviderViewModel::select,
+            onConfirm = {
+                activeProviderViewModel.confirm { showProviderDialog = false }
+            },
+            onDismiss = { showProviderDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ActiveProviderTopBarSubtitle(
+    provider: LlmProvider?,
+    onClick: () -> Unit,
+) {
+    val providerLabel = provider?.displayName ?: stringResource(R.string.none)
+    val tint = if (provider != null) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(
+                onClickLabel = stringResource(R.string.tap_to_switch_provider),
+                onClick = onClick,
+            )
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_cloud_model),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = tint,
+        )
+        Text(
+            text = providerLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = Icons.Rounded.ArrowDropDown,
+            contentDescription = stringResource(R.string.tap_to_switch_provider),
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

@@ -4,6 +4,7 @@ import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolResponse
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.model.ai.ToolSchema
 import `in`.hridayan.ashell.core.common.domain.model.ai.ToolSchemaProperty
 import `in`.hridayan.ashell.core.common.domain.model.ai.ToolSchemaType
@@ -198,5 +199,87 @@ class OpenAiRequestMapperTest {
         )
 
         assertNull(request.tools)
+    }
+
+    @Test
+    fun `omits reasoning fields for non reasoning groq models`() {
+        val request = OpenAiRequestMapper.createRequest(
+            model = "llama-3.1-8b-instant",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.Groq,
+            thinkingLevel = ThinkingLevel.HIGH,
+        )
+
+        assertNull(request.reasoningEffort)
+        assertNull(request.reasoningFormat)
+        assertNull(request.reasoning)
+    }
+
+    @Test
+    fun `maps thinking level for groq reasoning models`() {
+        val gptOssHigh = OpenAiRequestMapper.createRequest(
+            model = "openai/gpt-oss-120b",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.Groq,
+            thinkingLevel = ThinkingLevel.HIGH,
+        )
+        val gptOssOff = OpenAiRequestMapper.createRequest(
+            model = "openai/gpt-oss-20b",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.Groq,
+            thinkingLevel = ThinkingLevel.OFF,
+        )
+        val qwenOff = OpenAiRequestMapper.createRequest(
+            model = "qwen/qwen3.8-27b",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.Groq,
+            thinkingLevel = ThinkingLevel.OFF,
+        )
+
+        assertEquals("high", gptOssHigh.reasoningEffort)
+        assertEquals("parsed", gptOssHigh.reasoningFormat)
+        assertEquals("low", gptOssOff.reasoningEffort)
+        assertEquals("none", qwenOff.reasoningEffort)
+        assertEquals("parsed", qwenOff.reasoningFormat)
+    }
+
+    @Test
+    fun `maps thinking level onto openrouter reasoning config when not auto`() {
+        val autoReq = OpenAiRequestMapper.createRequest(
+            model = "openrouter/free",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.OpenRouter,
+            thinkingLevel = ThinkingLevel.AUTO,
+        )
+        val offReq = OpenAiRequestMapper.createRequest(
+            model = "openrouter/free",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.OpenRouter,
+            thinkingLevel = ThinkingLevel.OFF,
+        )
+        val medReq = OpenAiRequestMapper.createRequest(
+            model = "openrouter/free",
+            messages = emptyList(),
+            tools = null,
+            stream = true,
+            provider = LlmProvider.OpenRouter,
+            thinkingLevel = ThinkingLevel.MEDIUM,
+        )
+
+        assertNull(autoReq.reasoning)
+        assertEquals("none", offReq.reasoning?.effort)
+        assertEquals("medium", medReq.reasoning?.effort)
     }
 }

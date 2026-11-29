@@ -23,13 +23,27 @@ private const val NONE = "None"
  * The prompt is rebuilt every turn because it reports live state: which execution modes are
  * connected, which skills the user has enabled, and which tools each skill contributes.
  */
-class ChatSystemPromptBuilder @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class ChatSystemPromptBuilder internal constructor(
     private val toolRegistry: ToolRegistry,
     private val settingsRepository: SettingsRepository,
     private val otgRepository: OtgRepository,
     private val aiConnectionStateProvider: AiConnectionStateProvider,
+    private val resolveString: (Int) -> String,
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        toolRegistry: ToolRegistry,
+        settingsRepository: SettingsRepository,
+        otgRepository: OtgRepository,
+        aiConnectionStateProvider: AiConnectionStateProvider,
+    ) : this(
+        toolRegistry = toolRegistry,
+        settingsRepository = settingsRepository,
+        otgRepository = otgRepository,
+        aiConnectionStateProvider = aiConnectionStateProvider,
+        resolveString = context::getString,
+    )
     suspend fun build(): String = buildString {
         append(INTRO)
         append(skillsSection())
@@ -52,8 +66,8 @@ class ChatSystemPromptBuilder @Inject constructor(
                     ?.joinToString { it.name }
                     ?.ifEmpty { NO_TOOLS_MAPPED }
                     ?: NO_TOOLS_MAPPED
-                val name = context.getString(skill.displayNameRes)
-                val description = context.getString(skill.descriptionRes)
+                val name = resolveString(skill.displayNameRes)
+                val description = resolveString(skill.descriptionRes)
                 append("- [$status] $name: $description (Provides tools: $toolNames)\n")
             }
             append(SKILL_RULES)

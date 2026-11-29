@@ -75,8 +75,15 @@ internal data class GeminiSchemaProperty(
 
 @Serializable
 internal data class GeminiGenerationConfig(
-    val temperature: Float,
+    val temperature: Float? = null,
     @SerialName("maxOutputTokens") val maxOutputTokens: Int,
+    val thinkingConfig: GeminiThinkingConfig? = null,
+)
+
+@Serializable
+internal data class GeminiThinkingConfig(
+    val thinkingLevel: String? = null,
+    val includeThoughts: Boolean? = null,
 )
 
 @Serializable
