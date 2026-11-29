@@ -384,15 +384,8 @@ class ShellViewModel @Inject constructor(
         }
     }
 
-    private fun tcpIpEdgeCaseOrNull(): WifiAdbEvent? {
-        if (TcpIpUtils.isDebuggingRestrictedByPolicy(appContext)) {
-            return WifiAdbEvent.DebuggingRestrictedByPolicy
-        }
-        if (!TcpIpUtils.isDeveloperOptionsEnabled(appContext)) return WifiAdbEvent.DeveloperOptionsOff
-        if (!TcpIpUtils.isUsbDebuggingEnabled(appContext)) return WifiAdbEvent.UsbDebuggingOff
-        if (!TcpIpUtils.isTcpModeAvailable()) return WifiAdbEvent.TcpIpUnavailable
-        return null
-    }
+    private fun tcpIpEdgeCaseOrNull(): WifiAdbEvent? =
+        TcpIpUtils.resolveUnavailableEvent(appContext)
 
     private suspend fun connectAndRunTcpIpCommand() {
         val port = TcpIpUtils.getAdbTcpPort()

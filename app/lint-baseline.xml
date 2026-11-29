@@ -5,14 +5,14 @@
         id="TrustAllX509TrustManager"
         message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
-            file="$GRADLE_USER_HOME/caches/9.9.2/transforms/eb765160d985cefc967c2b61698addd5/transformed/out/jars/classes.jar"/>
+            file="$GRADLE_USER_HOME/caches/9.9.2/transforms/fb0fabf6ae7465f2fee9343c1e90358b/transformed/out/jars/classes.jar"/>
     </issue>
 
     <issue
         id="TrustAllX509TrustManager"
         message="`checkServerTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
-            file="$GRADLE_USER_HOME/caches/9.9.2/transforms/eb765160d985cefc967c2b61698addd5/transformed/out/jars/classes.jar"/>
+            file="$GRADLE_USER_HOME/caches/9.9.2/transforms/fb0fabf6ae7465f2fee9343c1e90358b/transformed/out/jars/classes.jar"/>
     </issue>
 
     <issue

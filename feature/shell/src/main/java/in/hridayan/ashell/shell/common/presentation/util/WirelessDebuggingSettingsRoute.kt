@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.service.quicksettings.TileService
-import android.util.Log
+import `in`.hridayan.ashell.core.utils.TcpIpUtils
 
 enum class WirelessDebuggingSettingsTarget {
     QsTilePreferences,
@@ -29,7 +29,6 @@ object WirelessDebuggingSettingsRoute {
 }
 
 internal object WirelessDebuggingSettingsIntents {
-    private const val TAG = "WirelessDebuggingIntents"
     private const val SETTINGS_PACKAGE = "com.android.settings"
     private const val SUB_SETTINGS_ACTIVITY = "com.android.settings.SubSettings"
     private const val WIRELESS_DEBUGGING_FRAGMENT =
@@ -40,18 +39,8 @@ internal object WirelessDebuggingSettingsIntents {
     private const val EXTRA_FRAGMENT_ARGS_KEY = ":settings:fragment_args_key"
     private const val PREF_KEY_ADB_WIRELESS = "toggle_adb_wireless"
 
-    fun isDeveloperOptionsEnabled(context: Context): Boolean {
-        return try {
-            Settings.Global.getInt(
-                context.contentResolver,
-                Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
-                0
-            ) != 0
-        } catch (e: SecurityException) {
-            Log.e(TAG, e.toString())
-            false
-        }
-    }
+    fun isDeveloperOptionsEnabled(context: Context): Boolean =
+        TcpIpUtils.hasObservableDeveloperOptions(context)
 
     fun createTargetIntent(target: WirelessDebuggingSettingsTarget): Intent {
         return when (target) {
