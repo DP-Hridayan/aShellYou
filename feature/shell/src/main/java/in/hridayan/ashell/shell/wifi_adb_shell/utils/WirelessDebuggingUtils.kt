@@ -2,7 +2,6 @@ package `in`.hridayan.ashell.shell.wifi_adb_shell.utils
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -17,6 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.showToast
+import `in`.hridayan.ashell.shell.common.presentation.util.WirelessDebuggingSettingsIntents
+import `in`.hridayan.ashell.shell.common.presentation.util.WirelessDebuggingSettingsRoute
+import `in`.hridayan.ashell.shell.common.presentation.util.WirelessDebuggingSettingsTarget
 import `in`.hridayan.ashell.shell.wifi_adb_shell.utils.WirelessDebuggingUtils.grantWriteSecureSettingsViaAdb
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import java.io.BufferedReader
@@ -38,40 +40,46 @@ object WirelessDebuggingUtils {
     private const val TAG = "WirelessDebuggingHelper"
 
     /**
-     * Opens the Wireless Debugging settings page directly via SubSettings intent.
-     * This triggers the "Allow wireless debugging on this network?" system popup
-     * when the user enables it, useful for reconnecting own device without manually
-     * navigating through Developer Options.
+     * Opens the Wireless Debugging settings page directly when supported by the OS.
      *
-     * Only available on Android 11 (API 30) and above. Falls back to Developer Options
-     * on older versions or if the intent fails.
+     * On Android 17+, routes through QS tile preferences when Developer Options are
+     * enabled to avoid OEM SubSettings blank screens after fragment renames, and
+     * falls back to Developer Options highlighted on Wireless Debugging. Below Android 17,
+     * preserves the existing SubSettings direct fragment attempt and Developer Options fallback.
      */
     @RequiresApi(Build.VERSION_CODES.R)
     fun openWirelessDebuggingSettings(context: Context) {
-        try {
-            // Try to open WirelessDebuggingFragment directly via SubSettings
-            val intent = Intent().apply {
-                component = ComponentName(
-                    "com.android.settings",
-                    "com.android.settings.SubSettings"
-                )
-                putExtra(
-                    ":settings:show_fragment",
-                    "com.android.settings.development.WirelessDebuggingFragment"
-                )
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            Log.e(TAG, e.toString())
+        val target = WirelessDebuggingSettingsRoute.resolveTarget(
+            sdkInt = Build.VERSION.SDK_INT,
+            isDeveloperOptionsEnabled = WirelessDebuggingSettingsIntents.isDeveloperOptionsEnabled(
+                context
+            )
+        )
+        val intent = WirelessDebuggingSettingsIntents.createTargetIntent(target)
 
-            // We try to auto scroll to the wireless debugging section
-            val intent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
-            }
-
+        if (target == WirelessDebuggingSettingsTarget.DeveloperOptions) {
             openDeveloperOptions(context, intent)
+            return
+        }
+
+        launchWithDeveloperOptionsFallback(context, intent)
+    }
+
+    private fun launchWithDeveloperOptionsFallback(context: Context, intent: Intent) {
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.e(TAG, e.toString())
+            openDeveloperOptions(
+                context,
+                WirelessDebuggingSettingsIntents.createDeveloperOptionsIntent()
+            )
+        } catch (e: SecurityException) {
+            Log.e(TAG, e.toString())
+            openDeveloperOptions(
+                context,
+                WirelessDebuggingSettingsIntents.createDeveloperOptionsIntent()
+            )
         }
     }
 

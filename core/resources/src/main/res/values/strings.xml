@@ -53,7 +53,18 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">Add new item</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">Add profile</string>
     <string name="additional_settings" comment="Category header in app settings">Additional settings</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">Tool output</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">Agent skills</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Thought for &lt;1s</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <string name="ai_agent_shortcut">AI Agent</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Agent</string>
     <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AI Shell Assistant</string>

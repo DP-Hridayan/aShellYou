@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.data.remote
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiContent
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiPart
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
 
 private const val ROLE_MODEL = "model"
@@ -16,7 +17,7 @@ internal class GeminiStreamAccumulator {
 
     suspend fun consume(
         content: GeminiContent,
-        onChunk: suspend (String) -> Unit,
+        onEvent: suspend (LlmStreamEvent) -> Unit,
     ): Boolean {
         val calls = content.parts.mapNotNull { part ->
             part.functionCall?.let { LlmToolCall(name = it.name, args = it.args) }
@@ -31,9 +32,10 @@ internal class GeminiStreamAccumulator {
             val partText = part.text ?: return@forEach
             if (GeminiRequestMapper.isThought(part)) {
                 reasoning.append(partText)
+                onEvent(LlmStreamEvent.ThoughtDelta(partText))
             } else {
                 text.append(partText)
-                onChunk(partText)
+                onEvent(LlmStreamEvent.AnswerDelta(partText))
             }
         }
         return false

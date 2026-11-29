@@ -7,12 +7,14 @@ import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiTool
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
 import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -34,6 +36,8 @@ private const val SSE_DATA_PREFIX = "data: "
 private const val SSE_COMMENT_PREFIX = ":"
 private const val SSE_DONE = "[DONE]"
 private const val FINISH_REASON_TOOL_CALLS = "tool_calls"
+private const val STREAM_SOCKET_TIMEOUT_MS = 60_000L
+private const val STREAM_REQUEST_TIMEOUT_MS = 300_000L
 
 /**
  * Transport for any provider speaking the OpenAI chat-completions protocol.
@@ -102,7 +106,7 @@ internal class OpenAiCompatibleProviderClient(
         apiKey: String,
         tools: List<AiTool>,
         thinkingLevel: ThinkingLevel,
-        onChunk: suspend (String) -> Unit
+        onEvent: suspend (LlmStreamEvent) -> Unit
     ): LlmMessage {
         val accumulator = OpenAiStreamAccumulator()
         val request = OpenAiRequestMapper.createRequest(
@@ -113,7 +117,7 @@ internal class OpenAiCompatibleProviderClient(
             provider = provider,
             thinkingLevel = thinkingLevel,
         )
-        streamInto(accumulator, request, apiKey, onChunk)
+        streamInto(accumulator, request, apiKey, onEvent)
 
         return LlmMessage(
             role = ROLE_MODEL,
@@ -128,17 +132,21 @@ internal class OpenAiCompatibleProviderClient(
         accumulator: OpenAiStreamAccumulator,
         request: OpenAiRequest,
         apiKey: String,
-        onChunk: suspend (String) -> Unit,
+        onEvent: suspend (LlmStreamEvent) -> Unit,
     ) {
         try {
             httpClient.preparePost(config.chatCompletionsUrl) {
+                timeout {
+                    socketTimeoutMillis = STREAM_SOCKET_TIMEOUT_MS
+                    requestTimeoutMillis = STREAM_REQUEST_TIMEOUT_MS
+                }
                 applyCommonHeaders(apiKey)
                 setBody(request)
             }.execute { response ->
                 if (response.status != HttpStatusCode.OK) {
                     OpenAiResponseHandler.handleError(provider, response)
                 }
-                consumeStream(response.bodyAsChannel(), accumulator, onChunk)
+                consumeStream(provider, response.bodyAsChannel(), accumulator, onEvent)
             }
         } catch (e: CloudNetworkException) {
             throw e
@@ -183,15 +191,9 @@ internal class OpenAiCompatibleProviderClient(
             throw CloudNetworkException.ParseError(e)
         }
 
-        throwIfInBandError(body)
+        throwIfInBandError(provider, body)
 
         return toLlmMessage(body.choices.firstOrNull()?.message)
-    }
-
-    private fun throwIfInBandError(body: OpenAiResponse) {
-        val error = body.error ?: return
-        val code = error.code?.jsonPrimitive?.intOrNull
-        OpenAiResponseHandler.inBandError(provider, error.message, code)?.let { throw it }
     }
 
     private fun toLlmMessage(message: OpenAiMessage?): LlmMessage = LlmMessage(
@@ -208,56 +210,6 @@ internal class OpenAiCompatibleProviderClient(
         reasoning = message?.reasoning?.takeIf { it.isNotBlank() },
     )
 
-    private suspend fun consumeStream(
-        channel: ByteReadChannel,
-        accumulator: OpenAiStreamAccumulator,
-        onChunk: suspend (String) -> Unit,
-    ) {
-        var finished = false
-        while (!channel.isClosedForRead && !finished) {
-            val line = channel.readLine()
-            finished = line == null ||
-                isStreamEnd(line) ||
-                consumeStreamLine(line, accumulator, onChunk)
-        }
-    }
-
-    /** @return true when the stream has delivered everything this turn needs. */
-    private suspend fun consumeStreamLine(
-        line: String,
-        accumulator: OpenAiStreamAccumulator,
-        onChunk: suspend (String) -> Unit,
-    ): Boolean {
-        val payload = ssePayload(line) ?: return false
-
-        val chunk = runCatching {
-            OpenAiRequestMapper.json.decodeFromString<OpenAiResponse>(payload)
-        }.getOrNull() ?: return false
-
-        throwIfInBandError(chunk)
-
-        val choice = chunk.choices.firstOrNull() ?: return false
-        val delta = choice.delta ?: return false
-
-        delta.content?.takeIf { it.isNotEmpty() }?.let {
-            accumulator.appendText(it)
-            onChunk(it)
-        }
-        delta.reasoning?.takeIf { it.isNotEmpty() }?.let(accumulator::appendReasoning)
-        accumulator.appendToolCalls(delta.toolCalls)
-
-        return choice.finishReason == FINISH_REASON_TOOL_CALLS
-    }
-
-    private fun isStreamEnd(line: String): Boolean = ssePayload(line) == SSE_DONE
-
-    /** Returns the data payload of an SSE line, or null for keep-alive comments and blank lines. */
-    private fun ssePayload(line: String): String? = when {
-        line.startsWith(SSE_DATA_PREFIX) -> line.removePrefix(SSE_DATA_PREFIX).trim()
-        line.startsWith(SSE_COMMENT_PREFIX) -> null
-        else -> null
-    }
-
     private fun HttpRequestBuilder.applyCommonHeaders(apiKey: String) {
         contentType(ContentType.Application.Json)
         header(HttpHeaders.Authorization, "Bearer $apiKey")
@@ -268,4 +220,63 @@ internal class OpenAiCompatibleProviderClient(
         const val TOOL_NOT_FOUND = "Tool not found"
         const val UNKNOWN_TOOL_ERROR = "Unknown error"
     }
+}
+
+private fun throwIfInBandError(provider: LlmProvider, body: OpenAiResponse) {
+    val error = body.error ?: return
+    val code = error.code?.jsonPrimitive?.intOrNull
+    OpenAiResponseHandler.inBandError(provider, error.message, code)?.let { throw it }
+}
+
+private suspend fun consumeStream(
+    provider: LlmProvider,
+    channel: ByteReadChannel,
+    accumulator: OpenAiStreamAccumulator,
+    onEvent: suspend (LlmStreamEvent) -> Unit,
+) {
+    var finished = false
+    while (!channel.isClosedForRead && !finished) {
+        val line = channel.readLine()
+        finished = line == null ||
+            isStreamEnd(line) ||
+            consumeStreamLine(provider, line, accumulator, onEvent)
+    }
+}
+
+private suspend fun consumeStreamLine(
+    provider: LlmProvider,
+    line: String,
+    accumulator: OpenAiStreamAccumulator,
+    onEvent: suspend (LlmStreamEvent) -> Unit,
+): Boolean {
+    val payload = ssePayload(line) ?: return false
+
+    val chunk = runCatching {
+        OpenAiRequestMapper.json.decodeFromString<OpenAiResponse>(payload)
+    }.getOrNull() ?: return false
+
+    throwIfInBandError(provider, chunk)
+
+    val choice = chunk.choices.firstOrNull() ?: return false
+    val delta = choice.delta ?: return false
+
+    delta.reasoning?.takeIf { it.isNotEmpty() }?.let {
+        accumulator.appendReasoning(it)
+        onEvent(LlmStreamEvent.ThoughtDelta(it))
+    }
+    delta.content?.takeIf { it.isNotEmpty() }?.let {
+        accumulator.appendText(it)
+        onEvent(LlmStreamEvent.AnswerDelta(it))
+    }
+    accumulator.appendToolCalls(delta.toolCalls)
+
+    return choice.finishReason == FINISH_REASON_TOOL_CALLS
+}
+
+private fun isStreamEnd(line: String): Boolean = ssePayload(line) == SSE_DONE
+
+private fun ssePayload(line: String): String? = when {
+    line.startsWith(SSE_DATA_PREFIX) -> line.removePrefix(SSE_DATA_PREFIX).trim()
+    line.startsWith(SSE_COMMENT_PREFIX) -> null
+    else -> null
 }

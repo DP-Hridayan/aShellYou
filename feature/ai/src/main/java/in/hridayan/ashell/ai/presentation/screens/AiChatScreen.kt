@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -52,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -64,7 +67,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
 import `in`.hridayan.ashell.ai.presentation.components.bottomsheet.AiSessionOptionsBottomSheet
-import `in`.hridayan.ashell.ai.presentation.components.bottomsheet.AiThoughtsBottomSheet
+import `in`.hridayan.ashell.ai.presentation.components.chat.AgentThinkingBlock
 import `in`.hridayan.ashell.ai.presentation.components.chat.AiChatDrawerUI
 import `in`.hridayan.ashell.ai.presentation.components.chat.MarkdownMessageContent
 import `in`.hridayan.ashell.ai.presentation.components.chat.NewChatPromptSuggestions
@@ -72,8 +75,9 @@ import `in`.hridayan.ashell.ai.presentation.components.chat.NewChatWelcomeUI
 import `in`.hridayan.ashell.ai.presentation.components.chat.PermissionPromptCard
 import `in`.hridayan.ashell.ai.presentation.components.chat.PromptInputField
 import `in`.hridayan.ashell.ai.presentation.components.chat.RunningTasks
+import `in`.hridayan.ashell.ai.presentation.components.chat.rememberSmoothStreamingText
 import `in`.hridayan.ashell.ai.presentation.components.dialog.RenameAiSessionDialog
-import `in`.hridayan.ashell.ai.presentation.components.loadingindicator.BouncyDotsLoadingIndicator
+import `in`.hridayan.ashell.ai.presentation.model.AiChatUiState
 import `in`.hridayan.ashell.ai.presentation.model.ChatUiItem
 import `in`.hridayan.ashell.ai.presentation.viewmodel.AiChatViewModel
 import `in`.hridayan.ashell.core.common.domain.model.SharedTextHolder
@@ -84,12 +88,13 @@ import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.dialog.ActiveProviderDialog
 import `in`.hridayan.ashell.core.presentation.components.dialog.AiAccessPromptHost
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
-import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
 import `in`.hridayan.ashell.core.presentation.utils.hideKeyboard
 import `in`.hridayan.ashell.core.presentation.utils.isKeyboardVisible
 import `in`.hridayan.ashell.core.presentation.viewmodel.ActiveProviderViewModel
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.ClipboardUtils
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Composable
@@ -102,11 +107,12 @@ fun AiChatScreen(
     val haptic = LocalHapticFeedback.current
 
     val uiState by viewModel.uiState.collectAsState()
-    val uiItems by viewModel.uiItems.collectAsState()
+    val hasMessages by remember(viewModel) {
+        viewModel.uiItems.map { it.isNotEmpty() }.distinctUntilChanged()
+    }.collectAsState(initial = false)
     val activeProvider by activeProviderViewModel.activeProvider.collectAsState()
     val providerDialogState by activeProviderViewModel.dialogState.collectAsState()
 
-    var selectedThoughtGroupId by remember { mutableStateOf<String?>(null) }
     var selectedSessionForOptions by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var showRenameDialogForSession by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var showProviderDialog by remember { mutableStateOf(false) }
@@ -186,317 +192,65 @@ fun AiChatScreen(
                     }
                 )
             },
-            bottomBar = {
-                Column(
-                    modifier = Modifier
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                        )
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 30.dp)
-                        .imePadding(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (uiItems.isEmpty() && !isKeyboardVisible().value) {
-                        NewChatPromptSuggestions(
-                            onClickPrompt = { prompt -> viewModel.sendMessage(prompt) }
-                        )
-                    }
-
-                    if (uiState.runningTasks.isNotEmpty() || uiState.permissionPrompt != null) {
-                        CustomCard(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                if (uiState.runningTasks.isNotEmpty()) {
-                                    uiState.runningTasks.forEach { task ->
-                                        RunningTasks(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                                            taskName = task.name,
-                                            onClickStop = withHaptic {
-                                                viewModel.cancelRunningTask(
-                                                    task.taskId
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
-
-                                if (uiState.permissionPrompt != null) {
-                                    if (uiState.runningTasks.isNotEmpty()) {
-                                        HorizontalDivider()
-                                    }
-                                    val prompt = uiState.permissionPrompt!!
-                                    PermissionPromptCard(
-                                        modifier = Modifier.padding(10.dp),
-                                        prompt = prompt
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    var promptInputText by remember { mutableStateOf(TextFieldValue("")) }
-
-                    PromptInputField(
-                        modifier = Modifier.fillMaxWidth(),
-                        isGenerating = uiState.isGenerating,
-                        thinkingLevel = uiState.thinkingLevel,
-                        onThinkingLevelChange = viewModel::onThinkingLevelSelected,
-                        onClickTrailingButton = withHaptic {
-                            if (uiState.isGenerating) {
-                                viewModel.stopGeneration()
-                            } else if (promptInputText.text.isNotBlank()) {
-                                hideKeyboard(context)
-                                viewModel.sendMessage(promptInputText.text)
-                                promptInputText = TextFieldValue("")
-                                scope.launch {
-                                    listState.scrollToItem(0)
-                                }
-                            }
-                        },
-                        value = promptInputText,
-                        onValueChange = { promptInputText = it },
-                    )
-                }
-            }
         ) { innerPadding ->
-
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .padding(horizontal = 15.dp),
-                contentPadding = innerPadding,
-                reverseLayout = true,
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
-                item {
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(30.dp)
-                    )
-                }
-
-                val reversedUiItems = uiItems.reversed()
-
-                if (reversedUiItems.isEmpty()) {
-                    item {
-                        NewChatWelcomeUI(
-                            modifier = Modifier
-                                .fillParentMaxSize()
-                                .padding(horizontal = 24.dp)
-                        )
-                    }
-                }
-
-                items(count = reversedUiItems.size, key = { reversedUiItems[it].id }) { index ->
-                    when (val item = reversedUiItems[index]) {
-                        is ChatUiItem.UserMessage -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 48.dp, top = 15.dp, bottom = 15.dp)
-                                    .animateItem(),
-                                contentAlignment = Alignment.CenterEnd
-                            ) {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Card(
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                                        )
-                                    ) {
-                                        MarkdownMessageContent(
-                                            modifier = Modifier.padding(
-                                                horizontal = 12.dp,
-                                                vertical = 6.dp
-                                            ),
-                                            content = item.content,
-                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            onUseCommand = { command ->
-                                                val previousRoute =
-                                                    navController.previousBackStackEntry?.destination
-
-                                                val isPrevRouteHomeScreen =
-                                                    previousRoute?.hasRoute<NavRoutes.HomeScreen>() == true
-
-                                                if (isPrevRouteHomeScreen) {
-                                                    SharedTextHolder.text = command
-                                                    navController.navigate(NavRoutes.LocalAdbScreen)
-                                                } else {
-                                                    navController.previousBackStackEntry
-                                                        ?.savedStateHandle
-                                                        ?.set("suggestedCommand", command)
-                                                    navController.popBackStack()
-                                                }
-                                            }
-                                        )
-                                    }
-
-                                    if (item.isOrphaned) {
-                                        IconButton(
-                                            onClick = withHaptic {
-                                                viewModel.retryPrompt(item.id, item.content)
-                                            }
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Refresh,
-                                                contentDescription = "Retry",
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    }
-                                }
+                ChatTranscriptPane(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    viewModel = viewModel,
+                    listState = listState,
+                    scrollConnection = scrollBehavior.nestedScrollConnection,
+                    onUseCommand = { command, checkAdbBackStack ->
+                        if (checkAdbBackStack) {
+                            val previousRoute = navController.previousBackStackEntry?.destination?.route
+                            val isPreviousShell =
+                                previousRoute?.contains("AdbScreen") == true ||
+                                    previousRoute?.contains("FastbootScreen") == true
+                            if (isPreviousShell) {
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set("suggestedCommand", command)
+                                navController.popBackStack()
+                            } else {
+                                SharedTextHolder.text = command
+                                navController.navigate(NavRoutes.LocalAdbScreen)
+                            }
+                        } else {
+                            val previousRoute = navController.previousBackStackEntry?.destination
+                            val isPrevRouteHomeScreen =
+                                previousRoute?.hasRoute<NavRoutes.HomeScreen>() == true
+                            if (isPrevRouteHomeScreen) {
+                                SharedTextHolder.text = command
+                                navController.navigate(NavRoutes.LocalAdbScreen)
+                            } else {
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set("suggestedCommand", command)
+                                navController.popBackStack()
                             }
                         }
+                    },
+                )
 
-                        is ChatUiItem.LoadingDots -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(end = 48.dp)
-                                    .animateItem(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                BouncyDotsLoadingIndicator(
-                                    modifier = Modifier.padding(8.dp)
-                                )
-                            }
-                        }
-
-                        is ChatUiItem.ThoughtGroup -> {
-                            Box(
-                                modifier = Modifier
-                                    .padding(horizontal = 10.dp)
-                                    .animateItem(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                CustomCard(
-                                    onClick = withHaptic(HapticFeedbackType.VirtualKey) {
-                                        selectedThoughtGroupId = item.id
-                                    },
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                                            alpha = 0.5f
-                                        )
-                                    ),
-                                    shape = CustomCardShape(50)
-                                ) {
-                                    Column(modifier = Modifier.padding(8.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.ai_chat_thoughts),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        is ChatUiItem.ModelMessage -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .animateItem(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                Column {
-                                    MarkdownMessageContent(
-                                        modifier = Modifier.padding(
-                                            horizontal = 12.dp,
-                                            vertical = 6.dp
-                                        ),
-                                        content = item.content,
-                                        textColor = MaterialTheme.colorScheme.onSurface,
-                                        onUseCommand = { command ->
-                                            val previousRoute =
-                                                navController.previousBackStackEntry?.destination?.route
-                                            val isPreviousShell =
-                                                previousRoute?.contains("AdbScreen") == true || previousRoute?.contains(
-                                                    "FastbootScreen"
-                                                ) == true
-
-                                            if (isPreviousShell) {
-                                                navController.previousBackStackEntry
-                                                    ?.savedStateHandle
-                                                    ?.set("suggestedCommand", command)
-                                                navController.popBackStack()
-                                            } else {
-                                                SharedTextHolder.text = command
-                                                navController.navigate(NavRoutes.LocalAdbScreen)
-                                            }
-                                        }
-                                    )
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp),
-                                        horizontalArrangement = Arrangement.Start
-                                    ) {
-                                        IconButton(
-                                            onClick = withHaptic {
-                                                ClipboardUtils.copyToClipboard(
-                                                    item.content,
-                                                    context
-                                                )
-                                            }
-                                        ) {
-                                            Icon(
-                                                Icons.Default.ContentCopy,
-                                                contentDescription = "Copy",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = withHaptic {
-                                                val promptText = reversedUiItems.subList(
-                                                    index + 1,
-                                                    reversedUiItems.size
-                                                )
-                                                    .firstOrNull { it is ChatUiItem.UserMessage }
-                                                    ?.let { (it as ChatUiItem.UserMessage).content }
-                                                if (promptText != null) {
-                                                    // Note: We don't delete the prompt since we didn't pass the prompt ID,
-                                                    // but we just resend the text.
-                                                    viewModel.sendMessage(promptText)
-                                                }
-                                            }
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Refresh,
-                                                contentDescription = "Retry",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                ChatComposerDock(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    hasMessages = hasMessages,
+                    onScrollToBottom = { scope.launch { listState.scrollToItem(0) } },
+                )
             }
         }
     }
 
-    val selectedGroup = uiItems.find { it.id == selectedThoughtGroupId } as? ChatUiItem.ThoughtGroup
-    selectedGroup?.let { group ->
-
-        AiThoughtsBottomSheet(
-            onDismiss = { selectedThoughtGroupId = null },
-            thoughts = group.thoughts,
-            isGenerating = group.isGenerating
-        )
-    }
-
     selectedSessionForOptions?.let { session ->
-
         AiSessionOptionsBottomSheet(
             onDismiss = { selectedSessionForOptions = null },
             session = session,
@@ -516,7 +270,6 @@ fun AiChatScreen(
     }
 
     showRenameDialogForSession?.let { session ->
-
         RenameAiSessionDialog(
             onDismiss = { showRenameDialogForSession = null },
             onConfirm = { newTitle ->
@@ -547,6 +300,262 @@ fun AiChatScreen(
                 activeProviderViewModel.confirm { showProviderDialog = false }
             },
             onDismiss = { showProviderDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ChatTranscriptPane(
+    modifier: Modifier = Modifier,
+    viewModel: AiChatViewModel,
+    listState: LazyListState,
+    scrollConnection: NestedScrollConnection,
+    onUseCommand: (command: String, checkAdbBackStack: Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val uiItems by viewModel.uiItems.collectAsState()
+    val reversedUiItems = remember(uiItems) { uiItems.asReversed() }
+    var expandedTurnOverrides by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier
+            .nestedScroll(scrollConnection)
+            .padding(horizontal = 15.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+        reverseLayout = true,
+    ) {
+        item(key = "bottom_spacer") {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(12.dp)
+            )
+        }
+
+        if (reversedUiItems.isEmpty()) {
+            item(key = "welcome_ui") {
+                NewChatWelcomeUI(
+                    modifier = Modifier
+                        .fillParentMaxSize()
+                        .padding(horizontal = 24.dp)
+                )
+            }
+        }
+
+        items(
+            count = reversedUiItems.size,
+            key = { reversedUiItems[it].id },
+            contentType = { reversedUiItems[it]::class },
+        ) { index ->
+            when (val item = reversedUiItems[index]) {
+                is ChatUiItem.UserMessage -> {
+                    UserMessageBubble(
+                        item = item,
+                        onRetry = { viewModel.retryPrompt(item.id, item.content) },
+                        onUseCommand = { cmd -> onUseCommand(cmd, false) },
+                    )
+                }
+
+                is ChatUiItem.AgentTurn -> {
+                    AgentThinkingBlock(
+                        turn = item,
+                        isExpandedOverride = expandedTurnOverrides[item.turnId],
+                        onToggleExpand = { expanded ->
+                            expandedTurnOverrides = expandedTurnOverrides + (item.turnId to expanded)
+                        },
+                    )
+                }
+
+                is ChatUiItem.ModelMessage -> {
+                    ModelMessageBlock(
+                        item = item,
+                        onUseCommand = { cmd -> onUseCommand(cmd, true) },
+                        onCopy = { ClipboardUtils.copyToClipboard(item.content, context) },
+                        onRetry = {
+                            val promptText = reversedUiItems
+                                .subList(index + 1, reversedUiItems.size)
+                                .firstOrNull { it is ChatUiItem.UserMessage }
+                                ?.let { (it as ChatUiItem.UserMessage).content }
+                            if (promptText != null) {
+                                viewModel.sendMessage(promptText)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserMessageBubble(
+    item: ChatUiItem.UserMessage,
+    onRetry: () -> Unit,
+    onUseCommand: (String) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 48.dp, top = 12.dp, bottom = 12.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
+            ) {
+                MarkdownMessageContent(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    content = item.content,
+                    textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    onUseCommand = onUseCommand,
+                )
+            }
+
+            if (item.isOrphaned) {
+                IconButton(onClick = withHaptic { onRetry() }) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = "Retry",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelMessageBlock(
+    item: ChatUiItem.ModelMessage,
+    onUseCommand: (String) -> Unit,
+    onCopy: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val displayContent = rememberSmoothStreamingText(
+        targetText = item.content,
+        isStreaming = item.isStreaming,
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Column {
+            MarkdownMessageContent(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                content = displayContent,
+                textColor = MaterialTheme.colorScheme.onSurface,
+                isStreaming = item.isStreaming,
+                onUseCommand = onUseCommand,
+            )
+
+            if (!item.isStreaming) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    IconButton(onClick = withHaptic { onCopy() }) {
+                        Icon(
+                            Icons.Default.ContentCopy,
+                            contentDescription = "Copy",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(onClick = withHaptic { onRetry() }) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Retry",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatComposerDock(
+    uiState: AiChatUiState,
+    viewModel: AiChatViewModel,
+    hasMessages: Boolean,
+    onScrollToBottom: () -> Unit,
+) {
+    val context = LocalContext.current
+    var promptInputText by remember { mutableStateOf(TextFieldValue("")) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (!hasMessages && !isKeyboardVisible().value) {
+            NewChatPromptSuggestions(
+                onClickPrompt = { prompt ->
+                    viewModel.sendMessage(prompt)
+                    onScrollToBottom()
+                }
+            )
+        }
+
+        if (uiState.runningTasks.isNotEmpty() || uiState.permissionPrompt != null) {
+            CustomCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (uiState.runningTasks.isNotEmpty()) {
+                        uiState.runningTasks.forEach { task ->
+                            RunningTasks(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                taskName = task.name,
+                                onClickStop = withHaptic {
+                                    viewModel.cancelRunningTask(task.taskId)
+                                },
+                            )
+                        }
+                    }
+
+                    uiState.permissionPrompt?.let { prompt ->
+                        if (uiState.runningTasks.isNotEmpty()) {
+                            HorizontalDivider()
+                        }
+                        PermissionPromptCard(
+                            modifier = Modifier.padding(10.dp),
+                            prompt = prompt,
+                        )
+                    }
+                }
+            }
+        }
+
+        PromptInputField(
+            modifier = Modifier.fillMaxWidth(),
+            isGenerating = uiState.isGenerating,
+            thinkingLevel = uiState.thinkingLevel,
+            onThinkingLevelChange = viewModel::onThinkingLevelSelected,
+            onClickTrailingButton = withHaptic {
+                if (uiState.isGenerating) {
+                    viewModel.stopGeneration()
+                } else if (promptInputText.text.isNotBlank()) {
+                    hideKeyboard(context)
+                    viewModel.sendMessage(promptInputText.text)
+                    promptInputText = TextFieldValue("")
+                    onScrollToBottom()
+                }
+            },
+            value = promptInputText,
+            onValueChange = { promptInputText = it },
         )
     }
 }

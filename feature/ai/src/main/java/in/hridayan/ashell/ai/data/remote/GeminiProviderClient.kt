@@ -10,12 +10,14 @@ import `in`.hridayan.ashell.ai.data.remote.dto.GeminiTool
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
 import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
@@ -39,6 +41,8 @@ private const val UNKNOWN_TOOL_ERROR = "Unknown error"
 private const val SSE_DATA_PREFIX = "data: "
 private const val SSE_DONE = "[DONE]"
 private const val API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+private const val STREAM_SOCKET_TIMEOUT_MS = 60_000L
+private const val STREAM_REQUEST_TIMEOUT_MS = 300_000L
 
 private fun generateContentUrl(model: String, apiKey: String): String =
     "$API_BASE/$model:generateContent?key=$apiKey"
@@ -117,7 +121,7 @@ class GeminiProviderClient @Inject constructor(
         apiKey: String,
         tools: List<AiTool>,
         thinkingLevel: ThinkingLevel,
-        onChunk: suspend (String) -> Unit
+        onEvent: suspend (LlmStreamEvent) -> Unit
     ): LlmMessage {
         val request = GeminiRequestMapper.createRequest(
             systemPrompt = systemPrompt,
@@ -127,26 +131,30 @@ class GeminiProviderClient @Inject constructor(
             thinkingLevel = thinkingLevel,
             includeThoughts = true,
         )
-        return openStream(model, apiKey, request, onChunk) ?: emptyModelMessage()
+        return openStream(model, apiKey, request, onEvent) ?: emptyModelMessage()
     }
 
     private suspend fun openStream(
         model: String,
         apiKey: String,
         request: GeminiRequest,
-        onChunk: suspend (String) -> Unit,
+        onEvent: suspend (LlmStreamEvent) -> Unit,
     ): LlmMessage? {
         var result: LlmMessage? = null
 
         try {
             httpClient.preparePost(streamUrl(model, apiKey)) {
+                timeout {
+                    socketTimeoutMillis = STREAM_SOCKET_TIMEOUT_MS
+                    requestTimeoutMillis = STREAM_REQUEST_TIMEOUT_MS
+                }
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.execute { response ->
                 if (response.status != HttpStatusCode.OK) {
                     GeminiResponseHandler.handleError(provider, response)
                 }
-                result = parseSseStream(response.bodyAsChannel(), onChunk)
+                result = parseSseStream(response.bodyAsChannel(), onEvent)
             }
         } catch (e: CloudNetworkException) {
             throw e
@@ -216,7 +224,7 @@ class GeminiProviderClient @Inject constructor(
 
     private suspend fun parseSseStream(
         channel: ByteReadChannel,
-        onChunk: suspend (String) -> Unit
+        onEvent: suspend (LlmStreamEvent) -> Unit
     ): LlmMessage {
         val accumulator = GeminiStreamAccumulator()
         var stop = false
@@ -228,7 +236,7 @@ class GeminiProviderClient @Inject constructor(
             } else {
                 val candidate = decodeCandidate(line)
                 if (candidate != null) {
-                    stop = accumulator.consume(candidate.content, onChunk)
+                    stop = accumulator.consume(candidate.content, onEvent)
                 }
             }
         }

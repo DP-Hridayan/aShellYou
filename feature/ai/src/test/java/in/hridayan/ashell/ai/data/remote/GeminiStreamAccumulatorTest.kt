@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.data.remote
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiContent
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiFunctionCall
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiPart
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -14,27 +15,34 @@ import org.junit.Test
 class GeminiStreamAccumulatorTest {
 
     @Test
-    fun `keeps thought parts in reasoning and excludes them from streamed answer chunks`() = runTest {
+    fun `emits thought and answer deltas separately during streaming`() = runTest {
         val accumulator = GeminiStreamAccumulator()
-        val streamedChunks = mutableListOf<String>()
+        val events = mutableListOf<LlmStreamEvent>()
 
         accumulator.consume(
             GeminiContent(
                 role = "model",
                 parts = listOf(GeminiPart(text = "Planning command...", thought = JsonPrimitive(true))),
             )
-        ) { streamedChunks += it }
+        ) { events += it }
 
         accumulator.consume(
             GeminiContent(
                 role = "model",
                 parts = listOf(GeminiPart(text = "Here is "), GeminiPart(text = "the answer.")),
             )
-        ) { streamedChunks += it }
+        ) { events += it }
 
         val message = accumulator.toLlmMessage(providerId = "gemini")
 
-        assertEquals(listOf("Here is ", "the answer."), streamedChunks)
+        assertEquals(
+            listOf(
+                LlmStreamEvent.ThoughtDelta("Planning command..."),
+                LlmStreamEvent.AnswerDelta("Here is "),
+                LlmStreamEvent.AnswerDelta("the answer."),
+            ),
+            events,
+        )
         assertEquals("Here is the answer.", message.content)
         assertEquals("Planning command...", message.reasoning)
         assertTrue(message.toolCalls.isEmpty())
@@ -43,14 +51,14 @@ class GeminiStreamAccumulatorTest {
     @Test
     fun `preserves tool calls raw provider data and reasoning together`() = runTest {
         val accumulator = GeminiStreamAccumulator()
-        val streamedChunks = mutableListOf<String>()
+        val events = mutableListOf<LlmStreamEvent>()
 
         accumulator.consume(
             GeminiContent(
                 role = "model",
                 parts = listOf(GeminiPart(text = "Need battery status", thought = JsonPrimitive(true))),
             )
-        ) { streamedChunks += it }
+        ) { events += it }
 
         val toolContent = GeminiContent(
             role = "model",
@@ -64,11 +72,11 @@ class GeminiStreamAccumulatorTest {
                 )
             ),
         )
-        accumulator.consume(toolContent) { streamedChunks += it }
+        accumulator.consume(toolContent) { events += it }
 
         val message = accumulator.toLlmMessage(providerId = "gemini")
 
-        assertTrue(streamedChunks.isEmpty())
+        assertEquals(listOf(LlmStreamEvent.ThoughtDelta("Need battery status")), events)
         assertEquals("", message.content)
         assertEquals("Need battery status", message.reasoning)
         assertEquals(1, message.toolCalls.size)

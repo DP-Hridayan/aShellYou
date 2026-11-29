@@ -4,11 +4,14 @@ import androidx.datastore.preferences.core.Preferences
 import com.cgutman.adblib.AdbConnection
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnPhase
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnState
 import `in`.hridayan.ashell.ai.domain.repository.ChatRepository
 import `in`.hridayan.ashell.ai.domain.tool.ToolRegistry
 import `in`.hridayan.ashell.core.common.domain.model.OutputLine
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.ModelTier
 import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmModelCatalog
@@ -25,11 +28,16 @@ import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GenerateAiChatResponseUseCaseTest {
@@ -97,10 +105,45 @@ class GenerateAiChatResponseUseCaseTest {
         assertEquals(listOf(ThinkingLevel.HIGH), client.streamThinkingLevels)
     }
 
+    @Test
+    fun `streams thoughts and answer into live turn and persists model metadata`() = runTest {
+        val catalog = RecordingCatalog(listOf("gemini-4-hydrogen"))
+        val eventsToEmit = listOf(
+            LlmStreamEvent.ThoughtDelta("Planning reply"),
+            LlmStreamEvent.AnswerDelta("Final reply"),
+        )
+        val client = RecordingClient(eventsToEmit)
+        val chatRepo = FakeChatRepository()
+        val useCase = createUseCase(
+            storedThinkingLevel = ThinkingLevel.HIGH,
+            catalog = catalog,
+            client = client,
+            chatRepository = chatRepo,
+        )
+
+        useCase(SESSION_ID, thinkingLevel = null)
+
+        val liveTurn = chatRepo.liveTurns.value[SESSION_ID]
+        assertNotNull(liveTurn)
+        assertEquals("m2", liveTurn?.anchorTurnId)
+        assertEquals("gemini-4-hydrogen", liveTurn?.modelId)
+        assertEquals(ThinkingLevel.HIGH, liveTurn?.thinkingLevel)
+        assertEquals(LiveTurnPhase.ANSWERING, liveTurn?.phase)
+        assertEquals("Final reply", liveTurn?.answerText)
+        assertEquals("Planning reply", liveTurn?.steps?.single()?.detail)
+
+        val savedRaw = chatRepo.getMessagesForSessionSync(SESSION_ID).last().rawContent
+        val savedMessage = Json { ignoreUnknownKeys = true }.decodeFromString<LlmMessage>(savedRaw)
+        assertEquals("gemini-4-hydrogen", savedMessage.modelId)
+        assertEquals(ThinkingLevel.HIGH.id, savedMessage.thinkingLevelId)
+        assertTrue((savedMessage.thoughtDurationMillis ?: -1L) >= 0L)
+    }
+
     private fun createUseCase(
         storedThinkingLevel: ThinkingLevel,
         catalog: RecordingCatalog,
         client: RecordingClient,
+        chatRepository: FakeChatRepository = FakeChatRepository(),
     ): GenerateAiChatResponseUseCase {
         val settings = FakeSettingsRepository(
             mapOf(
@@ -108,7 +151,6 @@ class GenerateAiChatResponseUseCaseTest {
                 SettingsKeys.AiThinkingLevel.name to storedThinkingLevel.id,
             )
         )
-        val chatRepository = FakeChatRepository()
         val toolRegistry = ToolRegistry(emptySet(), settings)
         val promptBuilder = ChatSystemPromptBuilder(
             toolRegistry = toolRegistry,
@@ -157,7 +199,9 @@ class GenerateAiChatResponseUseCaseTest {
         }
     }
 
-    private class RecordingClient : LlmProviderClient {
+    private class RecordingClient(
+        private val events: List<LlmStreamEvent> = emptyList(),
+    ) : LlmProviderClient {
         override val provider: LlmProvider = LlmProvider.Gemini
         val streamThinkingLevels = mutableListOf<ThinkingLevel>()
 
@@ -192,10 +236,17 @@ class GenerateAiChatResponseUseCaseTest {
             apiKey: String,
             tools: List<AiTool>,
             thinkingLevel: ThinkingLevel,
-            onChunk: suspend (String) -> Unit,
+            onEvent: suspend (LlmStreamEvent) -> Unit,
         ): LlmMessage {
             streamThinkingLevels += thinkingLevel
-            return LlmMessage(role = "model", content = "done", providerId = provider.id)
+            events.forEach { onEvent(it) }
+            val reasoning = events.filterIsInstance<LlmStreamEvent.ThoughtDelta>()
+                .joinToString("") { it.text }
+                .takeIf { it.isNotBlank() }
+            val answer = events.filterIsInstance<LlmStreamEvent.AnswerDelta>()
+                .joinToString("") { it.text }
+                .ifEmpty { "done" }
+            return LlmMessage(role = "model", content = answer, providerId = provider.id, reasoning = reasoning)
         }
     }
 
@@ -212,10 +263,16 @@ class GenerateAiChatResponseUseCaseTest {
             ChatMessageEntity("m2", SESSION_ID, "user", """{"role":"user","content":"next"}""", 2L),
         )
 
-        override val streamingContents: StateFlow<Map<String, String?>> = MutableStateFlow(emptyMap())
+        private val _liveTurns = MutableStateFlow<Map<String, LiveTurnState>>(emptyMap())
+        override val liveTurns: StateFlow<Map<String, LiveTurnState>> = _liveTurns.asStateFlow()
         override val activeGeneratingSessions: StateFlow<Set<String>> = MutableStateFlow(emptySet())
 
-        override fun setStreamingContent(sessionId: String, content: String?) = Unit
+        override fun updateLiveTurn(sessionId: String, transform: (LiveTurnState?) -> LiveTurnState?) {
+            _liveTurns.update { current ->
+                val updated = transform(current[sessionId])
+                if (updated == null) current - sessionId else current + (sessionId to updated)
+            }
+        }
         override fun setGenerating(sessionId: String, isGenerating: Boolean) = Unit
         override fun getAllSessions(): Flow<List<ChatSessionEntity>> = flowOf(listOf(session))
         override fun getMessagesForSession(sessionId: String): Flow<List<ChatMessageEntity>> = flowOf(messages)

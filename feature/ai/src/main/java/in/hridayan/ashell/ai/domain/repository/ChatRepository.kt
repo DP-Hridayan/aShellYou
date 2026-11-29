@@ -2,12 +2,13 @@ package `in`.hridayan.ashell.ai.domain.repository
 
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface ChatRepository {
-    val streamingContents: StateFlow<Map<String, String?>>
-    fun setStreamingContent(sessionId: String, content: String?)
+    val liveTurns: StateFlow<Map<String, LiveTurnState>>
+    fun updateLiveTurn(sessionId: String, transform: (LiveTurnState?) -> LiveTurnState?)
 
     val activeGeneratingSessions: StateFlow<Set<String>>
     fun setGenerating(sessionId: String, isGenerating: Boolean)

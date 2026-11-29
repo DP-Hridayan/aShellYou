@@ -1,11 +1,17 @@
 package `in`.hridayan.ashell.ai.presentation.viewmodel
 
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveAgentStep
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnPhase
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnState
+import `in`.hridayan.ashell.ai.domain.model.elapsedThoughtMillis
 import `in`.hridayan.ashell.ai.domain.repository.ChatRepository
+import `in`.hridayan.ashell.ai.presentation.model.AgentStepUiModel
 import `in`.hridayan.ashell.ai.presentation.model.ChatUiItem
-import `in`.hridayan.ashell.ai.presentation.model.Thought
 import `in`.hridayan.ashell.ai.presentation.util.ThoughtFormatter
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolResponse
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,8 +25,6 @@ import kotlinx.serialization.json.Json
 
 private const val INITIAL_TURN_ID = "initial_turn"
 private const val ROLE_USER = "user"
-private const val ROLE_MODEL = "model"
-private const val STREAMING_CONTENT_ID = "streaming_content"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun observeChatUiItems(
@@ -39,17 +43,17 @@ internal fun observeChatUiItems(
             }.flowOn(computeDispatcher)
         }
     }
-    val streamingFlow = combine(currentSessionId, chatRepository.streamingContents) { id, map ->
+    val liveTurnFlow = combine(currentSessionId, chatRepository.liveTurns) { id, map ->
         if (id != null) map[id] else null
     }
     val generatingFlow =
         combine(currentSessionId, chatRepository.activeGeneratingSessions) { id, active ->
             id != null && id in active
         }
-    return combine(messagesFlow, streamingFlow, generatingFlow) { messages, streaming, generating ->
+    return combine(messagesFlow, liveTurnFlow, generatingFlow) { messages, liveTurn, generating ->
         ChatUiItemMapper.map(
             messagesWithParsed = messages,
-            streamingText = streaming,
+            liveTurn = liveTurn,
             isGenerating = generating,
             thinkingLabel = thinkingLabel(),
         )
@@ -66,37 +70,71 @@ internal object ChatUiItemMapper {
 
     fun map(
         messagesWithParsed: List<Pair<ChatMessageEntity, LlmMessage?>>,
-        streamingText: String?,
+        liveTurn: LiveTurnState?,
         isGenerating: Boolean,
         thinkingLabel: String,
     ): List<ChatUiItem> {
         val state = TurnAccumulator()
-        messagesWithParsed.forEachIndexed { index, (msg, llmMessage) ->
+        for (index in messagesWithParsed.indices) {
+            val (msg, llmMessage) = messagesWithParsed[index]
+            val consumingLiveTurn = liveTurn != null && state.turnId == liveTurn.anchorTurnId
             if (isUserPrompt(msg, llmMessage)) {
-                handleUserPrompt(state, messagesWithParsed, index, streamingText, isGenerating)
-            } else {
-                handleModelOrToolMessage(state, msg, llmMessage, thinkingLabel)
+                if (consumingLiveTurn) {
+                    emitLiveTurn(state.items, liveTurn!!, thinkingLabel)
+                    state.resetTurn(msg.id)
+                } else {
+                    state.flushSettled()
+                    state.turnId = msg.id
+                }
+                emitUserPrompt(state.items, messagesWithParsed, index, liveTurn != null || isGenerating)
+            } else if (!consumingLiveTurn) {
+                collectSettledMessage(state, msg, llmMessage, thinkingLabel)
             }
         }
-        state.flush(isGenerating = isGenerating)
-        appendStreamingItem(state.items, messagesWithParsed, streamingText)
+        flushFinalTurn(state, liveTurn, isGenerating, thinkingLabel)
         return state.items
     }
 
-    private fun handleUserPrompt(
+    private fun flushFinalTurn(
         state: TurnAccumulator,
+        liveTurn: LiveTurnState?,
+        isGenerating: Boolean,
+        thinkingLabel: String,
+    ) {
+        when {
+            liveTurn != null && state.turnId == liveTurn.anchorTurnId ->
+                emitLiveTurn(state.items, liveTurn, thinkingLabel)
+
+            isGenerating && state.steps.isEmpty() && state.modelReplies.isEmpty() ->
+                state.items.add(
+                    ChatUiItem.AgentTurn(
+                        id = "${state.turnId}_agent",
+                        turnId = state.turnId,
+                        steps = emptyList(),
+                        isRunning = true,
+                    )
+                )
+
+            else -> state.flushSettled()
+        }
+    }
+
+    private fun emitUserPrompt(
+        items: MutableList<ChatUiItem>,
         messages: List<Pair<ChatMessageEntity, LlmMessage?>>,
         index: Int,
-        streamingText: String?,
-        isGenerating: Boolean,
+        hasActiveGeneration: Boolean,
     ) {
-        state.flush(isGenerating = false)
         val (msg, llmMessage) = messages[index]
-        state.turnId = msg.id
         val isLast = index == messages.lastIndex
-        val isOrphaned = isOrphanedUserPrompt(messages, index, isLast, streamingText, isGenerating)
+        val next = messages.getOrNull(index + 1)
+        val isOrphaned = if (isLast) {
+            !hasActiveGeneration
+        } else {
+            next != null && isUserPrompt(next.first, next.second)
+        }
         if (!isOrphaned || isLast) {
-            state.items.add(
+            items.add(
                 ChatUiItem.UserMessage(
                     id = msg.id,
                     content = llmMessage?.content ?: msg.rawContent,
@@ -106,39 +144,30 @@ internal object ChatUiItemMapper {
         }
     }
 
-    private fun isOrphanedUserPrompt(
-        messages: List<Pair<ChatMessageEntity, LlmMessage?>>,
-        index: Int,
-        isLast: Boolean,
-        streamingText: String?,
-        isGenerating: Boolean,
-    ): Boolean {
-        if (isLast) return !isGenerating && streamingText.isNullOrEmpty()
-        val next = messages.getOrNull(index + 1) ?: return false
-        return isUserPrompt(next.first, next.second)
-    }
-
-    private fun handleModelOrToolMessage(
+    private fun collectSettledMessage(
         state: TurnAccumulator,
         msg: ChatMessageEntity,
         llmMessage: LlmMessage?,
         thinkingLabel: String,
     ) {
         if (llmMessage == null) {
-            if (msg.rawContent.isNotBlank()) {
-                state.modelMessages.add(ChatUiItem.ModelMessage(msg.id, msg.rawContent))
-            }
+            if (msg.rawContent.isNotBlank()) state.modelReplies.add(msg.id to msg.rawContent)
             return
         }
-        val textContent = resolveVisibleText(llmMessage)
-        appendThoughts(state.thoughts, llmMessage, textContent, thinkingLabel)
-        if (textContent.isNotBlank()) {
-            state.modelMessages.add(ChatUiItem.ModelMessage(msg.id, textContent))
+        llmMessage.modelId?.let { state.modelId = it }
+        llmMessage.thinkingLevelId?.let { state.thinkingLevel = ThinkingLevel.fromId(it) }
+        llmMessage.thoughtDurationMillis?.let { state.elapsedMillis = it }
+
+        val textContent = llmMessage.content.ifBlank {
+            if (llmMessage.toolCalls.isEmpty()) llmMessage.reasoning.orEmpty() else ""
         }
+        collectSteps(state, msg.id, llmMessage, textContent, thinkingLabel)
+        if (textContent.isNotBlank()) state.modelReplies.add(msg.id to textContent)
     }
 
-    private fun appendThoughts(
-        thoughts: MutableList<Thought>,
+    private fun collectSteps(
+        state: TurnAccumulator,
+        msgId: String,
         llmMessage: LlmMessage,
         textContent: String,
         thinkingLabel: String,
@@ -146,46 +175,80 @@ internal object ChatUiItemMapper {
         llmMessage.reasoning
             ?.takeIf { it.isNotBlank() && it != textContent }
             ?.let { reasoning ->
-                thoughts.add(Thought(thinkingLabel, ThoughtFormatter.formatResult(reasoning)))
+                state.steps.add(
+                    AgentStepUiModel(
+                        id = "${state.turnId}_thought_${state.stepIndex++}",
+                        kind = LiveAgentStep.Kind.THINKING,
+                        title = thinkingLabel,
+                        detail = reasoning,
+                    )
+                )
             }
-        llmMessage.toolCalls.forEach { call ->
-            thoughts.add(
-                Thought(
-                    title = "Executing Tool: ${call.name}",
+        llmMessage.toolCalls.forEachIndexed { idx, call ->
+            state.steps.add(
+                AgentStepUiModel(
+                    id = call.id ?: "${msgId}_tool_$idx",
+                    kind = LiveAgentStep.Kind.TOOL,
+                    title = call.name,
                     detail = ThoughtFormatter.formatArgs(call.args?.toString().orEmpty()),
                 )
             )
         }
-        llmMessage.toolResponses.forEach { response ->
-            thoughts.add(
-                Thought("Result: ${response.name}", ThoughtFormatter.formatResult(response.result))
+        llmMessage.toolResponses.forEach(state::attachToolResult)
+    }
+
+    private fun emitLiveTurn(
+        items: MutableList<ChatUiItem>,
+        liveTurn: LiveTurnState,
+        thinkingLabel: String,
+    ) {
+        val steps = liveTurn.steps.map { step -> mapLiveStep(step, thinkingLabel) }
+        val activeTool = liveTurn.steps.lastOrNull { it.kind == LiveAgentStep.Kind.TOOL && it.isRunning }?.title
+        val isAnswering = liveTurn.phase == LiveTurnPhase.ANSWERING || liveTurn.answerText.isNotEmpty()
+        items.add(
+            ChatUiItem.AgentTurn(
+                id = "${liveTurn.anchorTurnId}_agent",
+                turnId = liveTurn.anchorTurnId,
+                steps = steps,
+                isRunning = true,
+                isAnswering = isAnswering,
+                activeToolName = activeTool,
+                modelId = liveTurn.modelId,
+                thinkingLevel = liveTurn.thinkingLevel,
+                elapsedMillis = liveTurn.elapsedThoughtMillis(),
+            )
+        )
+        if (liveTurn.answerText.isNotEmpty()) {
+            items.add(
+                ChatUiItem.ModelMessage(
+                    id = "${liveTurn.anchorTurnId}_reply",
+                    content = liveTurn.answerText,
+                    isStreaming = true,
+                )
             )
         }
     }
 
-    private fun resolveVisibleText(llmMessage: LlmMessage): String = llmMessage.content.ifBlank {
-        if (llmMessage.toolCalls.isEmpty()) llmMessage.reasoning.orEmpty() else ""
-    }
-
-    private fun appendStreamingItem(
-        items: MutableList<ChatUiItem>,
-        messages: List<Pair<ChatMessageEntity, LlmMessage?>>,
-        streamingText: String?,
-    ) {
-        if (streamingText == null) return
-        val lastPair = messages.lastOrNull()
-        val lastModelText = if (lastPair?.first?.role == ROLE_MODEL) {
-            lastPair.second?.content ?: lastPair.first.rawContent
-        } else {
-            null
+    private fun mapLiveStep(step: LiveAgentStep, thinkingLabel: String): AgentStepUiModel {
+        if (step.kind == LiveAgentStep.Kind.THINKING) {
+            return AgentStepUiModel(
+                id = step.id,
+                kind = LiveAgentStep.Kind.THINKING,
+                title = thinkingLabel,
+                detail = step.detail,
+                isRunning = step.isRunning,
+            )
         }
-        if (lastModelText == streamingText) return
-        val item = if (streamingText.isEmpty()) {
-            ChatUiItem.LoadingDots()
-        } else {
-            ChatUiItem.ModelMessage(STREAMING_CONTENT_ID, streamingText)
-        }
-        items.add(item)
+        val formattedOutput = step.output?.let(ThoughtFormatter::formatResult)
+        return AgentStepUiModel(
+            id = step.id,
+            kind = LiveAgentStep.Kind.TOOL,
+            title = step.title,
+            detail = ThoughtFormatter.formatArgs(step.detail),
+            output = formattedOutput,
+            fullOutput = step.output?.takeIf { it != formattedOutput },
+            isRunning = step.isRunning,
+        )
     }
 
     private fun isUserPrompt(msg: ChatMessageEntity, llmMessage: LlmMessage?): Boolean =
@@ -193,23 +256,68 @@ internal object ChatUiItemMapper {
 
     private class TurnAccumulator {
         val items = mutableListOf<ChatUiItem>()
-        val thoughts = mutableListOf<Thought>()
-        val modelMessages = mutableListOf<ChatUiItem.ModelMessage>()
+        val steps = mutableListOf<AgentStepUiModel>()
+        val modelReplies = mutableListOf<Pair<String, String>>()
+        var stepIndex = 0
         var turnId: String = INITIAL_TURN_ID
+        var modelId: String? = null
+        var thinkingLevel: ThinkingLevel? = null
+        var elapsedMillis: Long? = null
 
-        fun flush(isGenerating: Boolean) {
-            if (thoughts.isNotEmpty()) {
-                items.add(
-                    ChatUiItem.ThoughtGroup(
-                        id = "${turnId}_thoughts",
-                        thoughts = thoughts.toList(),
-                        isGenerating = isGenerating,
+        fun attachToolResult(response: LlmToolResponse) {
+            val matchIndex = steps.indexOfLast { step ->
+                step.kind == LiveAgentStep.Kind.TOOL &&
+                    step.output == null &&
+                    (response.toolCallId == null || step.id == response.toolCallId || step.title == response.name)
+            }
+            val formatted = ThoughtFormatter.formatResult(response.result)
+            val untruncated = response.result.takeIf { it != formatted }
+            if (matchIndex >= 0) {
+                steps[matchIndex] = steps[matchIndex].copy(output = formatted, fullOutput = untruncated)
+            } else {
+                steps.add(
+                    AgentStepUiModel(
+                        id = "${turnId}_tool_${stepIndex++}",
+                        kind = LiveAgentStep.Kind.TOOL,
+                        title = response.name,
+                        detail = "",
+                        output = formatted,
+                        fullOutput = untruncated,
                     )
                 )
-                thoughts.clear()
             }
-            items.addAll(modelMessages)
-            modelMessages.clear()
+        }
+
+        fun flushSettled() {
+            if (steps.isNotEmpty()) {
+                items.add(
+                    ChatUiItem.AgentTurn(
+                        id = "${turnId}_agent",
+                        turnId = turnId,
+                        steps = steps.toList(),
+                        isRunning = false,
+                        isAnswering = true,
+                        modelId = modelId,
+                        thinkingLevel = thinkingLevel,
+                        elapsedMillis = elapsedMillis,
+                    )
+                )
+            }
+            modelReplies.forEachIndexed { idx, (msgId, text) ->
+                val itemId = if (idx == 0) "${turnId}_reply" else msgId
+                items.add(ChatUiItem.ModelMessage(id = itemId, content = text, isStreaming = false))
+            }
+            resetTurn(INITIAL_TURN_ID)
+        }
+
+        fun resetTurn(nextTurnId: String) {
+            steps.clear()
+            modelReplies.clear()
+            stepIndex = 0
+            turnId = nextTurnId
+            modelId = null
+            thinkingLevel = null
+            elapsedMillis = null
         }
     }
 }

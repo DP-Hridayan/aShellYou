@@ -244,7 +244,7 @@ private fun ComposerActionButton(
     }
 }
 
-private fun ThinkingLevel.labelRes(): Int = when (this) {
+internal fun ThinkingLevel.labelRes(): Int = when (this) {
     ThinkingLevel.AUTO -> R.string.thinking_level_auto
     ThinkingLevel.OFF -> R.string.thinking_level_off
     ThinkingLevel.LOW -> R.string.thinking_level_low

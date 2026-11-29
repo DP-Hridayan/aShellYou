@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.core.common.domain.provider
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 
 /**
@@ -51,6 +52,6 @@ interface LlmProviderClient {
         apiKey: String,
         tools: List<AiTool>,
         thinkingLevel: ThinkingLevel = ThinkingLevel.AUTO,
-        onChunk: suspend (String) -> Unit
+        onEvent: suspend (LlmStreamEvent) -> Unit
     ): LlmMessage
 }

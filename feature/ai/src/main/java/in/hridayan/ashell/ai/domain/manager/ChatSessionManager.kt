@@ -49,7 +49,7 @@ class ChatSessionManager @Inject constructor(
                 persistErrorMessage(sessionId, e)
             } finally {
                 chatRepository.setGenerating(sessionId, false)
-                chatRepository.setStreamingContent(sessionId, null)
+                chatRepository.updateLiveTurn(sessionId) { null }
                 generationJobs.remove(sessionId)
             }
         }
@@ -79,6 +79,6 @@ class ChatSessionManager @Inject constructor(
         generationJobs[sessionId]?.cancel()
         generationJobs.remove(sessionId)
         chatRepository.setGenerating(sessionId, false)
-        chatRepository.setStreamingContent(sessionId, null)
+        chatRepository.updateLiveTurn(sessionId) { null }
     }
 }

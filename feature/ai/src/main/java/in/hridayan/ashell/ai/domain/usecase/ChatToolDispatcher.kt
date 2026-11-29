@@ -45,13 +45,18 @@ class ChatToolDispatcher internal constructor(
     suspend fun dispatch(
         sessionId: String,
         toolCalls: List<LlmToolCall>,
+        onToolStart: (Int, LlmToolCall) -> Unit = { _, _ -> },
+        onToolFinish: (Int, LlmToolCall, String) -> Unit = { _, _, _ -> },
     ): List<LlmToolResponse> {
         val budget = perCallBudget(toolCalls.size)
 
-        return toolCalls.map { call ->
+        return toolCalls.mapIndexed { index, call ->
+            onToolStart(index, call)
+            val result = truncate(execute(sessionId, call), budget)
+            onToolFinish(index, call, result)
             LlmToolResponse(
                 name = call.name,
-                result = truncate(execute(sessionId, call), budget),
+                result = result,
                 toolCallId = call.id,
             )
         }

@@ -2,11 +2,19 @@ package `in`.hridayan.ashell.ai.presentation.viewmodel
 
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveAgentStep
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnState
+import `in`.hridayan.ashell.ai.domain.model.appendAnswer
+import `in`.hridayan.ashell.ai.domain.model.appendThought
+import `in`.hridayan.ashell.ai.domain.model.beginAttempt
+import `in`.hridayan.ashell.ai.domain.model.finishTool
+import `in`.hridayan.ashell.ai.domain.model.startTool
 import `in`.hridayan.ashell.ai.domain.repository.ChatRepository
 import `in`.hridayan.ashell.ai.presentation.model.ChatUiItem
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolResponse
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +41,7 @@ class ChatUiItemMapperTest {
     }
 
     @Test
-    fun `thought group flips from generating to completed when streaming ends before active flag`() = runTest {
+    fun `agent turn and reply preserve identical ids from live streaming to settled database`() = runTest {
         val repo = FakeChatRepository()
         val sessionId = MutableStateFlow<String?>(SESSION_ID)
         val userMsg = ChatMessageEntity(
@@ -43,6 +51,36 @@ class ChatUiItemMapperTest {
             rawContent = json.encodeToString(LlmMessage.serializer(), LlmMessage("user", "check battery")),
             timestamp = 1L,
         )
+        repo.setMessages(listOf(userMsg))
+        repo.setGenerating(SESSION_ID, true)
+        repo.updateLiveTurn(SESSION_ID) {
+            it.beginAttempt("u1", "gemini-4-hydrogen", ThinkingLevel.HIGH, 1_000L)
+                .appendThought("Checking battery.", 0)
+                .startTool("tool_0_0", "execute_command", """{"command":"dumpsys battery"}""", 1_500L)
+                .finishTool("tool_0_0", "level: 85")
+                .appendAnswer("Battery is at 85%.", 2_800L)
+        }
+
+        val uiItemsFlow = observeChatUiItems(
+            currentSessionId = sessionId,
+            chatRepository = repo,
+            json = json,
+            thinkingLabel = { "Thinking" },
+            computeDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
+
+        val liveItems = uiItemsFlow.first()
+        val liveAgent = liveItems.filterIsInstance<ChatUiItem.AgentTurn>().single()
+        val liveReply = liveItems.filterIsInstance<ChatUiItem.ModelMessage>().single()
+        assertEquals("u1_agent", liveAgent.id)
+        assertEquals("u1_reply", liveReply.id)
+        assertTrue(liveAgent.isRunning)
+        assertTrue(liveAgent.isAnswering)
+        assertTrue(liveReply.isStreaming)
+        assertEquals("gemini-4-hydrogen", liveAgent.modelId)
+        assertEquals(ThinkingLevel.HIGH, liveAgent.thinkingLevel)
+        assertEquals(2, liveAgent.steps.size)
+
         val toolCallMsg = ChatMessageEntity(
             id = "m1",
             sessionId = SESSION_ID,
@@ -52,10 +90,13 @@ class ChatUiItemMapperTest {
                 LlmMessage(
                     role = "model",
                     content = "",
-                    reasoning = "Checking device battery.",
+                    reasoning = "Checking battery.",
                     toolCalls = listOf(
                         LlmToolCall("execute_command", buildJsonObject { put("command", "dumpsys battery") }, "c1")
                     ),
+                    modelId = "gemini-4-hydrogen",
+                    thinkingLevelId = ThinkingLevel.HIGH.id,
+                    thoughtDurationMillis = 1_800L,
                 ),
             ),
             timestamp = 2L,
@@ -78,38 +119,38 @@ class ChatUiItemMapperTest {
             id = "m2",
             sessionId = SESSION_ID,
             role = "model",
-            rawContent = json.encodeToString(LlmMessage.serializer(), LlmMessage("model", "Battery is at 85%.")),
+            rawContent = json.encodeToString(
+                LlmMessage.serializer(),
+                LlmMessage(
+                    role = "model",
+                    content = "Battery is at 85%.",
+                    modelId = "gemini-4-hydrogen",
+                    thinkingLevelId = ThinkingLevel.HIGH.id,
+                    thoughtDurationMillis = 1_800L,
+                ),
+            ),
             timestamp = 4L,
         )
-
         repo.setMessages(listOf(userMsg, toolCallMsg, toolResultMsg, finalMsg))
-        repo.setGenerating(SESSION_ID, true)
-        repo.setStreamingContent(SESSION_ID, "Battery is at 85%.")
-
-        val uiItemsFlow = observeChatUiItems(
-            currentSessionId = sessionId,
-            chatRepository = repo,
-            json = json,
-            thinkingLabel = { "Thinking" },
-            computeDispatcher = UnconfinedTestDispatcher(testScheduler),
-        )
-
-        val whileGenerating = uiItemsFlow.first()
-        val runningGroup = whileGenerating.filterIsInstance<ChatUiItem.ThoughtGroup>().single()
-        assertTrue(runningGroup.isGenerating)
-
-        // Simulate clearing streaming content before activeGeneratingSessions updates
-        repo.setStreamingContent(SESSION_ID, null)
         repo.setGenerating(SESSION_ID, false)
+        repo.updateLiveTurn(SESSION_ID) { null }
 
-        val afterCompletion = uiItemsFlow.first()
-        val finishedGroup = afterCompletion.filterIsInstance<ChatUiItem.ThoughtGroup>().single()
-        assertFalse(finishedGroup.isGenerating)
-        assertEquals(3, finishedGroup.thoughts.size)
+        val settledItems = uiItemsFlow.first()
+        val settledAgent = settledItems.filterIsInstance<ChatUiItem.AgentTurn>().single()
+        val settledReply = settledItems.filterIsInstance<ChatUiItem.ModelMessage>().single()
+        assertEquals("u1_agent", settledAgent.id)
+        assertEquals("u1_reply", settledReply.id)
+        assertFalse(settledAgent.isRunning)
+        assertFalse(settledReply.isStreaming)
+        assertEquals("gemini-4-hydrogen", settledAgent.modelId)
+        assertEquals(1_800L, settledAgent.elapsedMillis)
+        assertEquals(2, settledAgent.steps.size)
+        assertEquals(LiveAgentStep.Kind.TOOL, settledAgent.steps[1].kind)
+        assertEquals("level: 85", settledAgent.steps[1].output)
     }
 
     @Test
-    fun `previous turns thought groups remain completed while last turn is generating`() {
+    fun `previous turns remain settled while active turn streams`() {
         val u1 = ChatMessageEntity(
             id = "u1",
             sessionId = SESSION_ID,
@@ -134,46 +175,36 @@ class ChatUiItemMapperTest {
             rawContent = json.encodeToString(LlmMessage.serializer(), LlmMessage("user", "second")),
             timestamp = 3L,
         )
-        val m2 = ChatMessageEntity(
-            id = "m2",
-            sessionId = SESSION_ID,
-            role = "model",
-            rawContent = json.encodeToString(
-                LlmMessage.serializer(),
-                LlmMessage(
-                    role = "model",
-                    content = "",
-                    reasoning = "Second turn thought",
-                    toolCalls = listOf(LlmToolCall("execute_command", null, "c2")),
-                ),
-            ),
-            timestamp = 4L,
-        )
+        val live = (null as LiveTurnState?)
+            .beginAttempt("u2", "gemini-4-hydrogen", ThinkingLevel.HIGH, 10L)
+            .appendThought("Second turn thought", 0)
 
-        val parsed = listOf(u1, m1, u2, m2).map { it to json.decodeFromString<LlmMessage>(it.rawContent) }
-        val items = ChatUiItemMapper.map(parsed, streamingText = null, isGenerating = true, thinkingLabel = "Thinking")
-        val groups = items.filterIsInstance<ChatUiItem.ThoughtGroup>()
+        val parsed = listOf(u1, m1, u2).map { it to json.decodeFromString<LlmMessage>(it.rawContent) }
+        val items = ChatUiItemMapper.map(parsed, liveTurn = live, isGenerating = true, thinkingLabel = "Thinking")
+        val turns = items.filterIsInstance<ChatUiItem.AgentTurn>()
 
-        assertEquals(2, groups.size)
-        assertFalse(groups[0].isGenerating)
-        assertTrue(groups[1].isGenerating)
+        assertEquals(2, turns.size)
+        assertFalse(turns[0].isRunning)
+        assertTrue(turns[1].isRunning)
+        assertFalse(turns[1].isAnswering)
     }
 
     private class FakeChatRepository : ChatRepository {
         private val messages = MutableStateFlow<List<ChatMessageEntity>>(emptyList())
-        private val _streamingContents = MutableStateFlow<Map<String, String?>>(emptyMap())
+        private val _liveTurns = MutableStateFlow<Map<String, LiveTurnState>>(emptyMap())
         private val _activeGeneratingSessions = MutableStateFlow<Set<String>>(emptySet())
 
-        override val streamingContents: StateFlow<Map<String, String?>> = _streamingContents.asStateFlow()
+        override val liveTurns: StateFlow<Map<String, LiveTurnState>> = _liveTurns.asStateFlow()
         override val activeGeneratingSessions: StateFlow<Set<String>> = _activeGeneratingSessions.asStateFlow()
 
         fun setMessages(list: List<ChatMessageEntity>) {
             messages.value = list
         }
 
-        override fun setStreamingContent(sessionId: String, content: String?) {
-            _streamingContents.update { current ->
-                if (content == null) current - sessionId else current + (sessionId to content)
+        override fun updateLiveTurn(sessionId: String, transform: (LiveTurnState?) -> LiveTurnState?) {
+            _liveTurns.update { current ->
+                val updated = transform(current[sessionId])
+                if (updated == null) current - sessionId else current + (sessionId to updated)
             }
         }
 

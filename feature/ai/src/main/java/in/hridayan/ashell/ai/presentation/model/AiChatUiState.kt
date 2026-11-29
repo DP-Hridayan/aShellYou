@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.presentation.model
 import androidx.compose.runtime.Immutable
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveAgentStep
 import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 
 @Immutable
@@ -35,14 +36,24 @@ data class RunningTaskUiModel(
     val sessionId: String? = null
 )
 
-data class Thought(
+@Immutable
+data class AgentStepUiModel(
+    val id: String,
+    val kind: LiveAgentStep.Kind,
     val title: String,
-    val detail: String
+    val detail: String,
+    val output: String? = null,
+    val fullOutput: String? = null,
+    val isRunning: Boolean = false,
 )
 
 sealed class MessageComponent {
     data class Text(val text: String) : MessageComponent()
-    data class CodeBlock(val language: String, val code: String) : MessageComponent()
+    data class CodeBlock(
+        val language: String,
+        val code: String,
+        val isClosed: Boolean = true,
+    ) : MessageComponent()
 }
 
 sealed class ChatUiItem {
@@ -54,12 +65,21 @@ sealed class ChatUiItem {
         val isOrphaned: Boolean = false
     ) : ChatUiItem()
 
-    data class ModelMessage(override val id: String, val content: String) : ChatUiItem()
-    data class ThoughtGroup(
+    data class ModelMessage(
         override val id: String,
-        val thoughts: List<Thought>,
-        val isGenerating: Boolean = false
+        val content: String,
+        val isStreaming: Boolean = false,
     ) : ChatUiItem()
 
-    data class LoadingDots(override val id: String = "loading_dots") : ChatUiItem()
+    data class AgentTurn(
+        override val id: String,
+        val turnId: String,
+        val steps: List<AgentStepUiModel>,
+        val isRunning: Boolean = false,
+        val isAnswering: Boolean = false,
+        val activeToolName: String? = null,
+        val modelId: String? = null,
+        val thinkingLevel: ThinkingLevel? = null,
+        val elapsedMillis: Long? = null,
+    ) : ChatUiItem()
 }
