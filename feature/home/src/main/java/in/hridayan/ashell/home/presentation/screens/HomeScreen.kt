@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import `in`.hridayan.ashell.core.common.FeatureConfig
 import `in`.hridayan.ashell.core.common.LocalDialogManager
 import `in`.hridayan.ashell.core.common.domain.model.localadb.LocalAdbWorkingMode
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.presentation.components.button.IconWithTextButton
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.cardPressClip
@@ -65,6 +66,7 @@ import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
 import `in`.hridayan.ashell.core.presentation.theme.CardCornerShape
 import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
 import `in`.hridayan.ashell.core.resources.R
+import `in`.hridayan.ashell.home.presentation.component.card.Android17AdbNoticeCard
 import `in`.hridayan.ashell.home.presentation.component.dialog.HomeDialogKey
 import `in`.hridayan.ashell.home.presentation.component.dialog.RebootOptionsDialog
 import `in`.hridayan.ashell.home.presentation.model.DeviceLinkStatus
@@ -75,6 +77,9 @@ import `in`.hridayan.ashell.home.presentation.model.WifiAdbCardStatus
 fun HomeScreen(
     localAdbWorkingMode: Int = LocalAdbWorkingMode.BASIC,
     isLogcatRunning: Boolean = false,
+    showA17AdbNotice: Boolean = false,
+    isAndroid17OrAbove: Boolean = LocalNetworkPermission.isRequired,
+    onDismissA17AdbNotice: () -> Unit = {},
     portForwardStatus: PortForwardCardStatus = PortForwardCardStatus(),
     otgStatus: DeviceLinkStatus = DeviceLinkStatus.Idle,
     wifiAdbStatus: WifiAdbCardStatus = WifiAdbCardStatus(),
@@ -187,6 +192,18 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = it
         ) {
+            if (showA17AdbNotice) {
+                item(key = "a17_adb_notice") {
+                    Android17AdbNoticeCard(
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .animateItem(),
+                        isAndroid17OrAbove = isAndroid17OrAbove,
+                        onDismiss = onDismissA17AdbNotice
+                    )
+                }
+            }
+
             item {
                 AutoResizeableText(
                     modifier = Modifier.padding(

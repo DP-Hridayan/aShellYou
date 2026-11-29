@@ -11,6 +11,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.adbsideload.presentation.viewmodel.SideloadViewModel
 import `in`.hridayan.ashell.core.common.domain.model.FastbootState
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
@@ -45,6 +46,7 @@ fun HomeRoute(
     val wifiAdbDevice by wifiAdbViewModel.currentDevice.collectAsState()
     val settings = LocalSettings.current
     val localAdbWorkingMode = settings[SettingsKeys.LocalAdbWorkingMode]
+    val hideA17AdbNotice = settings[SettingsKeys.HideAndroid17AdbNotice]
     val isLogcatRunning by navDeepLinkViewModel.sessionHolder.isRunning.collectAsState()
     val tunnelStatus by homeViewModel.tunnelStatus.collectAsState()
 
@@ -56,6 +58,9 @@ fun HomeRoute(
     HomeScreen(
         localAdbWorkingMode = localAdbWorkingMode,
         isLogcatRunning = isLogcatRunning,
+        showA17AdbNotice = !hideA17AdbNotice,
+        isAndroid17OrAbove = LocalNetworkPermission.isRequired,
+        onDismissA17AdbNotice = { homeViewModel.dismissAndroid17AdbNotice() },
         portForwardStatus = PortForwardCardStatus(
             runningCount = tunnelStatus.runningCount,
             needsAttention = tunnelStatus.needsAttention,

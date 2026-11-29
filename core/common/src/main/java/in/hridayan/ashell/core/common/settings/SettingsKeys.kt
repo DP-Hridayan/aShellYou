@@ -106,6 +106,7 @@ sealed class SettingsKeys<out T>(
     data object EnableDirectDownload : SettingsKeys<Boolean>("ENABLE_DIRECT_DOWNLOAD", true)
     data object FirstLaunch : SettingsKeys<Boolean>("FIRST_LAUNCH", true)
     data object HapticsAndVibration : SettingsKeys<Boolean>("HAPTICS_AND_VIBRATION", true)
+    data object HideAndroid17AdbNotice : SettingsKeys<Boolean>("HIDE_ANDROID_17_ADB_NOTICE", false)
     data object HighContrastDarkMode : SettingsKeys<Boolean>("HIGH_CONTRAST_DARK_MODE", false)
     data object IsCustomColorSchemeDarkThemed :
         SettingsKeys<Boolean>("IS_CUSTOM_COLOR_SCHEME_DARK_THEMED", false)

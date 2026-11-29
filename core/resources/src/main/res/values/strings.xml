@@ -90,6 +90,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">Always allow exact</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">Analyse</string>
     <string name="analysis_failed">Analysis failed</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice warning about Android 17 ADB command restrictions and affected modes">Android 17 restricts certain ADB shell commands. ADB-based modes including TCP/IP, Wi-Fi ADB, Shizuku, and OTG ADB are affected. With Root, these restrictions do not apply. We are working on a solution soon.</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 ADB command restrictions">Android 17 ADB restrictions</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API key</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API key is saved</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">API Key Required</string>
