@@ -39,6 +39,9 @@ import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
 import `in`.hridayan.ashell.core.presentation.theme.Dimens
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.isConnectedToWifi
+import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
+import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.viewmodel.WifiAdbViewModel
 
 /**
@@ -61,6 +64,42 @@ fun DeviceDisconnectedDialog(
     val deviceName = lastConnectedDevice?.deviceName ?: "unknown_device"
     val isOwnDevice = lastConnectedDevice?.isOwnDevice == true
     var isReconnecting by remember { mutableStateOf(false) }
+    val localNetworkGate = rememberLocalNetworkGate()
+
+    val startReconnect: () -> Unit = {
+        if (!context.isConnectedToWifi()) {
+            Toast.makeText(
+                context,
+                res.getString(R.string.no_wifi_connection),
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            lastConnectedDevice?.let { device ->
+                isReconnecting = true
+                viewModel.reconnectToDeviceWithCallback(
+                    device = device,
+                    onSuccess = {
+                        isReconnecting = false
+                        Toast.makeText(
+                            context,
+                            res.getString(R.string.reconnect_success),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onReconnected()
+                    },
+                    onFailure = { requiresPairing ->
+                        isReconnecting = false
+                        val message = if (requiresPairing) {
+                            res.getString(R.string.reconnect_failed_requires_pairing)
+                        } else {
+                            res.getString(R.string.reconnect_failed)
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+        }
+    }
 
     Dialog(
         onDismissRequest = { if (!isReconnecting) onDismiss() },
@@ -139,14 +178,28 @@ fun DeviceDisconnectedDialog(
                                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                                         return@withHaptic
                                     }
-                                    // Check WiFi connectivity first
-                                    if (!context.isConnectedToWifi()) {
-                                        Toast.makeText(
-                                            context,
-                                            res.getString(R.string.no_wifi_connection),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@withHaptic
+
+                                    when (
+                                        OwnDevicePairingGate.resolveReconnectAction(
+                                            hasLocalNetworkAccess = localNetworkGate.state.granted,
+                                            isWifiConnected = context.isConnectedToWifi()
+                                        )
+                                    ) {
+                                        ReconnectAction.PromptLocalNetworkAccess -> {
+                                            localNetworkGate.runOrPrompt { startReconnect() }
+                                        }
+
+                                        ReconnectAction.RequireWifi -> {
+                                            Toast.makeText(
+                                                context,
+                                                res.getString(R.string.no_wifi_connection),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+
+                                        ReconnectAction.Reconnect -> {
+                                            startReconnect()
+                                        }
                                     }
 
                                     /* ---will do later----
@@ -159,32 +212,6 @@ fun DeviceDisconnectedDialog(
                                           )
                                           return@withHaptic
                                       }*/
-
-                                    lastConnectedDevice?.let { device ->
-                                        isReconnecting = true
-                                        viewModel.reconnectToDeviceWithCallback(
-                                            device = device,
-                                            onSuccess = {
-                                                isReconnecting = false
-                                                Toast.makeText(
-                                                    context,
-                                                    res.getString(R.string.reconnect_success),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                                onReconnected()
-                                            },
-                                            onFailure = { requiresPairing ->
-                                                isReconnecting = false
-                                                val message = if (requiresPairing) {
-                                                    res.getString(R.string.reconnect_failed_requires_pairing)
-                                                } else {
-                                                    res.getString(R.string.reconnect_failed)
-                                                }
-                                                Toast.makeText(context, message, Toast.LENGTH_SHORT)
-                                                    .show()
-                                            }
-                                        )
-                                    }
                                 },
                                 modifier = Modifier
                                     .weight(1f)

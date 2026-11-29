@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import `in`.hridayan.ashell.core.presentation.permission.LocalNetworkAccessState
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.portforward.domain.model.DeviceEndpointType
 import `in`.hridayan.ashell.portforward.domain.model.browserUrl
@@ -24,7 +25,6 @@ import `in`.hridayan.ashell.portforward.presentation.model.LocalPortStatus
 import `in`.hridayan.ashell.portforward.presentation.model.TunnelEditorActions
 import `in`.hridayan.ashell.portforward.presentation.model.TunnelEditorFieldsState
 import `in`.hridayan.ashell.portforward.presentation.model.TunnelEditorUiState
-import `in`.hridayan.ashell.portforward.presentation.permission.LocalNetworkAccessState
 
 private const val ROOT_PATH = "/"
 

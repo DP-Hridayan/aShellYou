@@ -795,6 +795,9 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">Local backup</string>
     <string name="local_file" comment="Source option label for picking local backup file">Local file</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">Local file does not exist</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">Access was denied. Open Settings and allow Local network access to discover and connect to devices over Wi-Fi ADB.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You needs Local network access on Android 17+ to discover Wireless Debugging services and connect over Wi-Fi ADB.</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Allow local network access</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">Locked</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Log buffer size</string>
     <string name="logcat" comment="Refers to Android system logcat log streaming tool" translatable="false">Logcat</string>

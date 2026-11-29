@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
 import `in`.hridayan.ashell.core.presentation.components.haptic.scrollBottomHaptic
@@ -52,6 +53,9 @@ import `in`.hridayan.ashell.core.utils.isConnectedToWifi
 import `in`.hridayan.ashell.core.utils.registerNetworkCallback
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.core.utils.unregisterNetworkCallback
+import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
+import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.ReconnectFailedDialog
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.rememberTunnelAwareDisconnect
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.item.SavedDeviceItem
@@ -83,12 +87,26 @@ fun SavedDevicesBottomSheet(
     val wifiAdbState by viewModel.state.collectAsState()
 
     var isWifiConnected by remember { mutableStateOf(context.isConnectedToWifi()) }
+    val localNetworkGate = rememberLocalNetworkGate()
 
     var wasReconnectCancelled by remember { mutableStateOf(false) }
     var lastReconnectingDeviceId by remember { mutableStateOf<String?>(null) }
 
     var showReconnectFailedDialog by remember { mutableStateOf(false) }
     var showDevOptionsButton by remember { mutableStateOf(false) }
+
+    val startReconnect: (WifiAdbDevice) -> Unit = { device ->
+        if (!isWifiConnected) {
+            showToast(context, res.getString(R.string.connect_to_wifi_network))
+        } else {
+            WifiAdbConnection.updateState(WifiAdbState.Idle)
+            showReconnectFailedDialog = false
+            if (lastReconnectingDeviceId != null && lastReconnectingDeviceId != device.id) {
+                wasReconnectCancelled = true
+            }
+            viewModel.reconnectToDevice(device)
+        }
+    }
 
     DisposableEffect(Unit) {
         val callback = registerNetworkCallback(context) { isConnected ->
@@ -205,24 +223,27 @@ fun SavedDevicesBottomSheet(
                             isConnected = isConnected,
                             isReconnecting = isThisDeviceReconnecting,
                             onReconnect = {
-                                // Check WiFi connectivity first
-                                if (!isWifiConnected) {
-                                    showToast(
-                                        context,
-                                        res.getString(R.string.connect_to_wifi_network)
+                                when (
+                                    OwnDevicePairingGate.resolveReconnectAction(
+                                        hasLocalNetworkAccess = localNetworkGate.state.granted,
+                                        isWifiConnected = isWifiConnected
                                     )
-                                    return@SavedDeviceItem
-                                }
+                                ) {
+                                    ReconnectAction.PromptLocalNetworkAccess -> {
+                                        localNetworkGate.runOrPrompt { startReconnect(device) }
+                                    }
 
-                                // Reset state before new reconnect attempt
-                                WifiAdbConnection.updateState(WifiAdbState.Idle)
-                                showReconnectFailedDialog = false
+                                    ReconnectAction.RequireWifi -> {
+                                        showToast(
+                                            context,
+                                            res.getString(R.string.connect_to_wifi_network)
+                                        )
+                                    }
 
-                                // If already reconnecting to a different device, mark as cancelled
-                                if (lastReconnectingDeviceId != null && lastReconnectingDeviceId != device.id) {
-                                    wasReconnectCancelled = true
+                                    ReconnectAction.Reconnect -> {
+                                        startReconnect(device)
+                                    }
                                 }
-                                viewModel.reconnectToDevice(device)
                             },
                             onDisconnect = disconnect,
                             onForget = { viewModel.forgetDevice(device) },

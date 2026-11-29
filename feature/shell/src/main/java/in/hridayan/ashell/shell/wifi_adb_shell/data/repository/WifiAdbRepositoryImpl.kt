@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.ext.SdkExtensions
 import android.util.Log
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
@@ -17,8 +19,10 @@ import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
+import `in`.hridayan.ashell.shell.common.data.adb.AdbMdnsResolver
 import `in`.hridayan.ashell.shell.common.data.adb.ShellProtocolV2
 import `in`.hridayan.ashell.shell.common.data.adb.ShellV2OutputReader
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
@@ -270,6 +274,11 @@ class WifiAdbRepositoryImpl(
         callback: MdnsDiscoveryCallback?,
         sessionId: String
     ) {
+        if (!LocalNetworkPermission.isGranted(context)) {
+            Log.w(TAG, "Skipping QR pairing discovery without local network permission")
+            callback?.onError(SecurityException("ACCESS_LOCAL_NETWORK not granted"))
+            return
+        }
         discoveryExecutor.submit {
             runQrPairingDiscovery(pairingCode, autoPair, callback, sessionId)
         }
@@ -421,7 +430,7 @@ class WifiAdbRepositoryImpl(
                 }
 
                 override fun onServiceResolved(resolvedService: NsdServiceInfo) {
-                    val ip = resolvedService.host?.hostAddress ?: return
+                    val ip = extractNsdHostIp(resolvedService) ?: return
                     handleResolvedQrService(
                         serviceName = resolvedService.serviceName,
                         ip = ip,
@@ -591,6 +600,10 @@ class WifiAdbRepositoryImpl(
      * Caches discovered connect ports by IP so they can be used immediately when pairing succeeds.
      */
     private fun startParallelConnectDiscovery() = synchronized(discoveryLock) {
+        if (!LocalNetworkPermission.isGranted(context)) {
+            Log.w(TAG, "Skipping parallel connect discovery without local network permission")
+            return@synchronized
+        }
         try {
             // Stop any existing parallel discovery
             stopParallelConnectDiscovery()
@@ -629,7 +642,7 @@ class WifiAdbRepositoryImpl(
                             }
 
                             override fun onServiceResolved(resolvedService: NsdServiceInfo) {
-                                val ip = resolvedService.host?.hostAddress ?: return
+                                val ip = extractNsdHostIp(resolvedService) ?: return
                                 val port = resolvedService.port
 
                                 Log.d(TAG, "Parallel: Cached connect port for $ip -> $port")
@@ -684,6 +697,17 @@ class WifiAdbRepositoryImpl(
      */
     @SuppressLint("DefaultLocale")
     private fun discoverConnectService(callback: MdnsDiscoveryCallback?, targetIp: String? = null) {
+        if (!LocalNetworkPermission.isGranted(context)) {
+            Log.w(TAG, "Skipping connect discovery without local network permission")
+            mainScope.launch {
+                WifiAdbConnection.updateState(WifiAdbState.Idle)
+                WifiAdbConnection.tryEmitEvent(
+                    WifiAdbEvent.PairConnectFailed(context.getString(R.string.local_network_access_denied))
+                )
+            }
+            callback?.onPairingFailed(targetIp ?: "", 0)
+            return
+        }
         executor.submit {
             try {
                 val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
@@ -1690,6 +1714,17 @@ class WifiAdbRepositoryImpl(
         device: WifiAdbDevice,
         listener: ReconnectListener?
     ) {
+        if (!LocalNetworkPermission.isGranted(context)) {
+            Log.w(TAG, "Skipping reconnect discovery without local network permission")
+            mainScope.launch {
+                WifiAdbConnection.updateState(WifiAdbState.Disconnected(device.id))
+                WifiAdbConnection.tryEmitEvent(
+                    WifiAdbEvent.ReconnectFailed(device.id, requiresPairing = false)
+                )
+            }
+            listener?.onReconnectFailed(requiresPairing = false)
+            return
+        }
         try {
             val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
 
@@ -2443,6 +2478,10 @@ class WifiAdbRepositoryImpl(
         onPairingServiceFound: (DiscoveredPairingService) -> Unit,
         onPairingServiceLost: (serviceName: String) -> Unit
     ) {
+        if (!LocalNetworkPermission.isGranted(context)) {
+            Log.w(TAG, "Skipping code pairing discovery without local network permission")
+            return
+        }
         discoveryExecutor.submit {
             startCodePairingDiscoveryInternal(onPairingServiceFound, onPairingServiceLost)
         }
@@ -2557,7 +2596,7 @@ class WifiAdbRepositoryImpl(
         sessionToken: Long,
         onPairingServiceFound: (DiscoveredPairingService) -> Unit
     ) {
-        val ip = resolvedService.host?.hostAddress ?: return
+        val ip = extractNsdHostIp(resolvedService) ?: return
         val port = resolvedService.port
         val name = resolvedService.serviceName
         val shouldEmit = synchronized(discoveryLock) {
@@ -2733,5 +2772,19 @@ class WifiAdbRepositoryImpl(
                 }
             )
         }
+    }
+}
+
+private const val TIRAMISU_EXT_MIN = 7
+
+@Suppress("DEPRECATION")
+private fun extractNsdHostIp(info: NsdServiceInfo): String? {
+    return if (
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) >= TIRAMISU_EXT_MIN
+    ) {
+        AdbMdnsResolver.extractBestHostAddress(info.hostAddresses)
+    } else {
+        info.host?.hostAddress?.substringBefore('%')
     }
 }

@@ -77,6 +77,11 @@ import `in`.hridayan.ashell.core.utils.isNotificationPermissionGranted
 import `in`.hridayan.ashell.core.utils.registerNetworkCallback
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.core.utils.unregisterNetworkCallback
+import `in`.hridayan.ashell.shell.common.presentation.components.card.LocalNetworkAccessRequestCard
+import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingAction
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
+import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.TcpIpEnableResult
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.EnableAdbTcpIpUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.card.TcpIpEnableCard
@@ -107,6 +112,7 @@ fun PairingOwnDeviceScreen(
 
     var isWifiConnected by remember { mutableStateOf(context.isConnectedToWifi()) }
     var hasNotificationAccess by remember { mutableStateOf(isNotificationPermissionGranted(context)) }
+    val localNetworkGate = rememberLocalNetworkGate()
     val lazyListState = rememberLazyListState()
     val savedDevices by viewModel.savedDevices.collectAsState()
     val wifiAdbState by viewModel.state.collectAsState()
@@ -199,27 +205,46 @@ fun PairingOwnDeviceScreen(
         context.askUserToEnableWifi()
     }
 
+    val startOwnDevicePairing: () -> Unit = {
+        if (isWifiConnected) {
+            SelfPairingService.start(context)
+            WirelessDebuggingUtils.openWirelessDebuggingSettings(context)
+        } else {
+            showToast(context, res.getString(R.string.connect_to_wifi_network))
+        }
+    }
+
     val onClickDevOptionsButton: () -> Unit = withHaptic {
-        if (!hasNotificationAccess) {
-            dialogManager.show(PairDialogKey.GrantNotificationAccess)
-            return@withHaptic
-        }
-
-        if (!isWifiConnected) {
-            showToast(
-                context,
-                res.getString(R.string.connect_to_wifi_network)
-            )
-            return@withHaptic
-        }
-
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return@withHaptic
         }
 
-        SelfPairingService.start(context)
+        when (
+            OwnDevicePairingGate.resolveStartPairingAction(
+                hasNotificationAccess = hasNotificationAccess,
+                hasLocalNetworkAccess = localNetworkGate.state.granted,
+                isWifiConnected = isWifiConnected
+            )
+        ) {
+            OwnDevicePairingAction.PromptNotificationAccess -> {
+                dialogManager.show(PairDialogKey.GrantNotificationAccess)
+            }
 
-        WirelessDebuggingUtils.openWirelessDebuggingSettings(context)
+            OwnDevicePairingAction.PromptLocalNetworkAccess -> {
+                localNetworkGate.runOrPrompt { startOwnDevicePairing() }
+            }
+
+            OwnDevicePairingAction.RequireWifi -> {
+                showToast(
+                    context,
+                    res.getString(R.string.connect_to_wifi_network)
+                )
+            }
+
+            OwnDevicePairingAction.StartPairing -> {
+                startOwnDevicePairing()
+            }
+        }
     }
 
     Scaffold(
@@ -267,6 +292,17 @@ fun PairingOwnDeviceScreen(
                 }
             }
 
+            if (!localNetworkGate.state.granted) {
+                item {
+                    LocalNetworkAccessRequestCard(
+                        permanentlyDenied = localNetworkGate.state.permanentlyDenied,
+                        onRequestPermission = localNetworkGate.state.request,
+                        onOpenSettings = localNetworkGate.state.openSettings,
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
+
             if (enableTcpIpAfterPairing) {
                 item {
                     TcpIpEnableCard(
@@ -304,15 +340,36 @@ fun PairingOwnDeviceScreen(
                                     return@SavedDeviceItem
                                 }
 
-                                if (!isWifiConnected) {
-                                    showToast(
-                                        context,
-                                        res.getString(R.string.connect_to_wifi_network)
+                                when (
+                                    OwnDevicePairingGate.resolveReconnectAction(
+                                        hasLocalNetworkAccess = localNetworkGate.state.granted,
+                                        isWifiConnected = isWifiConnected
                                     )
-                                    return@SavedDeviceItem
-                                }
+                                ) {
+                                    ReconnectAction.PromptLocalNetworkAccess -> {
+                                        localNetworkGate.runOrPrompt {
+                                            if (isWifiConnected) {
+                                                viewModel.reconnectToDevice(it)
+                                            } else {
+                                                showToast(
+                                                    context,
+                                                    res.getString(R.string.connect_to_wifi_network)
+                                                )
+                                            }
+                                        }
+                                    }
 
-                                viewModel.reconnectToDevice(it)
+                                    ReconnectAction.RequireWifi -> {
+                                        showToast(
+                                            context,
+                                            res.getString(R.string.connect_to_wifi_network)
+                                        )
+                                    }
+
+                                    ReconnectAction.Reconnect -> {
+                                        viewModel.reconnectToDevice(it)
+                                    }
+                                }
                             },
                             onForget = { device -> viewModel.forgetDevice(device) },
                             onDisconnect = { viewModel.disconnect() }

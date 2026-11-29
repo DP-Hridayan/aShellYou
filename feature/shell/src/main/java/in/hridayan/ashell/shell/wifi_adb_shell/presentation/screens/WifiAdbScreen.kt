@@ -35,8 +35,11 @@ import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.isConnectedToWifi
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.shell.common.domain.model.ShellMode
+import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
 import `in`.hridayan.ashell.shell.common.presentation.model.DeviceConnection
 import `in`.hridayan.ashell.shell.common.presentation.screens.BaseShellScreen
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
+import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.DeviceTunnelsViewModel
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.ShellViewModel
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.DeviceDisconnectedDialog
@@ -82,6 +85,40 @@ fun WifiAdbScreen(
 
     var isReconnecting by rememberSaveable { mutableStateOf(false) }
     val navController = LocalNavController.current
+    val localNetworkGate = rememberLocalNetworkGate()
+
+    val startReconnect: () -> Unit = {
+        val targetDevice = lastConnectedDevice
+        when {
+            !context.isConnectedToWifi() -> {
+                showToast(context, res.getString(R.string.no_wifi_connection))
+            }
+
+            targetDevice == null -> {
+                showToast(context, res.getString(R.string.error))
+            }
+
+            else -> {
+                isReconnecting = true
+                wifiAdbViewModel.reconnectToDeviceWithCallback(
+                    device = targetDevice,
+                    onSuccess = {
+                        isReconnecting = false
+                        showToast(context, res.getString(R.string.reconnect_success))
+                    },
+                    onFailure = { requiresPairing ->
+                        isReconnecting = false
+                        val message = if (requiresPairing) {
+                            res.getString(R.string.reconnect_failed_requires_pairing)
+                        } else {
+                            res.getString(R.string.reconnect_failed)
+                        }
+                        showToast(context, message)
+                    }
+                )
+            }
+        }
+    }
 
     BaseShellScreen(
         modeText = stringResource(R.string.wifi_adb),
@@ -113,43 +150,23 @@ fun WifiAdbScreen(
             if (!isConnected) {
                 IconButton(
                     onClick = withHaptic(HapticFeedbackType.VirtualKey) {
-                        if (!context.isConnectedToWifi()) {
-                            showToast(
-                                context,
-                                res.getString(R.string.no_wifi_connection)
+                        when (
+                            OwnDevicePairingGate.resolveReconnectAction(
+                                hasLocalNetworkAccess = localNetworkGate.state.granted,
+                                isWifiConnected = context.isConnectedToWifi()
                             )
-                            return@withHaptic
-                        }
+                        ) {
+                            ReconnectAction.PromptLocalNetworkAccess -> {
+                                localNetworkGate.runOrPrompt { startReconnect() }
+                            }
 
-                        if (lastConnectedDevice == null) {
-                            showToast(
-                                context,
-                                res.getString(R.string.error)
-                            )
-                            return@withHaptic
-                        }
+                            ReconnectAction.RequireWifi -> {
+                                showToast(context, res.getString(R.string.no_wifi_connection))
+                            }
 
-                        lastConnectedDevice?.let { device ->
-                            isReconnecting = true
-                            wifiAdbViewModel.reconnectToDeviceWithCallback(
-                                device = device,
-                                onSuccess = {
-                                    isReconnecting = false
-                                    showToast(
-                                        context,
-                                        res.getString(R.string.reconnect_success),
-                                    )
-                                },
-                                onFailure = { requiresPairing ->
-                                    isReconnecting = false
-                                    val message = if (requiresPairing) {
-                                        res.getString(R.string.reconnect_failed_requires_pairing)
-                                    } else {
-                                        res.getString(R.string.reconnect_failed)
-                                    }
-                                    showToast(context, message)
-                                }
-                            )
+                            ReconnectAction.Reconnect -> {
+                                startReconnect()
+                            }
                         }
                     },
                     colors = IconButtonDefaults.iconButtonColors(

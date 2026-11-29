@@ -4,11 +4,13 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.RemoteInput
+import androidx.core.app.ServiceCompat
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -17,8 +19,11 @@ import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
+import `in`.hridayan.ashell.shell.common.data.adb.AdbMdnsResolver
+import `in`.hridayan.ashell.shell.common.data.adb.SelfPairingDiscoveryHandler
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.repository.WifiAdbRepositoryImpl
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
 import `in`.hridayan.ashell.shell.wifi_adb_shell.notification.SelfPairingNotificationHelper
@@ -28,9 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
@@ -75,15 +78,8 @@ class SelfPairingService : Service() {
     private lateinit var repository: WifiAdbRepository
     private val mainScope = CoroutineScope(Dispatchers.Main)
 
-    // NsdManager-based mDNS discovery (replaces JmDNS)
-    private var mdnsDiscovery: AdbMdnsDiscovery? = null
+    private lateinit var discoveryHandler: SelfPairingDiscoveryHandler
     private var executor: ScheduledExecutorService? = null
-    private var discoveryTimeout: ScheduledFuture<*>? = null
-
-    // State
-    private var discoveredPairingIp: String? = null
-    private var discoveredPairingPort: Int? = null
-    private var discoveredConnectPort: Int? = null
 
     @Volatile
     private var isProcessing = false
@@ -98,20 +94,35 @@ class SelfPairingService : Service() {
         super.onCreate()
         notificationHelper = SelfPairingNotificationHelper(this)
 
-        // Get repository via Hilt EntryPoint
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
             SelfPairingServiceEntryPoint::class.java
         )
         repository = entryPoint.wifiAdbRepository()
-        executor = Executors.newScheduledThreadPool(2)
+        executor = AdbMdnsResolver.createDiscardOnShutdownScheduledExecutor(2)
+        discoveryHandler = SelfPairingDiscoveryHandler(
+            context = this,
+            executorProvider = { executor },
+            isProcessing = { isProcessing },
+            isPairingDone = { isPairingDone },
+            isConnected = { isConnected },
+            onPairingFound = {
+                notificationHelper.showEnterCodeNotification(SelfPairingService::class.java)
+            },
+            onPairingCleared = {
+                notificationHelper.showSearchingNotification(SelfPairingService::class.java)
+            },
+            onConnectReady = { ip, port -> connectAndSave(ip, port) },
+            onTerminalFailure = { messageRes ->
+                notificationHelper.showFailureNotification(getString(messageRes))
+                stopSelfDelayed()
+            }
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            SelfPairingNotificationHelper.ACTION_SUBMIT_PAIRING_CODE -> {
-                handlePairingCodeSubmission(intent)
-            }
+            SelfPairingNotificationHelper.ACTION_SUBMIT_PAIRING_CODE -> handlePairingCodeSubmission(intent)
 
             SelfPairingNotificationHelper.ACTION_CANCEL -> {
                 cleanup()
@@ -119,13 +130,21 @@ class SelfPairingService : Service() {
             }
 
             else -> {
-                // Fresh start - reset state and begin discovery
                 resetState()
-                val notification = notificationHelper.showSearchingNotification(
-                    SelfPairingService::class.java
+                val notification = notificationHelper.showSearchingNotification(SelfPairingService::class.java)
+                ServiceCompat.startForeground(
+                    this,
+                    SelfPairingNotificationHelper.NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                 )
-                startForeground(SelfPairingNotificationHelper.NOTIFICATION_ID, notification)
-                startMdnsDiscovery()
+                if (LocalNetworkPermission.isGranted(this)) {
+                    discoveryHandler.start()
+                } else {
+                    Log.w(TAG, "Local network permission not granted; stopping self pairing service")
+                    notificationHelper.showFailureNotification(getString(R.string.local_network_access_denied))
+                    stopSelfDelayed()
+                }
             }
         }
         return START_NOT_STICKY
@@ -138,21 +157,10 @@ class SelfPairingService : Service() {
         cleanup()
     }
 
-    /**
-     * Reset all state for a fresh pairing attempt.
-     */
     private fun resetState() {
         Log.d(TAG, "Resetting state for fresh pairing attempt")
+        discoveryHandler.reset()
 
-        // Cancel any pending operations
-        discoveryTimeout?.cancel(true)
-        discoveryTimeout = null
-
-        // Stop mDNS discovery
-        mdnsDiscovery?.stop()
-        mdnsDiscovery = null
-
-        // Disconnect any existing connection to allow fresh pairing
         try {
             val manager = AdbConnectionManager.getInstance(this)
             if (manager.isConnected) {
@@ -163,26 +171,15 @@ class SelfPairingService : Service() {
             Log.e(TAG, "Error disconnecting", e)
         }
 
-        // Reset state variables
-        discoveredPairingIp = null
-        discoveredPairingPort = null
-        discoveredConnectPort = null
         isProcessing = false
         isPairingDone = false
         isConnected = false
     }
 
-    /**
-     * Full cleanup when service is stopping.
-     */
     private fun cleanup() {
         Log.d(TAG, "Cleaning up service")
-        discoveryTimeout?.cancel(true)
-
-        mdnsDiscovery?.stop()
-        mdnsDiscovery = null
-
-        executor?.shutdownNow()
+        discoveryHandler.stop()
+        executor?.shutdown()
         executor = null
     }
 
@@ -206,100 +203,6 @@ class SelfPairingService : Service() {
         }
     }
 
-    /**
-     * Start mDNS discovery using NsdManager.
-     * This discovers BOTH pairing and connect services simultaneously.
-     */
-    private fun startMdnsDiscovery() {
-        Log.d(TAG, "Starting NsdManager-based mDNS discovery...")
-
-        mdnsDiscovery = AdbMdnsDiscovery(
-            this,
-            object : AdbMdnsDiscovery.AdbFoundCallback {
-                override fun onPairingServiceFound(ipAddress: String, port: Int) {
-                    if (isPairingDone) {
-                        Log.d(TAG, "Pairing service found but pairing already done, ignoring")
-                        return
-                    }
-
-                    if (isProcessing) {
-                        Log.d(TAG, "Pairing service found but pairing in progress, ignoring")
-                        return
-                    }
-
-                    // Always update to the latest service info (handles dialog close/reopen)
-                    Log.d(TAG, "Pairing service detected at $ipAddress:$port")
-                    discoveredPairingIp = ipAddress
-                    discoveredPairingPort = port
-                    discoveryTimeout?.cancel(false)
-
-                    // Show notification to enter pairing code
-                    notificationHelper.showEnterCodeNotification(SelfPairingService::class.java)
-                }
-
-                override fun onPairingServiceLost() {
-                    if (isPairingDone || isProcessing) {
-                        Log.d(TAG, "Pairing service lost but pairing done/in progress, ignoring")
-                        return
-                    }
-
-                    // Debounce: only clear state if service doesn't reappear in 3 seconds
-                    // This handles cases where user briefly closes/reopens the pairing dialog
-                    Log.d(TAG, "Pairing service lost - scheduling state clear after delay")
-                    executor?.schedule({
-                        if (!isPairingDone && !isProcessing && discoveredPairingIp != null) {
-                            Log.d(TAG, "Clearing stale pairing state after debounce")
-                            discoveredPairingIp = null
-                            discoveredPairingPort = null
-                            notificationHelper.showSearchingNotification(SelfPairingService::class.java)
-                        }
-                    }, 3, TimeUnit.SECONDS)
-                }
-
-                override fun onConnectServiceFound(ipAddress: String, port: Int) {
-                    if (isConnected) {
-                        Log.d(TAG, "Connect service found but already connected, ignoring")
-                        return
-                    }
-
-                    // ALWAYS store the connect port when found, even before pairing completes
-                    // The connect service may be discovered before pairing and then disappear
-                    if (discoveredPairingIp == null || discoveredPairingIp == ipAddress) {
-                        Log.d(
-                            TAG,
-                            "Connect service detected at $ipAddress:$port - storing for later use"
-                        )
-                        discoveredConnectPort = port
-
-                        // If pairing is already done, connect immediately
-                        if (isPairingDone) {
-                            Log.d(TAG, "Pairing already done, connecting now...")
-                            connectAndSave(ipAddress, port)
-                        }
-                    } else {
-                        Log.d(
-                            TAG,
-                            "Ignoring connect service at $ipAddress:$port (different from pairing IP $discoveredPairingIp)"
-                        )
-                    }
-                }
-            }
-        )
-
-        mdnsDiscovery?.start()
-
-        // Set timeout for pairing service discovery
-        discoveryTimeout = executor?.schedule({
-            if (discoveredPairingPort == null) {
-                Log.d(TAG, "Discovery timeout - no self device pairing service found")
-                notificationHelper.showFailureNotification(
-                    getString(R.string.self_pair_timeout)
-                )
-                stopSelf()
-            }
-        }, 2, TimeUnit.MINUTES)
-    }
-
     private fun onPairingCodeReceived(code: String) {
         if (isProcessing) {
             Log.d(TAG, "Already processing, ignoring duplicate code submission")
@@ -309,8 +212,8 @@ class SelfPairingService : Service() {
 
         Log.d(TAG, "Pairing code received: $code")
 
-        val ip = discoveredPairingIp
-        val port = discoveredPairingPort
+        val ip = discoveryHandler.discoveredPairingIp
+        val port = discoveryHandler.discoveredPairingPort
 
         if (ip == null || port == null) {
             Log.e(TAG, "Cannot pair - IP or port is null")
@@ -338,18 +241,15 @@ class SelfPairingService : Service() {
                         WifiAdbConnection.tryEmitEvent(WifiAdbEvent.PairingSuccess(ip))
                     }
 
-                    // Check if we already have a connect port from earlier discovery
-                    val connectPort = discoveredConnectPort
+                    val connectPort = discoveryHandler.discoveredConnectPort
                     if (connectPort != null) {
                         Log.d(TAG, "Using previously discovered connect port: $connectPort")
                         connectAndSave(ip, connectPort)
                     } else {
-                        // Wait a bit for the connect service to be discovered via mDNS
                         Log.d(TAG, "Waiting for connect service discovery...")
                         executor?.schedule({
                             if (!isConnected) {
-                                // Check again if connect port was discovered while waiting
-                                val port = discoveredConnectPort
+                                val port = discoveryHandler.discoveredConnectPort
                                 if (port != null) {
                                     Log.d(TAG, "Connect port discovered during wait: $port")
                                     connectAndSave(ip, port)

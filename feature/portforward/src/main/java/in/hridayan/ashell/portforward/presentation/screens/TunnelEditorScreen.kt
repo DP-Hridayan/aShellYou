@@ -22,6 +22,8 @@ import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.navigateBack
 import `in`.hridayan.ashell.core.presentation.components.scaffold.AppScaffold
 import `in`.hridayan.ashell.core.presentation.components.snackbar.SnackBarController
+import `in`.hridayan.ashell.core.presentation.permission.LocalNetworkAccessState
+import `in`.hridayan.ashell.core.presentation.permission.rememberLocalNetworkAccess
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.ClipboardUtils
 import `in`.hridayan.ashell.core.utils.ToastUtils
@@ -35,8 +37,6 @@ import `in`.hridayan.ashell.portforward.presentation.components.editor.labelRes
 import `in`.hridayan.ashell.portforward.presentation.components.editor.needsLocalNetworkPermission
 import `in`.hridayan.ashell.portforward.presentation.model.TunnelEditorActions
 import `in`.hridayan.ashell.portforward.presentation.model.TunnelEditorEvent
-import `in`.hridayan.ashell.portforward.presentation.permission.LocalNetworkAccessState
-import `in`.hridayan.ashell.portforward.presentation.permission.rememberLocalNetworkAccess
 import `in`.hridayan.ashell.portforward.presentation.permission.rememberNotificationPermissionRequest
 import `in`.hridayan.ashell.portforward.presentation.viewmodel.TunnelEditorViewModel
 
