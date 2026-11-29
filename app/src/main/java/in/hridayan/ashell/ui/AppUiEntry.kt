@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +24,6 @@ import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.resources.R
-import `in`.hridayan.ashell.core.utils.isNetworkAvailable
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.settings.domain.model.UpdateResult
 import `in`.hridayan.ashell.settings.presentation.components.bottomsheet.UpdateBottomSheet
@@ -51,21 +51,14 @@ fun AppUiEntry(
     var showChangelogSheet by rememberSaveable { mutableStateOf(false) }
     var showLegalDocsDialog by rememberSaveable { mutableStateOf(false) }
 
-    var tagName by rememberSaveable { mutableStateOf(BuildConfig.VERSION_NAME) }
-    var apkUrl by rememberSaveable { mutableStateOf("") }
-    var downloadSize by rememberSaveable { mutableStateOf<Long?>(null) }
-    var changelog by rememberSaveable { mutableStateOf("") }
+    val availableUpdate by autoUpdateViewModel.availableUpdate.collectAsState()
     val savedVersionCode = settings[SettingsKeys.SavedVersionCode]
     val firstLaunchFlow = settings[SettingsKeys.FirstLaunch]
 
-    LaunchedEffect(Unit, isNetworkAvailable(context)) {
+    LaunchedEffect(Unit) {
         autoUpdateViewModel.updateEvents.collectLatest { result ->
             if (result is UpdateResult.Success && result.isUpdateAvailable) {
-                tagName = result.release.tagName
-                apkUrl = result.release.apkUrl.toString()
-                downloadSize = result.release.downloadSize
-                changelog = result.release.body.toString()
-                Log.d("AppEntry", result.release.apkUrl.toString())
+                Log.d("AppEntry", result.release.apkUrl.orEmpty())
                 showUpdateSheet = true
             }
         }
@@ -110,6 +103,8 @@ fun AppUiEntry(
                 AppNavigation(
                     isFirstLaunch = isFirstLaunch,
                     defaultLaunchIsLocalAdb = defaultLaunchIsLocalAdb,
+                    isUpdateAvailable = availableUpdate != null,
+                    onUpdateClick = { showUpdateSheet = true },
                     navController = navController
                 )
             }
@@ -143,13 +138,14 @@ fun AppUiEntry(
             )
         }
 
-        if (showUpdateSheet) {
+        val release = availableUpdate
+        if (showUpdateSheet && release != null) {
             UpdateBottomSheet(
                 onDismiss = { showUpdateSheet = false },
-                latestVersion = tagName,
-                apkUrl = apkUrl,
-                downloadSize = downloadSize,
-                body = changelog
+                latestVersion = release.tagName,
+                apkUrl = release.apkUrl.orEmpty(),
+                downloadSize = release.downloadSize,
+                body = release.body.orEmpty()
             )
         }
 

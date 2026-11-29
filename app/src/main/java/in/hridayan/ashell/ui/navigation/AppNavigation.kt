@@ -96,6 +96,8 @@ import kotlin.reflect.KType
 fun AppNavigation(
     isFirstLaunch: Boolean = false,
     defaultLaunchIsLocalAdb: Boolean = false,
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     val settingsViewModel: SettingsViewModel = hiltViewModel()
@@ -144,7 +146,10 @@ fun AppNavigation(
                 },
                 popEnterTransition = { slideFadeInFromLeft() }
             ) {
-                HomeRoute()
+                HomeRoute(
+                    isUpdateAvailable = isUpdateAvailable,
+                    onUpdateClick = onUpdateClick,
+                )
             }
 
             composable<NavRoutes.SettingsScreen> {

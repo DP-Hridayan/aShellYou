@@ -2,6 +2,11 @@ package `in`.hridayan.ashell.home.presentation.screens
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,6 +82,7 @@ import `in`.hridayan.ashell.home.presentation.model.WifiAdbCardStatus
 fun HomeScreen(
     localAdbWorkingMode: Int = LocalAdbWorkingMode.BASIC,
     isLogcatRunning: Boolean = false,
+    isUpdateAvailable: Boolean = false,
     showA17AdbNotice: Boolean = false,
     isAndroid17OrAbove: Boolean = LocalNetworkPermission.isRequired,
     onDismissA17AdbNotice: () -> Unit = {},
@@ -97,6 +103,7 @@ fun HomeScreen(
     onSideloadClick: () -> Unit = {},
     onReboot: (Array<String>) -> Unit = {},
     onQsTilesClick: () -> Unit = {},
+    onUpdateClick: () -> Unit = {},
     onHelpClick: () -> Unit = {}
 ) {
     val dialogManager = LocalDialogManager.current
@@ -135,28 +142,49 @@ fun HomeScreen(
                     )
                 },
                 actions = {
-                    IconButton(
-                        modifier = Modifier.padding(start = 10.dp),
-                        onClick = withHaptic {
-                            onHelpClick()
-                        }
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_help2),
-                            contentDescription = stringResource(R.string.help),
-                        )
-                    }
+                        AnimatedVisibility(
+                            visible = isUpdateAvailable,
+                            enter = fadeIn() + expandHorizontally(),
+                            exit = fadeOut() + shrinkHorizontally(),
+                        ) {
+                            IconButton(
+                                onClick = withHaptic {
+                                    onUpdateClick()
+                                }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_mobile_arrow_down),
+                                    contentDescription = stringResource(R.string.update_available),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
 
-                    IconButton(
-                        modifier = Modifier.padding(end = 10.dp),
-                        onClick = withHaptic {
-                            onSettingsClick()
+                        IconButton(
+                            onClick = withHaptic {
+                                onHelpClick()
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_help2),
+                                contentDescription = stringResource(R.string.help),
+                            )
                         }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = null,
-                        )
+
+                        IconButton(
+                            onClick = withHaptic {
+                                onSettingsClick()
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = null,
+                            )
+                        }
                     }
                 }
             )

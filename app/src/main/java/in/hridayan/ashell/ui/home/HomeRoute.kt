@@ -31,6 +31,8 @@ import `in`.hridayan.ashell.ui.navigation.NavDeepLinkViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeRoute(
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {},
     homeViewModel: HomeViewModel = hiltViewModel(),
     otgViewModel: OtgViewModel = hiltViewModel(),
     wifiAdbViewModel: WifiAdbViewModel = hiltViewModel(),
@@ -58,6 +60,7 @@ fun HomeRoute(
     HomeScreen(
         localAdbWorkingMode = localAdbWorkingMode,
         isLogcatRunning = isLogcatRunning,
+        isUpdateAvailable = isUpdateAvailable,
         showA17AdbNotice = !hideA17AdbNotice,
         isAndroid17OrAbove = LocalNetworkPermission.isRequired,
         onDismissA17AdbNotice = { homeViewModel.dismissAndroid17AdbNotice() },
@@ -116,6 +119,7 @@ fun HomeRoute(
         onQsTilesClick = {
             navController.navigate(NavRoutes.TileDashboardScreen)
         },
+        onUpdateClick = onUpdateClick,
         onHelpClick = {
             navController.navigate(NavRoutes.GuidesScreen)
         }
