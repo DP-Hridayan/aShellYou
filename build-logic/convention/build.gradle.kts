@@ -44,5 +44,13 @@ gradlePlugin {
             id = "scrcpy.server.assets"
             implementationClass = "ScrcpyServerAssetsPlugin"
         }
+        register("pmHelperAssets") {
+            id = "pm.helper.assets"
+            implementationClass = "PmHelperAssetsPlugin"
+        }
+        register("pmHelperPackage") {
+            id = "pm.helper.packager"
+            implementationClass = "PmHelperPackagePlugin"
+        }
     }
 }

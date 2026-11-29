@@ -19,12 +19,20 @@ import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCompatConstants
+import `in`.hridayan.ashell.core.common.domain.shell.ShellOutputClassifier
+import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
+import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandSpec
 import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.resources.R
+import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.common.data.adb.AdbMdnsResolver
+import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
 import `in`.hridayan.ashell.shell.common.data.adb.ShellProtocolV2
 import `in`.hridayan.ashell.shell.common.data.adb.ShellV2OutputReader
+import `in`.hridayan.ashell.shell.common.data.channel.WifiAdbDeviceChannel
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
 import `in`.hridayan.ashell.shell.common.domain.shell.ShellDirectory
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.executor.AdbHostCommandExecutor
@@ -86,7 +94,8 @@ class WifiAdbRepositoryImpl(
     private val deviceDao: WifiAdbDeviceDao,
     private val parseAdbCommandUseCase: ParseAdbCommandUseCase,
     private val adbServiceExecutor: AdbServiceExecutor,
-    private val adbHostCommandExecutor: AdbHostCommandExecutor
+    private val adbHostCommandExecutor: AdbHostCommandExecutor,
+    private val pmHelperDeployer: PmHelperDeployer
 ) : WifiAdbRepository, TcpIpAdbRepository {
     companion object {
         private const val TAG = "WifiAdbRepositoryImpl"
@@ -1109,6 +1118,7 @@ class WifiAdbRepositoryImpl(
     private var shellProcessId: Int? = null
 
     private var currentDir = "/storage/emulated/0/"
+    private val wifiDeviceChannel by lazy { WifiAdbDeviceChannel(context) }
 
     /**
      * Applies a `cd` by asking the device, and returns what is left to run.
@@ -1235,58 +1245,109 @@ class WifiAdbRepositoryImpl(
     }
 
     private fun executeShell(commandText: String): Flow<OutputLine> = flow {
-        val actualCommand = applyDirectoryChange(commandText) { emit(it) } ?: return@flow
-
-        val fullCommand = buildWifiAdbCommand(actualCommand)
+        val normalized = ShellCommandNormalizer.normalize(commandText)
+        val actualCommand = applyDirectoryChange(normalized) { emit(it) } ?: return@flow
         val manager = AdbConnectionManager.getInstance(context)
-
         if (!manager.isConnected) {
             emit(OutputLine("ADB not connected", isError = true))
             return@flow
         }
+        val singleSpec = UninstallCommandParser.parse(actualCommand)
+        if (singleSpec != null) {
+            runWifiSingleUninstall(manager, actualCommand, singleSpec) { emit(it) }
+            return@flow
+        }
+        val effective = prepareWifiCompoundCommand(actualCommand)
+        val captured = mutableListOf<OutputLine>()
+        executeRawWifiShell(manager, buildWifiAdbCommand(effective)) { line ->
+            captured += line
+            emit(line)
+        }
+        A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = false) {
+            emit(it)
+        }
+    }.flowOn(Dispatchers.IO)
 
+    private suspend fun runWifiSingleUninstall(
+        manager: AbsAdbConnectionManager,
+        actualCommand: String,
+        spec: UninstallCommandSpec,
+        emitLine: suspend (OutputLine) -> Unit
+    ) {
+        val captured = mutableListOf<OutputLine>()
+        executeRawWifiShell(manager, buildWifiAdbCommand(actualCommand)) { captured += it }
+        val wasBlocked = captured.any { ShellOutputClassifier.isAndroid17SystemUninstallBlocked(it.text) }
+        if (!wasBlocked) {
+            captured.forEach { emitLine(it) }
+            A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = false, emitLine)
+            return
+        }
+        val classpath = resolveWifiHelperClasspath()
+        if (classpath == null) {
+            captured.forEach { emitLine(it) }
+            return
+        }
+        captured
+            .filterNot { ShellOutputClassifier.isAndroid17SystemUninstallBlocked(it.text) }
+            .forEach { emitLine(it) }
+        val helperCmd = A17ExecutionCompat.buildDirectUninstallCommand(classpath, spec)
+        executeRawWifiShell(manager, buildWifiAdbCommand(helperCmd), emitLine)
+    }
+
+    private suspend fun prepareWifiCompoundCommand(actualCommand: String): String {
+        if (!UninstallCommandParser.mayInvokeUninstall(actualCommand)) return actualCommand
+        val classpath = resolveWifiHelperClasspath() ?: return actualCommand
+        return A17ExecutionCompat.prepareCommand(actualCommand, classpath)
+    }
+
+    private suspend fun resolveWifiHelperClasspath(): String? {
+        val isOwnOrLoopback = currentDevice == null || currentDevice?.isOwnDevice == true
+        return if (isOwnOrLoopback) {
+            runCatching { context.applicationInfo?.sourceDir }.getOrNull()?.takeIf { it.isNotBlank() }
+        } else if (pmHelperDeployer.deploy(wifiDeviceChannel).isSuccess) {
+            ShellCompatConstants.PM_HELPER_REMOTE_PATH
+        } else {
+            null
+        }
+    }
+
+    private suspend fun executeRawWifiShell(
+        manager: AbsAdbConnectionManager,
+        fullCommand: String,
+        emitLine: suspend (OutputLine) -> Unit
+    ) {
+        val collector = FlowCollector<OutputLine> { line -> emitLine(line) }
         isAborted = false
-
         try {
-            try {
-                adbShellStream?.close()
-            } catch (e: Exception) {
-                // Ignore
-            }
-
+            closeActiveShellStream()
             if (ShellProtocolV2.supportedBy(manager.adbConnection?.banner.orEmpty())) {
-                readShellV2(manager, fullCommand)
+                collector.readShellV2(manager, fullCommand)
             } else {
-                readLegacyShell(manager, fullCommand)
+                collector.readLegacyShell(manager, fullCommand)
             }
-
             Log.d(TAG, "Command completed. Aborted: $isAborted")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Only emit error if not aborted
             if (!isAborted) {
-                emit(
-                    OutputLine(
-                        context.getString(R.string.shell_connection_lost),
-                        isError = true
-                    )
-                )
+                emitLine(OutputLine(context.getString(R.string.shell_connection_lost), isError = true))
                 Log.e("WifiAdbShell", "execute() failed", e)
             } else {
                 Log.d(TAG, "Command was aborted, ignoring exception: ${e.message}")
             }
         } finally {
-            // Clean up stream after command completes
-            try {
-                adbShellStream?.close()
-            } catch (e: Exception) {
-                // Ignore
-            }
+            closeActiveShellStream()
             adbShellStream = null
             Log.d(TAG, "Shell stream cleaned up")
         }
-    }.flowOn(Dispatchers.IO)
+    }
+
+    private fun closeActiveShellStream() {
+        try {
+            adbShellStream?.close()
+        } catch (_: Exception) {
+        }
+    }
 
     /**
      * Runs [fullCommand] on the legacy `shell:` service, for devices without shell v2. The command runs
@@ -1719,7 +1780,7 @@ class WifiAdbRepositoryImpl(
             mainScope.launch {
                 WifiAdbConnection.updateState(WifiAdbState.Disconnected(device.id))
                 WifiAdbConnection.tryEmitEvent(
-                    WifiAdbEvent.ReconnectFailed(device.id, requiresPairing = false)
+                    WifiAdbEvent.LocalNetworkPermissionDenied(device.ip)
                 )
             }
             listener?.onReconnectFailed(requiresPairing = false)

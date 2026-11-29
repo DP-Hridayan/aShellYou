@@ -245,10 +245,22 @@ class ParseAdbCommandUseCaseTest {
     }
 
     @Test
-    fun `uninstall points at the package manager`() {
+    fun `adb uninstall with package converts to pm uninstall`() {
+        assertEquals(
+            AdbCommand.Shell("pm uninstall com.example"),
+            parse("adb uninstall com.example")
+        )
+        assertEquals(
+            AdbCommand.Shell("pm uninstall -k --user 0 com.example"),
+            parse("adb -s dev uninstall -k --user 0 com.example")
+        )
+    }
+
+    @Test
+    fun `bare adb uninstall points at the package manager`() {
         assertEquals(
             AdbCommand.Unsupported("uninstall", UnsupportedHint.USE_PM_UNINSTALL),
-            parse("adb uninstall com.example")
+            parse("adb uninstall")
         )
     }
 

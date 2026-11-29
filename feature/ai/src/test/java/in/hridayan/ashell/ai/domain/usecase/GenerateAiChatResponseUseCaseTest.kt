@@ -312,6 +312,8 @@ class GenerateAiChatResponseUseCaseTest {
         override fun getWifiPairedDevices(): List<String> = emptyList()
         override fun executeWifiCommand(command: String): Flow<OutputLine> = emptyFlow()
         override fun stopWifiCommand() = Unit
+        override fun executeTcpIpCommand(command: String): Flow<OutputLine> = emptyFlow()
+        override fun stopTcpIpCommand() = Unit
     }
 
     private class FakeSettingsRepository(initialStrings: Map<String, String>) : SettingsRepository {

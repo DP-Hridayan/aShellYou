@@ -9,4 +9,6 @@ interface AiConnectionStateProvider {
     fun getWifiPairedDevices(): List<String>
     fun executeWifiCommand(command: String): Flow<OutputLine>
     fun stopWifiCommand()
+    fun executeTcpIpCommand(command: String): Flow<OutputLine>
+    fun stopTcpIpCommand()
 }

@@ -160,6 +160,12 @@ fun SavedDevicesBottomSheet(
                     showReconnectFailedDialog = false
                 }
 
+                is WifiAdbEvent.LocalNetworkPermissionDenied -> {
+                    wasReconnectCancelled = false
+                    showReconnectFailedDialog = false
+                    showToast(context, res.getString(R.string.local_network_access_denied))
+                }
+
                 else -> {}
             }
         }

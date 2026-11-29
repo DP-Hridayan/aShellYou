@@ -101,8 +101,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">Always allow exact</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">Analyse</string>
     <string name="analysis_failed">Analysis failed</string>
-    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice warning about Android 17 ADB command restrictions and affected modes">Android 17 restricts certain ADB shell commands. ADB-based modes including TCP/IP, Wi-Fi ADB, Shizuku, and OTG ADB are affected. With Root, these restrictions do not apply. We are working on a solution soon.</string>
-    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 ADB command restrictions">Android 17 ADB restrictions</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 restricts direct non-root pm uninstall for system apps. aShell You includes a built-in workaround so pm uninstall, cmd package uninstall, and adb uninstall keep working across Shizuku, TCP/IP, Wi-Fi ADB, and OTG. Restore any removed system app anytime with cmd package install-existing. Legacy commands like pm hide still require root (use pm disable-user --user 0 instead).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB notice</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API key</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API key is saved</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">API Key Required</string>
@@ -1679,4 +1679,8 @@
     <string name="changelog_v1_0_0">\nAdded some more command examples.\nMinor UI changes.\nChanged package name to avoid version confusion with original app.</string>
     <string name="changelog_v0_9_1">\nAdded changelogs into the app.\nAdded highlighted shell output.\nMinor UI changes.</string>
     <string name="changelog_v0_9_0">\nAdded dynamic material theming.\nRevamped whole UI to give a fresh look.</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
 </resources>

@@ -160,6 +160,10 @@ fun PairingOwnDeviceScreen(
                     dialogManager.show(PairDialogKey.ReconnectFailed(showDevOptionsButton = true))
                 }
 
+                is WifiAdbEvent.LocalNetworkPermissionDenied -> {
+                    showToast(context, res.getString(R.string.local_network_access_denied))
+                }
+
                 else -> {}
             }
         }

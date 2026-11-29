@@ -12,6 +12,7 @@ import `in`.hridayan.ashell.core.common.domain.repository.AiConnectionStateProvi
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.firstOrNull
@@ -54,8 +55,9 @@ class ExecuteCommandTool @Inject constructor(
     )
 
     override suspend fun execute(args: JsonObject?): String {
-        val command = args?.get("command")?.jsonPrimitive?.content
+        val rawCommand = args?.get("command")?.jsonPrimitive?.content
             ?: return """{"error": "command is required"}"""
+        val command = ShellCommandNormalizer.normalize(rawCommand)
         val targetMode = args.get("target_mode")?.jsonPrimitive?.content?.uppercase() ?: "LOCAL"
         val localAdbModeStr = args.get("local_adb_mode")?.jsonPrimitive?.content?.uppercase()
 
@@ -72,6 +74,7 @@ class ExecuteCommandTool @Inject constructor(
             isCancelled = true
         }
 
+        var usedTcpIp = false
         try {
             val outputFlow = when (targetMode) {
                 "OTG" -> {
@@ -103,9 +106,10 @@ class ExecuteCommandTool @Inject constructor(
                     when (finalMode) {
                         LocalAdbWorkingMode.ROOT -> shellRepository.executeRootCommand(command)
                         LocalAdbWorkingMode.SHIZUKU -> shellRepository.executeShizukuCommand(command)
-                        LocalAdbWorkingMode.TCPIP -> aiConnectionStateProvider.executeWifiCommand(
-                            command
-                        )
+                        LocalAdbWorkingMode.TCPIP -> {
+                            usedTcpIp = true
+                            aiConnectionStateProvider.executeTcpIpCommand(command)
+                        }
                         else -> shellRepository.executeBasicCommand(command)
                     }
                 }
@@ -116,11 +120,7 @@ class ExecuteCommandTool @Inject constructor(
             val timeoutResult = withTimeoutOrNull(15000.milliseconds) {
                 outputFlow.collect { line ->
                     if (isCancelled) {
-                        when (targetMode) {
-                            "OTG" -> otgRepository.stopCommand()
-                            "WIRELESS" -> aiConnectionStateProvider.stopWifiCommand()
-                            else -> shellRepository.stopCommand()
-                        }
+                        stopRunningCommand(targetMode, usedTcpIp)
                         return@collect
                     }
                     outputBuilder.appendLine(line.text)
@@ -129,11 +129,7 @@ class ExecuteCommandTool @Inject constructor(
             }
 
             if (timeoutResult == null) {
-                when (targetMode) {
-                    "OTG" -> otgRepository.stopCommand()
-                    "WIRELESS" -> aiConnectionStateProvider.stopWifiCommand()
-                    else -> shellRepository.stopCommand()
-                }
+                stopRunningCommand(targetMode, usedTcpIp)
                 outputBuilder.appendLine("\n<Command execution timed out after 15s. Process stopped.>")
             }
 
@@ -150,6 +146,18 @@ class ExecuteCommandTool @Inject constructor(
             return """{"error": "$cleanError"}"""
         } finally {
             commandExecutionManager.removeRunningTask(taskId)
+        }
+    }
+
+    private fun stopRunningCommand(targetMode: String, usedTcpIp: Boolean) {
+        when (targetMode) {
+            "OTG" -> otgRepository.stopCommand()
+            "WIRELESS" -> aiConnectionStateProvider.stopWifiCommand()
+            else -> if (usedTcpIp) {
+                aiConnectionStateProvider.stopTcpIpCommand()
+            } else {
+                shellRepository.stopCommand()
+            }
         }
     }
 }

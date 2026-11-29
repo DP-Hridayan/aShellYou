@@ -79,6 +79,13 @@ fun LocalAdbScreen(
                 is WifiAdbEvent.TcpIpUnavailable -> showTcpIpUnavailableDialog = true
                 is WifiAdbEvent.UsbDebuggingOff -> showUsbDebuggingOffDialog = true
                 is WifiAdbEvent.DeveloperOptionsOff -> showDeveloperOptionsOffDialog = true
+                is WifiAdbEvent.DebuggingRestrictedByPolicy ->
+                    makeToast(
+                        context,
+                        res.getString(R.string.adb_debugging_restricted_policy) +
+                            " " +
+                            res.getString(R.string.adb_debugging_restricted_policy_hint)
+                    )
                 is WifiAdbEvent.TcpIpConnectFailed ->
                     makeToast(context, res.getString(R.string.tcpip_connect_failed, event.port))
 

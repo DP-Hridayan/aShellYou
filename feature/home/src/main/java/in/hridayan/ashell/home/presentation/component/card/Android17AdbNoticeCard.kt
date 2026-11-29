@@ -31,8 +31,8 @@ fun Android17AdbNoticeCard(
 ) {
     val colors = if (isAndroid17OrAbove) {
         CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     } else {
         CardDefaults.cardColors(

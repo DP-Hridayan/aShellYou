@@ -150,7 +150,10 @@ class ChatSystemPromptBuilder internal constructor(
 
         const val TARGET_CHOICE_RULE = "Always choose the appropriate target and mode based on " +
             "the user's request. If the user doesn't specify, default to the most capable " +
-            "connected device.\n\n"
+            "connected device. Note: `pm uninstall --user 0 <pkg>` (and `-k`) works across " +
+            "Shizuku, TCP/IP, Wireless ADB, OTG, and Root (including Android 17+); restore with " +
+            "`cmd package install-existing <pkg>`. Prefer `pm disable-user --user 0 <pkg>` over " +
+            "`pm hide <pkg>` on non-root devices.\n\n"
 
         const val QS_TILE_RULES = "QUICK SETTINGS (QS) TILES RULES:\n" +
             "1. If the user asks to create a Quick Settings (QS) tile, ALWAYS call " +

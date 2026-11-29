@@ -2,10 +2,12 @@ package `in`.hridayan.ashell.core.shizuku.data
 
 import ashell.core.shizuku.IShellUserService
 import `in`.hridayan.ashell.core.common.data.provider.DispatcherProvider
+import `in`.hridayan.ashell.core.common.result.runCatchingCancellable
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuClientToken
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuCommandRunner
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuServiceError
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuServiceState
+import `in`.hridayan.ashell.core.shizuku.domain.ShizukuUninstallOutcome
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -45,6 +47,36 @@ class ShizukuCommandRunnerImpl @Inject constructor(
 
     override suspend fun warmUp(): Result<Unit> = withContext(dispatchers.io) {
         connector.service().map { }
+    }
+
+    override suspend fun uninstallPackage(
+        packageName: String,
+        userId: Int,
+        keepData: Boolean,
+        versionCode: Long
+    ): Result<ShizukuUninstallOutcome> = withContext(dispatchers.io) {
+        connector.service().fold(
+            onSuccess = { service -> invokeUninstall(service, packageName, userId, keepData, versionCode) },
+            onFailure = { error -> Result.failure(error.asServiceError()) }
+        )
+    }
+
+    private fun invokeUninstall(
+        service: IShellUserService,
+        packageName: String,
+        userId: Int,
+        keepData: Boolean,
+        versionCode: Long
+    ): Result<ShizukuUninstallOutcome> = runCatchingCancellable {
+        parseUninstallResult(service.uninstallPackage(packageName, userId, keepData, versionCode))
+    }.recoverCatching { throw it.asServiceError() }
+
+    private fun parseUninstallResult(raw: String): ShizukuUninstallOutcome = when {
+        raw.startsWith(UNINSTALL_OK_PREFIX) ->
+            ShizukuUninstallOutcome(succeeded = true, message = raw.removePrefix(UNINSTALL_OK_PREFIX))
+        raw.startsWith(UNINSTALL_FAIL_PREFIX) ->
+            ShizukuUninstallOutcome(succeeded = false, message = raw.removePrefix(UNINSTALL_FAIL_PREFIX))
+        else -> ShizukuUninstallOutcome(succeeded = false, message = raw)
     }
 
     private suspend fun startWithoutWaiting(request: ProcessRequest): Result<Process> {
@@ -88,4 +120,9 @@ class ShizukuCommandRunnerImpl @Inject constructor(
         val environment: Array<String>?,
         val workingDirectory: String?
     )
+
+    private companion object {
+        const val UNINSTALL_OK_PREFIX = "0:"
+        const val UNINSTALL_FAIL_PREFIX = "1:"
+    }
 }

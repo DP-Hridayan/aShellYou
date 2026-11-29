@@ -215,6 +215,11 @@ fun PairingOtherDeviceScreen(
                     showAlreadyConnected = true
                 }
 
+                is WifiAdbEvent.LocalNetworkPermissionDenied -> {
+                    wasReconnectCancelled = false
+                    showToast(context, res.getString(R.string.local_network_access_denied))
+                }
+
                 else -> {}
             }
         }

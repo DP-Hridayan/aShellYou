@@ -44,6 +44,8 @@ include(":app")
 include(":fastbootlib")
 include(":libadb")
 include(":scrcpyserver")
+include(":pmhelper")
+include(":core:pmhelper")
 
 include(":core:common")
 include(":core:navigation")

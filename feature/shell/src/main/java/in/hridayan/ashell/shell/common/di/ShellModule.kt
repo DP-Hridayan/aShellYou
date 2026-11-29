@@ -10,6 +10,7 @@ import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceShell
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
+import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
 import `in`.hridayan.ashell.shell.common.data.repository.ShellRepositoryImpl
 import `in`.hridayan.ashell.shell.common.data.shell.OtgDeviceShell
 import `in`.hridayan.ashell.shell.common.data.shell.WifiAdbOtherDeviceShell
@@ -43,8 +44,11 @@ object ShellModule {
 
     @Provides
     @Singleton
-    fun provideOtgRepository(@ApplicationContext context: Context): OtgRepository {
-        return OtgRepositoryImpl(context)
+    fun provideOtgRepository(
+        @ApplicationContext context: Context,
+        pmHelperDeployer: PmHelperDeployer
+    ): OtgRepository {
+        return OtgRepositoryImpl(context, pmHelperDeployer)
     }
 
     @Provides
@@ -52,13 +56,15 @@ object ShellModule {
     fun provideWifiAdbRepositoryImpl(
         @ApplicationContext context: Context,
         deviceDao: WifiAdbDeviceDao,
-        parseAdbCommandUseCase: ParseAdbCommandUseCase
+        parseAdbCommandUseCase: ParseAdbCommandUseCase,
+        pmHelperDeployer: PmHelperDeployer
     ): WifiAdbRepositoryImpl = WifiAdbRepositoryImpl(
         context = context,
         deviceDao = deviceDao,
         parseAdbCommandUseCase = parseAdbCommandUseCase,
         adbServiceExecutor = AdbServiceExecutor(context),
-        adbHostCommandExecutor = AdbHostCommandExecutor(context)
+        adbHostCommandExecutor = AdbHostCommandExecutor(context),
+        pmHelperDeployer = pmHelperDeployer
     )
 
     @Provides

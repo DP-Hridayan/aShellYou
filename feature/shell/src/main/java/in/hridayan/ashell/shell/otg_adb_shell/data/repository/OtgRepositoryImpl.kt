@@ -25,9 +25,17 @@ import `in`.hridayan.ashell.core.common.domain.model.OutputLine
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCompatConstants
+import `in`.hridayan.ashell.core.common.domain.shell.ShellOutputClassifier
+import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
+import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandSpec
 import `in`.hridayan.ashell.core.resources.R
+import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
+import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
 import `in`.hridayan.ashell.shell.common.data.adb.ShellProtocolV2
 import `in`.hridayan.ashell.shell.common.data.adb.ShellV2OutputReader
+import `in`.hridayan.ashell.shell.common.data.channel.OtgDeviceChannel
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
 import `in`.hridayan.ashell.shell.common.domain.shell.ShellDirectory
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +61,10 @@ import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
-class OtgRepositoryImpl(private val context: Context) : OtgRepository {
+class OtgRepositoryImpl(
+    private val context: Context,
+    private val pmHelperDeployer: PmHelperDeployer
+) : OtgRepository {
 
     private val usbManager = context.getSystemService(Context.USB_SERVICE) as? UsbManager
 
@@ -398,6 +409,7 @@ class OtgRepositoryImpl(private val context: Context) : OtgRepository {
     // endregion
 
     private var currentDir = "/storage/emulated/0/"
+    private val otgDeviceChannel by lazy { OtgDeviceChannel(this) }
 
     /**
      * Build command with cd prefix if not in root.
@@ -413,23 +425,80 @@ class OtgRepositoryImpl(private val context: Context) : OtgRepository {
     override fun runOtgCommand(command: String): Flow<OutputLine> = flow {
         val sanitized = sanitizeCommand(command)
         val actualCommand = applyDirectoryChange(sanitized) { emit(it) } ?: return@flow
-
-        val fullCommand = buildOtgCommand(actualCommand)
-
         val connection = getAdbConnection() ?: run {
             emit(OutputLine("No OTG ADB connection", isError = true))
             return@flow
         }
+        val singleSpec = UninstallCommandParser.parse(actualCommand)
+        if (singleSpec != null) {
+            runOtgSingleUninstall(connection, actualCommand, singleSpec) { emit(it) }
+            return@flow
+        }
+        val commandToRun = prepareOtgCompoundCommand(actualCommand)
+        val captured = mutableListOf<OutputLine>()
+        executeOtgStream(connection, buildOtgCommand(commandToRun)) { line ->
+            captured += line
+            emit(line)
+        }
+        A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = false) {
+            emit(it)
+        }
+    }.flowOn(Dispatchers.IO)
 
+    private suspend fun runOtgSingleUninstall(
+        connection: AdbConnection,
+        actualCommand: String,
+        spec: UninstallCommandSpec,
+        emitLine: suspend (OutputLine) -> Unit
+    ) {
+        val captured = mutableListOf<OutputLine>()
+        executeOtgStream(connection, buildOtgCommand(actualCommand)) { captured += it }
+        val wasBlocked = captured.any { ShellOutputClassifier.isAndroid17SystemUninstallBlocked(it.text) }
+        if (!wasBlocked) {
+            captured.forEach { emitLine(it) }
+            A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = false, emitLine)
+            return
+        }
+        val deployed = pmHelperDeployer.deploy(otgDeviceChannel).isSuccess
+        if (!deployed) {
+            captured.forEach { emitLine(it) }
+            return
+        }
+        captured
+            .filterNot { ShellOutputClassifier.isAndroid17SystemUninstallBlocked(it.text) }
+            .forEach { emitLine(it) }
+        val helperCmd = A17ExecutionCompat.buildDirectUninstallCommand(
+            ShellCompatConstants.PM_HELPER_REMOTE_PATH,
+            spec
+        )
+        executeOtgStream(connection, buildOtgCommand(helperCmd), emitLine)
+    }
+
+    private suspend fun prepareOtgCompoundCommand(actualCommand: String): String {
+        if (!UninstallCommandParser.mayInvokeUninstall(actualCommand)) return actualCommand
+        val deployed = pmHelperDeployer.deploy(otgDeviceChannel).isSuccess
+        return if (deployed) {
+            A17ExecutionCompat.prepareCommand(actualCommand, ShellCompatConstants.PM_HELPER_REMOTE_PATH)
+        } else {
+            actualCommand
+        }
+    }
+
+    private suspend fun executeOtgStream(
+        connection: AdbConnection,
+        fullCommand: String,
+        emitLine: suspend (OutputLine) -> Unit
+    ) {
+        val collector = FlowCollector<OutputLine> { line -> emitLine(line) }
         try {
             if (ShellProtocolV2.supportedBy(connection.banner)) {
-                readShellV2(connection, fullCommand)
+                collector.readShellV2(connection, fullCommand)
             } else {
-                readLegacyShell(connection, fullCommand)
+                collector.readLegacyShell(connection, fullCommand)
             }
         } catch (e: IOException) {
             Log.e(TAG, "OTG shell failed", e)
-            emit(OutputLine(context.getString(R.string.shell_connection_lost), isError = true))
+            emitLine(OutputLine(context.getString(R.string.shell_connection_lost), isError = true))
         } finally {
             try {
                 adbStream?.close()
@@ -437,7 +506,7 @@ class OtgRepositoryImpl(private val context: Context) : OtgRepository {
             }
             adbStream = null
         }
-    }.flowOn(Dispatchers.IO)
+    }
 
     /**
      * @return the next payload, or null once the peer closed the stream, which is how a finished
@@ -592,7 +661,7 @@ class OtgRepositoryImpl(private val context: Context) : OtgRepository {
     }
 
     private fun sanitizeCommand(cmd: String): String {
-        return cmd.removePrefix("adb shell")
+        return ShellCommandNormalizer.normalize(cmd)
     }
 
     override fun stopCommand() {

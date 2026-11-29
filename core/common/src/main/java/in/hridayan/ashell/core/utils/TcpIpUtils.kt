@@ -2,20 +2,14 @@ package `in`.hridayan.ashell.core.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.UserManager
 import android.provider.Settings
-import `in`.hridayan.ashell.core.utils.TcpIpUtils.NO_PORT
 
 object TcpIpUtils {
 
     private const val PROP_SERVICE_ADB_TCP_PORT = "service.adb.tcp.port"
     private const val PROP_PERSIST_ADB_TCP_PORT = "persist.adb.tcp.port"
     private const val NO_PORT = -1
-
-    /**
-     * Reads the TCP port on which adbd is (or should be) listening.
-     * Checks the runtime property first, then the persistent OEM property.
-     * Returns [NO_PORT] if neither is set.
-     */
 
     fun getAdbTcpPort(): Int {
         return try {
@@ -43,4 +37,9 @@ object TcpIpUtils {
             Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
             0
         ) != 0
+
+    fun isDebuggingRestrictedByPolicy(context: Context): Boolean {
+        val userManager = context.getSystemService(Context.USER_SERVICE) as? UserManager
+        return userManager?.hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES) == true
+    }
 }

@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.qstiles.data.executor
 
 import com.topjohnwu.superuser.Shell
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.qstiles.domain.executor.CommandExecutor
 import `in`.hridayan.ashell.qstiles.domain.executor.CommandResult
 import `in`.hridayan.ashell.qstiles.domain.model.TileErrorType
@@ -12,7 +13,7 @@ import javax.inject.Inject
 class RootExecutor @Inject constructor() : CommandExecutor {
 
     override suspend fun execute(command: String): CommandResult = withContext(Dispatchers.IO) {
-        val filteredCommand = filterCommand(command)
+        val filteredCommand = normalizeForRoot(command)
         val start = System.currentTimeMillis()
 
         try {
@@ -56,7 +57,6 @@ class RootExecutor @Inject constructor() : CommandExecutor {
 
     private fun elapsed(start: Long) = System.currentTimeMillis() - start
 
-    private fun filterCommand(command: String): String {
-        return command.trim().removePrefix("adb ").removePrefix("shell ")
-    }
+    internal fun normalizeForRoot(command: String): String =
+        ShellCommandNormalizer.normalize(command)
 }

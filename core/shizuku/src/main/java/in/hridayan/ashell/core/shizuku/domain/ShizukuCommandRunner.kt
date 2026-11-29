@@ -29,4 +29,20 @@ interface ShizukuCommandRunner {
      * Binds the helper and suspends until it is ready or has failed.
      */
     suspend fun warmUp(): Result<Unit>
+
+    /**
+     * Uninstalls [packageName] directly inside the privileged Shizuku helper process over Binder IPC.
+     */
+    suspend fun uninstallPackage(
+        packageName: String,
+        userId: Int,
+        keepData: Boolean,
+        versionCode: Long
+    ): Result<ShizukuUninstallOutcome> =
+        Result.failure(UnsupportedOperationException("Direct Shizuku uninstall not supported"))
 }
+
+data class ShizukuUninstallOutcome(
+    val succeeded: Boolean,
+    val message: String
+)
