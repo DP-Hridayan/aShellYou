@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">اتصال ADB</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">اتصال WiFi ADB برقرار است</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">دیمون adb مجدداً راه‌اندازی شد، این اتصال اکنون بسته است</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">به طور مستقیم به دیمون ADB دستگاه متصل شد، هیچ سرور ADB استفاده نمی‌شود</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">قطع شد %1$s</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">اتصال به %1$s ناموفق بود</string>
@@ -59,13 +61,8 @@
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
     <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
     <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
-    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
-        <item quantity="one">%1$d step</item>
-        <item quantity="other">%1$d steps</item>
-    </plurals>
     <string name="ai_agent_shortcut">عامل هوش مصنوعی</string>
     <string name="ai_agent_shortcut_long_label">عامل ADB هوش مصنوعی</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">دستیار شل هوش مصنوعی</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">مدت زمان کش</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">فعال‌سازی کش</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">اجازه دادن</string>
@@ -84,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">فهرست تمام بسته‌های نصب شده</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">به من کمک کن یک کاشی تنظیمات سریع بسازم</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">جستجو در چت…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">دستیار شل هوش مصنوعی</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">به عنوان مثال سایبرپانک نئون شهر، حالت تاریک، کنتراست بالا</string>
     <string name="all">همه</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">همه داده‌ها</string>
@@ -151,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">متعادل</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">بیس‌بند</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">شل پایه</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">باتری</string>
     <string name="battery_saver" comment="Device system battery saver mode label">ذخیره‌نیروی باتری</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">رفتار</string>
@@ -281,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">دستور ADB را وارد کنید</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">دستورات</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Community &amp; Support</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">پیکربندی پوشه ذخیره‌سازی</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">پیکربندی</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">پیکربندی پوشه ذخیره‌سازی</string>
     <string name="confirm">تأیید</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">هشدار! این عمل برگشت‌ناپذیر است\nآیا مطمئن هستید که می‌خواهید همه نشانک‌ها را حذف کنید؟</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">شما در حال فلش کردن %1$s با %2$s هستید. این عملیات غیرقابل بازگشت است.</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">Connection &amp; Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">تأیید فلش کردن پارتیشن سفارشی</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">تأیید حذف</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">آیا مطمئن هستید که می‌خواهید \"%1$s\" را حذف کنید؟ اگر در حال حاضر اعمال شده باشد، برنامه به فونت سیستم بازخواهد گشت.</string>
@@ -305,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">متصل</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">دستگاه متصل</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">در حال اتصال…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">Connection &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">خطای اتصال</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">اتصال ناموفق</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">اتصال قطع شد</string>
@@ -405,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">پشتیبان‌گیری خودکار در حساب Google Drive شما</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">وقتی روشن باشد، بروزرسانی‌ها مستقیماً از گیت‌هاب دانلود می‌شوند. خاموش کنید تا به صفحه انتشار گیت‌هاب بروید.</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">پشتیبان‌گیری خودکار در پوشه انتخاب شده روی دستگاه شما</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">خروجی گرفتن از جزئیات عیب‌یابی و پیکربندی دستگاه برای گزارش اشکال</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">مجموعه‌ای از نمونه دستورات</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">خروجی گرفتن از جزئیات عیب‌یابی و پیکربندی دستگاه برای گزارش اشکال</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">اگر ایده یا پیشنهادی دارید، به ما اطلاع دهید</string>
     <string name="des_font_family" comment="Description under Font family setting item">تغییر سبک فونت برنامه</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">تنظیم اندازه فونت برای بزرگ‌تر یا کوچک‌تر شدن متن در برنامه</string>
@@ -904,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">تنظیمات اعلان</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">اگر نمی‌توانید کد جفت‌سازی را از اعلان وارد کنید، ممکن است نیاز باشد سبک اعلان را به اندروید تغییر دهید. به تنظیمات اعلان ~ سبک اعلان بروید. در غیر این صورت ممکن است نتوانید کد جفت‌سازی را از اعلان وارد کنید.</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">سبک‌های اعلان</string>
-    <string name="official_website" comment="Description under Website button in About screen">Official website</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">ویکی رسمی</string>
     <string name="off">خاموش</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">خاموش</string>
+    <string name="official_website" comment="Description under Website button in About screen">Official website</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">ویکی رسمی</string>
     <string name="ok">تایید</string>
     <string name="oldest" comment="Sorting option">قدیمی‌ترین</string>
     <string name="on">روشن</string>
@@ -977,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">لطفاً فایلی با پسوند .ashellyou انتخاب کنید</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">انتخاب رنگ</string>
     <string name="pin_all">سنجاق کردن انتخاب‌شده‌ها</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">پورت</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s متوقف شد</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">مجاز کردن اشتراک‌گذاری در وای‌فای</string>
@@ -1318,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">داده‌های اسلات ناشناخته است</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">اسکرول نرم</string>
     <string name="sort">مرتب‌سازی</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">نسخه ویژه</string>
     <string name="special_thanks">تشکر ویژه</string>
     <string name="special_thanks_hidden_api_bypass">برای دور زدن محدودیت‌های API پنهان اندروید، که برای عملکردهای پیشرفته در سطح سیستم حیاتی است.</string>
     <string name="special_thanks_libsu">برای کتابخانه libsu، که قابلیت‌های اجرای شل روت را فراهم می‌کند.</string>
@@ -1383,7 +1384,6 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">نام تم</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">پیش‌نمایش تم</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">تم ذخیره و اعمال شد</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">نسخه ویژه</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">در حال تفکر</string>
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Thinking level</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Auto</string>
@@ -1493,6 +1493,10 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">متصل نیست</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">دستگاه شما از طریق رفع اشکال بی‌سیم متصل نیست. ابتدا دستگاه خود را جفت و متصل کنید.</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">در حال نوشتن روی %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">%1$d برنامه</item>
         <item quantity="other">%1$d برنامه</item>
@@ -1721,8 +1725,4 @@
     <string name="changelog_v0_9_0">
 تم‌سازی پویای متریال اضافه شد.
 کل رابط کاربری برای ایجاد ظاهری تازه بازطراحی شد.</string>
-    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
-    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
-    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
 </resources>

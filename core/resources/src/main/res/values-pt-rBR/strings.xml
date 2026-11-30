@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">Conexão ADB</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">A conexão ADB Wi-Fi está sendo mantida</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbd reiniciado, esta conexão agora está fechada</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Depuração está bloqueada pela Proteção Avançada do Android ou uma política de dispositivo neste dispositivo.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Desative a Proteção Avançada ou ative a depuração nas configurações de segurança do dispositivo, e tente novamente.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">Conectado diretamente ao daemon do ADB do dispositivo, nenhum servidor ADB é usado</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">desconectado %1$s</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">falha ao conectar a %1$s</string>
@@ -59,13 +61,8 @@
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Pensado para %1$ds</string>
     <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Processo do pensamento</string>
     <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Ver completo</string>
-    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
-        <item quantity="one">Etapa %1$d</item>
-        <item quantity="other">%1$d passos</item>
-    </plurals>
     <string name="ai_agent_shortcut">AI Agent</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Agent</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Assistente de Projétil AI</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Duração do cache</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">Habilitar cache</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">Permitir</string>
@@ -84,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">Listar todos os pacotes instalados</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">Me ajude a criar um bloco de configurações rápidas</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">Pesquisar no chat…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Assistente de Projétil AI</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">ex: cidade neon cyberpunk, modo escuro, alto contraste</string>
     <string name="all">Todos</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">Todos os dados</string>
@@ -151,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">Equilibrado</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">Banda base</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">Shell básico</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] O shell básico é executado dentro do sandbox do app e não pode executar comandos do gerenciador de pacotes. Alterne para Shizuku, TCP/IP local, ADB Wi-Fi ou modo raiz.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">Bateria</string>
     <string name="battery_saver" comment="Device system battery saver mode label">Economia de bateria</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">Comportamento</string>
@@ -281,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">Comando ADB</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">Comandos</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Comunidade &amp; Suporte</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Definir um diretório para salvar</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">Configuração</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Definir um diretório para salvar</string>
     <string name="confirm">Confirmar</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">Advertência! Essa ação é irreversível\nTem certeza de que deseja excluir todos os favoritos?</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">Você está prestes a instalar %1$s com %2$s. Esta operação não pode ser desfeita.</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">Conexão &amp; Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">Confirmar Flash de Partição Personalizada</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">Confirmar exclusão</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">Tem certeza de que deseja remover \"%1$s\"? Se ela estiver aplicada no momento, o app retornará para a fonte do sistema.</string>
@@ -305,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">Conectado</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">Dispositivo conectado</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">Conectando…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">Conexão &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">Erro de conexão</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">Falha na conexão</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">Conexão Perdida</string>
@@ -405,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">Fazer backup automático para a sua conta do Google Drive</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">Quando ativado, as atualizações serão transferidas diretamente do GitHub dentro do app. Desative para visitar a página de lançamentos do Github para baixar manualmente.</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">Fazer backup automático para a pasta selecionada no seu dispositivo</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Exportar detalhes de diagnóstico e configuração do dispositivo para relatório de erros</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">Coleção de alguns modelos de comando</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Exportar detalhes de diagnóstico e configuração do dispositivo para relatório de erros</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">Se você tem alguma ideia ou sugestão para o app, conte-nos</string>
     <string name="des_font_family" comment="Description under Font family setting item">Alterar o estilo da fonte do app</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">Ajustar o tamanho da fonte para fazer o texto no app parecer maior ou menor</string>
@@ -904,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">Configurações de notificação</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">Se você não conseguir inserir o Código de Pareamento a partir da notificação, então pode ser necessário alterar a Lista de Notificações para Android. Vá para Configurações de Notificação ~ Estilo de Notificação para alterar o estilo de notificação. Caso contrário, você não será capaz de inserir o código de pareamento da notificação.</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">Estilos de notificação</string>
-    <string name="official_website" comment="Description under Website button in About screen">Site oficial</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Wiki Oficial</string>
     <string name="off">Desligado</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">Desligado</string>
+    <string name="official_website" comment="Description under Website button in About screen">Site oficial</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Wiki Oficial</string>
     <string name="ok">OK</string>
     <string name="oldest" comment="Sorting option">Mais antigos</string>
     <string name="on">Ligado</string>
@@ -977,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Por favor, escolha um arquivo com a extensão .ashellyou</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Escolher cor</string>
     <string name="pin_all">Fixar selecionados</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; em vez disso, ou mude para o modo Root</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Porta</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s parado</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Permitir compartilhamento no Wi-Fi</string>
@@ -1318,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">Dados de partição desconhecidos</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">Rolagem suave</string>
     <string name="sort">Ordenar</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Edição especial</string>
     <string name="special_thanks">Agradecimentos especiais</string>
     <string name="special_thanks_hidden_api_bypass">Para contornar as restrições ocultas da API do Android, é crucial para funcionalidades avançadas em nível de sistema.</string>
     <string name="special_thanks_libsu">Para a biblioteca libsu, proporcionando capacidades de execução de shell raiz.</string>
@@ -1383,7 +1384,6 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">Nome do tema</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">Pré-visualização do tema</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">Tema salvo e aplicado</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Edição especial</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">Pensando</string>
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Nível de pensamento</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Automático</string>
@@ -1493,6 +1493,10 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">Não conectado</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">Seu dispositivo não está conectado via Depuração Sem Fio. Primeiro, emparelhe e conecte seu dispositivo.</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">Escrevendo em %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">Etapa %1$d</item>
+        <item quantity="other">%1$d passos</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">Aplicação %1$d</item>
         <item quantity="other">Apps %1$d</item>
@@ -1632,8 +1636,4 @@ Correção de vários bugs</string>
     <string name="changelog_v1_0_0">\nAdicionamos mais alguns exemplos de comandos.\nmudanças de interface secundária.\nNome do pacote alterado para evitar confusão de versão com o app original.</string>
     <string name="changelog_v0_9_1">\nAdicionado changelogs no app.\nAdicionado a saída do shell destacada.\nPequenas alterações no UI.</string>
     <string name="changelog_v0_9_0">\nAdicionado material dinâmico.\nA interface de usuário inteira foi restaurada para dar um visual renovado.</string>
-    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] O shell básico é executado dentro do sandbox do app e não pode executar comandos do gerenciador de pacotes. Alterne para Shizuku, TCP/IP local, ADB Wi-Fi ou modo raiz.</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; em vez disso, ou mude para o modo Root</string>
-    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Depuração está bloqueada pela Proteção Avançada do Android ou uma política de dispositivo neste dispositivo.</string>
-    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Desative a Proteção Avançada ou ative a depuração nas configurações de segurança do dispositivo, e tente novamente.</string>
 </resources>
