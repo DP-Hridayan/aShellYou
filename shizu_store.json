@@ -12,7 +12,7 @@
   "requires_shizuku": false,
   "open_source": true,
   "store_issue_number": 1,
-  "changelog": "Added Fastboot, ADB Sideload and dedicated Logcat viewer\nAdded Port forwarding and ADB TCP/IP connection mode\nAdded Scrcpy screen mirroring in Wireless Debugging and USB debugging modes\nAdded ability to select and copy text directly from shell output\nAdded app UI and font scale customization with font import\nEnhanced Quick Settings tiles and bookmarks\nUI and UX improvements and bug fixes",
+  "changelog": "Fixed Wi-Fi ADB QR pairing (broken in v8.0.0) and improved code pairing reliability\nFixed Android 17 Wireless Debugging pair and connect, local network permission handling, and Local ADB TCP/IP detection\nAdded built-in Android 17 workaround for non-root package uninstall commands\nFixed Root shell mount namespace isolation so /data/data is accessible\nFor GitHub flavor builds, revamped AI assistant with inline thinking timeline, thinking levels, and Gemini/Groq model discovery\nAdded Home top bar update button, UI/scrollbar fixes, and Traditional Chinese (zh-TW) translation",
   "tags": [
     "shizuku",
     "root",
@@ -69,73 +69,73 @@
       "category": "أدوات النظام",
       "short_description": "أداة Shell و ADB و Fastboot بتصميم Material Design 3 لنظام Android",
       "developer_message": "تمكين المستخدمين بأدوات أنيقة وعملية. شكراً لدعمك للبرمجيات مفتوحة المصدر!",
-      "changelog": "إضافة Fastboot و ADB Sideload وعارض Logcat مخصص\nإضافة إعادة توجيه المنافذ ووضع ADB TCP/IP\nإضافة ميزة انعكاس الشاشة Scrcpy في وضعي التصحيح اللاسلكي و USB OTG\nإمكانية تحديد ونسخ النص مباشرة من مخرجات الأوامر\nتخصيص حجم الواجهة والخط مع إمكانية استيراد الخطوط\nتحسين مربعات الإعدادات السريعة والإشارات المرجعية\nتحسينات في واجهة المستخدم وإصلاحات للأخطاء"
+      "changelog": "إصلاح اقتران QR في Wi-Fi ADB (المعطّل في v8.0.0) وتحسين موثوقية الاقتران بالرمز\nإصلاح الاقتران والاتصال في التصحيح اللاسلكي على Android 17، والتعامل مع إذن الشبكة المحلية، واكتشاف ADB TCP/IP المحلي\nإضافة حل بديل مدمج لنظام Android 17 لأوامر إلغاء تثبيت الحزم بدون صلاحيات الروت\nإصلاح عزل مساحة أسماء التثبيت لغلاف Root لإتاحة الوصول إلى /data/data\nلنسخ GitHub، تجديد المساعد الذكي مع خط زمني مضمّن للتفكير، ومستويات التفكير، واكتشاف نماذج Gemini/Groq\nإضافة زر التحديث في الشريط العلوي للشاشة الرئيسية، وإصلاحات واجهة المستخدم وشريط التمرير، والترجمة الصينية التقليدية (zh-TW)"
     },
     "fr": {
       "category": "Outils système",
       "short_description": "Utilitaire de shell, ADB et Fastboot en Material Design 3 pour Android",
       "developer_message": "Donner aux utilisateurs des outils élégants et fonctionnels. Merci de soutenir les logiciels open source !",
-      "changelog": "Ajout de Fastboot, ADB Sideload et d'un visualiseur Logcat dédié\nAjout de la redirection de port et du mode ADB TCP/IP\nAjout de la mise en miroir d'écran Scrcpy en modes débogage sans fil et USB OTG\nAjout de la sélection et copie directe de texte depuis la sortie du shell\nAjout de la personnalisation de l'échelle de l'interface et des polices avec importation\nAmélioration des tuiles Paramètres rapides et des favoris\nAméliorations de l'interface utilisateur et corrections de bugs"
+      "changelog": "Correction de l'appairage QR en Wi-Fi ADB (cassé dans la v8.0.0) et amélioration de la fiabilité de l'appairage par code\nCorrection de l'appairage et de la connexion du débogage sans fil sous Android 17, de la gestion de l'autorisation réseau local et de la détection ADB TCP/IP locale\nAjout d'une solution de contournement intégrée pour Android 17 permettant aux commandes de désinstallation de paquets de fonctionner sans root\nCorrection de l'isolation de l'espace de noms de montage du shell Root pour rendre /data/data accessible\nPour les versions GitHub, refonte de l'assistant IA avec chronologie de réflexion intégrée, niveaux de réflexion et découverte de modèles Gemini/Groq\nAjout du bouton de mise à jour dans la barre supérieure de l'accueil, correctifs d'interface/barre de défilement et traduction en chinois traditionnel (zh-TW)"
     },
     "es": {
       "category": "Herramientas del sistema",
       "short_description": "Utilidad de shell, ADB y Fastboot con Material Design 3 para Android",
       "developer_message": "Empoderando a los usuarios con herramientas elegantes y funcionales. ¡Gracias por apoyar el software de código abierto!",
-      "changelog": "Añadido Fastboot, ADB Sideload y visor dedicado de Logcat\nAñadido reenvío de puertos y modo ADB TCP/IP\nAñadido duplicación de pantalla Scrcpy en depuración inalámbrica y USB OTG\nAñadida selección y copia directa de texto desde la salida del shell\nAñadida personalización de escala de UI y fuentes con importación\nMejoradas las tarjetas de Ajustes rápidos y marcadores\nMejoras en UI/UX y corrección de errores"
+      "changelog": "Corregido el emparejamiento QR por Wi-Fi ADB (roto en v8.0.0) y mejorada la fiabilidad del emparejamiento por código\nCorregidos el emparejamiento y conexión de depuración inalámbrica en Android 17, el manejo de permisos de red local y la detección de ADB TCP/IP local\nAñadida solución integrada para Android 17 que permite ejecutar comandos de desinstalación de paquetes sin root\nCorregido el aislamiento del espacio de nombres de montaje en el shell Root para acceder a /data/data\nPara las compilaciones de GitHub, renovación del asistente de IA con línea temporal de razonamiento integrada, niveles de pensamiento y detección de modelos Gemini/Groq\nAñadido botón de actualización en la barra superior de inicio, mejoras en UI/barra de desplazamiento y traducción al chino tradicional (zh-TW)"
     },
     "pt": {
       "category": "Ferramentas do sistema",
       "short_description": "Utilitário de shell, ADB e Fastboot com Material Design 3 para Android",
       "developer_message": "Capacitando usuários com ferramentas elegantes e funcionais. Obrigado por apoiar o software de código aberto!",
-      "changelog": "Adicionado Fastboot, ADB Sideload e visualizador Logcat dedicado\nAdicionado redirecionamento de portas e modo ADB TCP/IP\nAdicionado espelhamento de tela Scrcpy em depuração sem fio e USB OTG\nAdicionada seleção e cópia de texto diretamente da saída do shell\nAdicionada personalização de escala de UI e fontes com importação\nMelhorados os blocos de Configurações rápidas e favoritos\nMelhorias na interface e correções de bugs"
+      "changelog": "Corrigido o pareamento QR no Wi-Fi ADB (quebrado na v8.0.0) e melhorada a confiabilidade do pareamento por código\nCorrigidos o pareamento e a conexão da depuração sem fio no Android 17, o tratamento da permissão de rede local e a detecção de ADB TCP/IP local\nAdicionada solução alternativa integrada para o Android 17 para comandos de desinstalação de pacotes sem root\nCorrigido o isolamento do namespace de montagem do shell Root para tornar /data/data acessível\nPara compilações do GitHub, assistente de IA renovado com linha do tempo de raciocínio integrada, níveis de pensamento e descoberta de modelos Gemini/Groq\nAdicionado botão de atualização na barra superior da tela inicial, correções de interface/barra de rolagem e tradução para chinês tradicional (zh-TW)"
     },
     "ru": {
       "category": "Системные инструменты",
       "short_description": "Оболочка, ADB и Fastboot утилита в стиле Material Design 3 для Android",
       "developer_message": "Предоставляем пользователям элегантные и функциональные инструменты. Спасибо за поддержку открытого исходного кода!",
-      "changelog": "Добавлены Fastboot, ADB Sideload и отдельный просмотрщик Logcat\nДобавлены проброс портов и режим ADB TCP/IP\nДобавлено дублирование экрана Scrcpy в режимах беспроводной отладки и USB OTG\nДобавлена возможность выделения и копирования текста из вывода терминала\nДобавлена настройка масштаба интерфейса и шрифтов с возможностью импорта\nУлучшены плитки быстрых настроек и закладки\nУлучшения интерфейса и исправления ошибок"
+      "changelog": "Исправлено сопряжение по QR-коду в Wi-Fi ADB (сломанное в v8.0.0) и повышена надёжность сопряжения по коду\nИсправлены сопряжение и подключение беспроводной отладки на Android 17, обработка разрешения локальной сети и определение локального ADB TCP/IP\nДобавлен встроенный обходной путь для Android 17, позволяющий выполнять команды удаления пакетов без root\nИсправлена изоляция пространства имён монтирования в Root-оболочке для доступа к /data/data\nДля сборок GitHub обновлён ИИ-ассистент: встроенная шкала размышлений, уровни мышления и обнаружение моделей Gemini/Groq\nДобавлена кнопка обновления в верхней панели главного экрана, исправления интерфейса/полосы прокрутки и перевод на традиционный китайский (zh-TW)"
     },
     "hi": {
       "category": "सिस्टम टूल्स",
       "short_description": "Android के लिए Material Design 3 शेल, ADB और Fastboot उपयोगिता",
       "developer_message": "उपयोगकर्ताओं को सुंदर और कार्यात्मक उपकरणों से सशक्त बनाना। ओपन-सोर्स सॉफ़्टवेयर का समर्थन करने के लिए धन्यवाद!",
-      "changelog": "Fastboot, ADB Sideload और समर्पित Logcat व्यूअर जोड़ा गया\nपोर्ट अग्रेषण और ADB TCP/IP मोड जोड़ा गया\nवायरलेस डिबगिंग और USB OTG में Scrcpy स्क्रीन मिररिंग जोड़ी गई\nशेल आउटपुट से सीधे टेक्स्ट चयन और कॉपी करने की सुविधा जोड़ी गई\nफॉन्ट आयात के साथ ऐप UI और फॉन्ट स्केल अनुकूलन जोड़ा गया\nत्वरित सेटिंग्स टाइल और बुकमार्क में सुधार\nUI/UX में सुधार और बग फिक्स"
+      "changelog": "Wi-Fi ADB QR पेयरिंग को ठीक किया गया (जो v8.0.0 में टूट गया था) और कोड पेयरिंग की विश्वसनीयता में सुधार\nAndroid 17 पर वायरलेस डिबगिंग पेयर और कनेक्ट, लोकल नेटवर्क अनुमति प्रबंधन और लोकल ADB TCP/IP डिटेक्शन को ठीक किया गया\nबिना रूट के पैकेज अनइंस्टॉल कमांड चलाने के लिए Android 17 का अंतर्निहित समाधान जोड़ा गया\nरूट शेल माउंट नेमस्पेस अलगाव को ठीक किया गया ताकि /data/data सुलभ हो सके\nGitHub बिल्ड के लिए, इनलाइन थिंकिंग टाइमलाइन, थिंकिंग स्तर और Gemini/Groq मॉडल खोज के साथ AI सहायक को नया रूप दिया गया\nहोम स्क्रीन के टॉप बार में अपडेट बटन, UI/स्क्रॉलबार सुधार और पारंपरिक चीनी (zh-TW) अनुवाद जोड़ा गया"
     },
     "zh": {
       "category": "系统工具",
       "short_description": "基于 Material Design 3 的 Android Shell、ADB 与 Fastboot 工具箱",
       "developer_message": "为用户提供优雅实用的工具。感谢您对开源软件的支持！",
-      "changelog": "新增 Fastboot、ADB Sideload 和独立 Logcat 查看器\n新增端口转发及 ADB TCP/IP 模式\n新增无线调试与 USB OTG 模式下的 Scrcpy 屏幕镜像\n支持从终端输出中直接选择并复制文本\n新增界面缩放与字体缩放自定义并支持字体导入\n优化快捷设置磁贴与书签功能\n界面体验优化与错误修复"
+      "changelog": "修复了 v8.0.0 中损坏的 Wi-Fi ADB 二维码配对问题，并提升了配对码配对的稳定性\n修复了 Android 17 上的无线调试配对与连接、本地网络权限处理以及本地 ADB TCP/IP 检测问题\n新增内置的 Android 17 兼容方案，使非 Root 模式下仍可执行应用卸载命令\n修复了 Root Shell 挂载命名空间隔离导致无法访问 /data/data 的问题\n针对 GitHub 构建版本，全面升级 AI 助手：支持内联思考时间线、思考深度选择及 Gemini/Groq 动态模型发现\n新增主页顶部更新提示按钮，修复界面与滚动条问题，并完善繁体中文 (zh-TW) 翻译"
     },
     "ja": {
       "category": "システムツール",
       "short_description": "Material Design 3 を採用した Android 向け Shell、ADB、Fastboot ユーティリティ",
       "developer_message": "エレガントで機能的なツールでユーザーをサポートします。オープンソースソフトウェアへのご支援ありがとうございます！",
-      "changelog": "Fastboot、ADB Sideload、専用Logcatビューアを追加\nポートフォワーディングおよびADB TCP/IPモードを追加\nワイヤレスデバッグおよびUSB OTGでのScrcpy画面ミラーリングを追加\nシェル出力からの直接テキスト選択およびコピー機能を追加\nUI・フォント拡大率のカスタマイズとフォント導入機能を追加\nクイック設定タイルおよびブックマークを改善\nUI/UXの改善およびバグ修正"
+      "changelog": "v8.0.0 で発生していた Wi-Fi ADB の QR ペアリング不具合を修正し、コードペアリングの安定性を向上\nAndroid 17 におけるワイヤレスデバッグのペアリング・接続、ローカルネットワーク権限の処理、ローカル ADB TCP/IP 検出を修正\n非ルート環境でもパッケージアンインストールコマンドが動作するよう、Android 17 向けの互換ワークアラウンドを内蔵\nRoot シェルのマウント名前空間の分離により /data/data にアクセスできない問題を修正\nGitHub 版では、インライン思考タイムライン、思考レベル選択、Gemini/Groq モデル自動検出を備えた AI アシスタントへ刷新\nホーム上部バーへの更新ボタン追加、UI/スクロールバーの修正、繁体字中国語 (zh-TW) 翻訳を完了"
     },
     "tr": {
       "category": "Sistem Araçları",
       "short_description": "Android için Material Design 3 kabuk, ADB ve Fastboot aracı",
       "developer_message": "Kullanıcıları şık ve işlevsel araçlarla güçlendiriyoruz. Açık kaynaklı yazılımları desteklediğiniz için teşekkür ederiz!",
-      "changelog": "Fastboot, ADB Sideload ve özel Logcat görüntüleyici eklendi\nPort yönlendirme ve ADB TCP/IP modu eklendi\nKablosuz Hata Ayıklama ve USB OTG modlarında Scrcpy ekran yansıtma eklendi\nKabuk çıktısından doğrudan metin seçme ve kopyalama özelliği eklendi\nYazı tipi içe aktarma ile arayüz ve yazı tipi ölçekleme eklendi\nHızlı Ayarlar kutucukları ve yer imleri geliştirildi\nArayüz geliştirmeleri ve hata düzeltmeleri"
+      "changelog": "v8.0.0 sürümünde bozulan Wi-Fi ADB QR eşleştirmesi düzeltildi ve kodla eşleştirme kararlılığı artırıldı\nAndroid 17 üzerinde Kablosuz Hata Ayıklama eşleştirme ve bağlanma, yerel ağ izni yönetimi ve yerel ADB TCP/IP algılaması düzeltildi\nRoot gerektirmeden paket kaldırma komutlarının çalışması için yerleşik Android 17 uyumluluk çözümü eklendi\n/data/data dizinine erişilebilmesi için Root kabuğu mount namespace yalıtımı düzeltildi\nGitHub derlemeleri için satır içi düşünme zaman çizelgesi, düşünme düzeyleri ve Gemini/Groq model keşfiyle yapay zeka asistanı yenilendi\nAna ekran üst çubuğuna güncelleme düğmesi, arayüz/kaydırma çubuğu düzeltmeleri ve Geleneksel Çince (zh-TW) çevirisi eklendi"
     },
     "cs": {
       "category": "Systémové nástroje",
       "short_description": "Nástroj pro shell, ADB a Fastboot v Material Design 3 pro Android",
       "developer_message": "Poskytujeme uživatelům elegantní a funkční nástroje. Děkujeme za podporu open-source softwaru!",
-      "changelog": "Přidán Fastboot, ADB Sideload a vyhrazený prohlížeč Logcat\nPřidáno přesměrování portů a režim ADB TCP/IP\nPřidáno zrcadlení obrazovky Scrcpy v bezdrátovém ladění a USB OTG\nPřidána možnost výběru a kopírování textu přímo z výstupu shellu\nPřidáno přizpůsobení měřítka rozhraní a písem včetně importu písem\nVylepšeny dlaždice rychlého nastavení a záložky\nVylepšení uživatelského rozhraní a opravy chyb"
+      "changelog": "Opraveno QR párování v Wi-Fi ADB (nefunkční od v8.0.0) a vylepšena spolehlivost párování pomocí kódu\nOpraveno párování a připojení bezdrátového ladění na Androidu 17, správa oprávnění místní sítě a detekce místního ADB TCP/IP\nPřidáno vestavěné řešení kompatibility pro Android 17 pro příkazy odinstalace balíčků bez rootu\nOpravena izolace jmenného prostoru připojení Root shellu pro zpřístupnění /data/data\nPro sestavení z GitHubu přepracován AI asistent s vloženou časovou osou uvažování, úrovněmi myšlení a vyhledáváním modelů Gemini/Groq\nPřidáno tlačítko aktualizace do horní lišty domovské obrazovky, opravy UI/posuvníku a překlad do tradiční čínštiny (zh-TW)"
     },
     "de": {
       "category": "Systemwerkzeuge",
       "short_description": "Material Design 3 Shell-, ADB- und Fastboot-Dienstprogramm für Android",
       "developer_message": "Nutzer mit eleganten und funktionalen Werkzeugen unterstützen. Vielen Dank für die Unterstützung von Open-Source-Software!",
-      "changelog": "Fastboot, ADB Sideload und dedizierter Logcat-Viewer hinzugefügt\nPortweiterleitung und ADB-TCP/IP-Modus hinzugefügt\nScrcpy-Bildschirmspiegelung im Wireless-Debugging und USB-OTG hinzugefügt\nDirekte Textauswahl und Kopieren aus der Shell-Ausgabe hinzugefügt\nAnpassung der UI- und Schriftgröße mit Schriftartenimport hinzugefügt\nSchnelleinstellungskacheln und Lesezeichen verbessert\nUI/UX-Verbesserungen und Fehlerbehebungen"
+      "changelog": "Wi-Fi-ADB-QR-Kopplung repariert (seit v8.0.0 defekt) und Zuverlässigkeit der Code-Kopplung verbessert\nWireless-Debugging-Kopplung und -Verbindung unter Android 17, Verwaltung der lokalen Netzwerkberechtigung und lokale ADB-TCP/IP-Erkennung korrigiert\nIntegrierter Android-17-Workaround hinzugefügt, damit Paket-Deinstallationsbefehle ohne Root funktionieren\nMount-Namespace-Isolation der Root-Shell behoben, sodass /data/data wieder zugänglich ist\nFür GitHub-Builds: KI-Assistent mit Inline-Denkzeitleiste, Denkstufen-Auswahl und dynamischer Gemini/Groq-Modellerkennung überarbeitet\nUpdate-Schaltfläche in der Startseiten-Kopfzeile, UI-/Scrollbalken-Korrekturen und Übersetzung in traditionelles Chinesisch (zh-TW) hinzugefügt"
     },
     "it": {
       "category": "Strumenti di sistema",
       "short_description": "Utility shell, ADB e Fastboot in Material Design 3 per Android",
       "developer_message": "Offrire agli utenti strumenti eleganti e funzionali. Grazie per il supporto al software open source!",
-      "changelog": "Aggiunti Fastboot, ADB Sideload e visualizzatore Logcat dedicato\nAggiunti inoltro delle porte e modalità ADB TCP/IP\nAggiunto mirroring dello schermo Scrcpy in debug wireless e USB OTG\nAggiunta selezione e copia del testo direttamente dall'output della shell\nAggiunta personalizzazione scala UI e font con importazione font\nMigliorate le tile Impostazioni rapide e i segnalibri\nMiglioramenti di UI/UX e risoluzione di bug"
+      "changelog": "Risolto l'abbinamento QR in Wi-Fi ADB (non funzionante dalla v8.0.0) e migliorata l'affidabilità dell'abbinamento con codice\nCorretti abbinamento e connessione del debug wireless su Android 17, gestione del permesso rete locale e rilevamento ADB TCP/IP locale\nAggiunta soluzione integrata per Android 17 per eseguire i comandi di disinstallazione pacchetti senza root\nRisolto l'isolamento del mount namespace nella shell Root per rendere accessibile /data/data\nPer le build GitHub, rinnovato l'assistente IA con timeline di ragionamento in linea, livelli di pensiero e rilevamento dinamico dei modelli Gemini/Groq\nAggiunto pulsante di aggiornamento nella barra superiore della home, correzioni UI/barra di scorrimento e traduzione in cinese tradizionale (zh-TW)"
     }
   }
 }

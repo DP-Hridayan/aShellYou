@@ -44,12 +44,15 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,7 +122,7 @@ fun AiChatScreen(
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    var scrollToBottomTrigger by remember { mutableIntStateOf(0) }
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
 
@@ -192,61 +195,52 @@ fun AiChatScreen(
                     }
                 )
             },
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .navigationBarsPadding()
-                    .imePadding(),
-            ) {
-                ChatTranscriptPane(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    viewModel = viewModel,
-                    listState = listState,
-                    scrollConnection = scrollBehavior.nestedScrollConnection,
-                    onUseCommand = { command, checkAdbBackStack ->
-                        if (checkAdbBackStack) {
-                            val previousRoute = navController.previousBackStackEntry?.destination?.route
-                            val isPreviousShell =
-                                previousRoute?.contains("AdbScreen") == true ||
-                                    previousRoute?.contains("FastbootScreen") == true
-                            if (isPreviousShell) {
-                                navController.previousBackStackEntry
-                                    ?.savedStateHandle
-                                    ?.set("suggestedCommand", command)
-                                navController.popBackStack()
-                            } else {
-                                SharedTextHolder.text = command
-                                navController.navigate(NavRoutes.LocalAdbScreen)
-                            }
-                        } else {
-                            val previousRoute = navController.previousBackStackEntry?.destination
-                            val isPrevRouteHomeScreen =
-                                previousRoute?.hasRoute<NavRoutes.HomeScreen>() == true
-                            if (isPrevRouteHomeScreen) {
-                                SharedTextHolder.text = command
-                                navController.navigate(NavRoutes.LocalAdbScreen)
-                            } else {
-                                navController.previousBackStackEntry
-                                    ?.savedStateHandle
-                                    ?.set("suggestedCommand", command)
-                                navController.popBackStack()
-                            }
-                        }
-                    },
-                )
-
+            bottomBar = {
                 ChatComposerDock(
                     uiState = uiState,
                     viewModel = viewModel,
                     hasMessages = hasMessages,
-                    onScrollToBottom = { scope.launch { listState.scrollToItem(0) } },
+                    onScrollToBottom = { scrollToBottomTrigger++ },
                 )
-            }
+            },
+        ) { innerPadding ->
+            ChatTranscriptPane(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = innerPadding,
+                viewModel = viewModel,
+                scrollConnection = scrollBehavior.nestedScrollConnection,
+                scrollToBottomTrigger = scrollToBottomTrigger,
+                onUseCommand = { command, checkAdbBackStack ->
+                    if (checkAdbBackStack) {
+                        val previousRoute = navController.previousBackStackEntry?.destination?.route
+                        val isPreviousShell =
+                            previousRoute?.contains("AdbScreen") == true ||
+                                previousRoute?.contains("FastbootScreen") == true
+                        if (isPreviousShell) {
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("suggestedCommand", command)
+                            navController.popBackStack()
+                        } else {
+                            SharedTextHolder.text = command
+                            navController.navigate(NavRoutes.LocalAdbScreen)
+                        }
+                    } else {
+                        val previousRoute = navController.previousBackStackEntry?.destination
+                        val isPrevRouteHomeScreen =
+                            previousRoute?.hasRoute<NavRoutes.HomeScreen>() == true
+                        if (isPrevRouteHomeScreen) {
+                            SharedTextHolder.text = command
+                            navController.navigate(NavRoutes.LocalAdbScreen)
+                        } else {
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("suggestedCommand", command)
+                            navController.popBackStack()
+                        }
+                    }
+                },
+            )
         }
     }
 
@@ -307,33 +301,39 @@ fun AiChatScreen(
 @Composable
 private fun ChatTranscriptPane(
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues,
     viewModel: AiChatViewModel,
-    listState: LazyListState,
     scrollConnection: NestedScrollConnection,
+    scrollToBottomTrigger: Int,
     onUseCommand: (command: String, checkAdbBackStack: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val uiItems by viewModel.uiItems.collectAsState()
-    val reversedUiItems = remember(uiItems) { uiItems.asReversed() }
+    val currentSessionId by remember(viewModel) {
+        viewModel.uiState.map { it.currentSessionId }.distinctUntilChanged()
+    }.collectAsState(initial = null)
+    val listState = rememberLazyListState()
+    val followBottomState = remember { mutableStateOf(true) }
     var expandedTurnOverrides by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+
+    TranscriptAutoScrollEffect(
+        listState = listState,
+        uiItems = uiItems,
+        currentSessionId = currentSessionId,
+        scrollToBottomTrigger = scrollToBottomTrigger,
+        bottomPaddingDpValue = contentPadding.calculateBottomPadding().value,
+        followBottomState = followBottomState,
+    )
 
     LazyColumn(
         state = listState,
         modifier = modifier
             .nestedScroll(scrollConnection)
             .padding(horizontal = 15.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
-        reverseLayout = true,
+        contentPadding = contentPadding,
+        reverseLayout = false,
     ) {
-        item(key = "bottom_spacer") {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-            )
-        }
-
-        if (reversedUiItems.isEmpty()) {
+        if (uiItems.isEmpty()) {
             item(key = "welcome_ui") {
                 NewChatWelcomeUI(
                     modifier = Modifier
@@ -341,50 +341,131 @@ private fun ChatTranscriptPane(
                         .padding(horizontal = 24.dp)
                 )
             }
-        }
+        } else {
+            item(key = "top_spacer") {
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                )
+            }
 
-        items(
-            count = reversedUiItems.size,
-            key = { reversedUiItems[it].id },
-            contentType = { reversedUiItems[it]::class },
-        ) { index ->
-            when (val item = reversedUiItems[index]) {
-                is ChatUiItem.UserMessage -> {
-                    UserMessageBubble(
-                        item = item,
-                        onRetry = { viewModel.retryPrompt(item.id, item.content) },
-                        onUseCommand = { cmd -> onUseCommand(cmd, false) },
-                    )
-                }
+            items(
+                count = uiItems.size,
+                key = { uiItems[it].id },
+                contentType = { uiItems[it]::class },
+            ) { index ->
+                when (val item = uiItems[index]) {
+                    is ChatUiItem.UserMessage -> {
+                        UserMessageBubble(
+                            item = item,
+                            onRetry = {
+                                followBottomState.value = true
+                                viewModel.retryPrompt(item.id, item.content)
+                            },
+                            onUseCommand = { cmd -> onUseCommand(cmd, false) },
+                        )
+                    }
 
-                is ChatUiItem.AgentTurn -> {
-                    AgentThinkingBlock(
-                        turn = item,
-                        isExpandedOverride = expandedTurnOverrides[item.turnId],
-                        onToggleExpand = { expanded ->
-                            expandedTurnOverrides = expandedTurnOverrides + (item.turnId to expanded)
-                        },
-                    )
-                }
+                    is ChatUiItem.AgentTurn -> {
+                        AgentThinkingBlock(
+                            turn = item,
+                            isExpandedOverride = expandedTurnOverrides[item.turnId],
+                            onToggleExpand = { expanded ->
+                                if (expanded) {
+                                    followBottomState.value = false
+                                }
+                                expandedTurnOverrides =
+                                    expandedTurnOverrides + (item.turnId to expanded)
+                            },
+                        )
+                    }
 
-                is ChatUiItem.ModelMessage -> {
-                    ModelMessageBlock(
-                        item = item,
-                        onUseCommand = { cmd -> onUseCommand(cmd, true) },
-                        onCopy = { ClipboardUtils.copyToClipboard(item.content, context) },
-                        onRetry = {
-                            val promptText = reversedUiItems
-                                .subList(index + 1, reversedUiItems.size)
-                                .firstOrNull { it is ChatUiItem.UserMessage }
-                                ?.let { (it as ChatUiItem.UserMessage).content }
-                            if (promptText != null) {
-                                viewModel.sendMessage(promptText)
-                            }
-                        },
-                    )
+                    is ChatUiItem.ModelMessage -> {
+                        ModelMessageBlock(
+                            item = item,
+                            onUseCommand = { cmd -> onUseCommand(cmd, true) },
+                            onCopy = { ClipboardUtils.copyToClipboard(item.content, context) },
+                            onRetry = {
+                                val promptText = uiItems
+                                    .subList(0, index)
+                                    .lastOrNull { it is ChatUiItem.UserMessage }
+                                    ?.let { (it as ChatUiItem.UserMessage).content }
+                                if (promptText != null) {
+                                    followBottomState.value = true
+                                    viewModel.sendMessage(promptText)
+                                }
+                            },
+                        )
+                    }
                 }
             }
+
+            item(key = "bottom_spacer") {
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun TranscriptAutoScrollEffect(
+    listState: LazyListState,
+    uiItems: List<ChatUiItem>,
+    currentSessionId: String?,
+    scrollToBottomTrigger: Int,
+    bottomPaddingDpValue: Float,
+    followBottomState: MutableState<Boolean>,
+) {
+    val firstItemId = uiItems.firstOrNull()?.id
+    LaunchedEffect(currentSessionId, firstItemId) {
+        followBottomState.value = true
+        if (uiItems.isNotEmpty()) {
+            listState.scrollToItem(uiItems.size + 1)
+        }
+    }
+
+    LaunchedEffect(scrollToBottomTrigger) {
+        if (scrollToBottomTrigger > 0) {
+            followBottomState.value = true
+            if (uiItems.isNotEmpty()) {
+                listState.scrollToItem(uiItems.size + 1)
+            }
+        }
+    }
+
+    LaunchedEffect(listState, bottomPaddingDpValue) {
+        snapshotFlow {
+            listOf(
+                listState.isScrollInProgress,
+                listState.canScrollForward,
+                followBottomState.value,
+                listState.layoutInfo.totalItemsCount,
+            )
+        }.collect {
+            syncTranscriptScrollPosition(
+                listState = listState,
+                followBottomState = followBottomState,
+            )
+        }
+    }
+}
+
+private suspend fun syncTranscriptScrollPosition(
+    listState: LazyListState,
+    followBottomState: MutableState<Boolean>,
+) {
+    val totalItems = listState.layoutInfo.totalItemsCount
+    if (listState.isScrollInProgress) {
+        followBottomState.value = !listState.canScrollForward
+        return
+    }
+    if (followBottomState.value && listState.canScrollForward && totalItems > 0) {
+        listState.scrollToItem(totalItems - 1)
     }
 }
 
@@ -496,8 +577,12 @@ private fun ChatComposerDock(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+            )
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 30.dp)
+            .imePadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!hasMessages && !isKeyboardVisible().value) {

@@ -1,0 +1,9 @@
+* Fixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability
+* Fixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)
+* Added built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI
+* Fixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused
+* Fixed Root shell running in an isolated mount namespace so paths like /data/data are accessible
+* For GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery
+* Added an update available button in the Home top bar and a dismissible Android 17 ADB notice card
+* Fixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues
+* Completed Traditional Chinese (zh-TW) translation and updated other translations

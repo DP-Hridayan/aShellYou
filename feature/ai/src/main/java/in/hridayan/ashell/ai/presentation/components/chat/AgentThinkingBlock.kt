@@ -92,8 +92,8 @@ fun AgentThinkingBlock(
 
         AnimatedVisibility(
             visible = showLivePreview,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
         ) {
             AgentLivePreview(
                 steps = turn.steps,
@@ -103,8 +103,8 @@ fun AgentThinkingBlock(
 
         AnimatedVisibility(
             visible = showFullTimeline && turn.steps.isNotEmpty(),
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
         ) {
             AgentTimelineBody(
                 steps = turn.steps,

@@ -80,7 +80,7 @@ internal object ChatUiItemMapper {
             val consumingLiveTurn = liveTurn != null && state.turnId == liveTurn.anchorTurnId
             if (isUserPrompt(msg, llmMessage)) {
                 if (consumingLiveTurn) {
-                    emitLiveTurn(state.items, liveTurn!!, thinkingLabel)
+                    emitLiveTurn(state.items, liveTurn, thinkingLabel)
                     state.resetTurn(msg.id)
                 } else {
                     state.flushSettled()
