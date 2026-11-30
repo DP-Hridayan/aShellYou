@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">Підключення ADB</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">Підключення до Wi-Fi ADB підтримується</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbd перезапущено, це з’єднання закрито</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Налагодження блокується системою захисту Android або політикою пристрою на цьому пристрої.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Вимкніть розширений захист або увімкніть налагодження в налаштуваннях безпеки пристрою, а потім повторіть спробу.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">Підключається безпосередньо до пристрою ADB daemon, сервер ADB не використовується</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">відключений %1$s</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">не вдалося підключитися до %1$s</string>
@@ -59,15 +61,8 @@
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Думки про %1$ds</string>
     <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Думки про процес</string>
     <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Повний вигляд</string>
-    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
-        <item quantity="one">%1$d крок</item>
-        <item quantity="few">%1$d кроки</item>
-        <item quantity="many">%1$d кроки</item>
-        <item quantity="other">%1$d кроки</item>
-    </plurals>
     <string name="ai_agent_shortcut">AI Агент</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Агент</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Помічник AI Shell</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Тривалість кешу</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">Увімкнути кешування</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">Дозволити</string>
@@ -86,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">Перерахувати всі встановлені пакети</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">Допомогти мені створити плитку швидких налаштувань</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">Пошук чата…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Помічник AI Shell</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">наприклад, Cyberpunk неонове місто, темний режим, висока контрастність</string>
     <string name="all">Всі</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">Всі дані</string>
@@ -153,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">Збалансований</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">Baseband</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">Базова оболонка</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Базова оболонка працює всередині ізольованого програмного середовища і не може виконувати команди менеджера пакетів. Перемикайтесь на Shizuku, Local TCP/IP, Wi-Fi ADB, або режим Root.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">Батарея</string>
     <string name="battery_saver" comment="Device system battery saver mode label">Економія батареї</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">Поведінка</string>
@@ -283,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">Введення команди ADB</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">Команди</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Спільнота &amp; Підтримка</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Налаштувати каталог збереження</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">Конфігурація</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Налаштувати каталог збереження</string>
     <string name="confirm">Підтвердити</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">Увага! Цю дію неможливо скасувати.\nВи впевнені, що хочете видалити всі закладки?</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">Ви збираєтеся прошити %1$s з %2$s. Цю операцію не можна скасувати.</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">З\'єднання &amp; Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">Підтвердити Прошивку власного розділу</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">Підтвердити видалення</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">Ви впевнені, що хочете видалити \"%1$s\"? Якщо він наразі застосований, програма повернеться до системного шрифту.</string>
@@ -307,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">Під\'єднано</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">Під\'єднаний пристрій</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">Підключення…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">З\'єднання &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">Помилка під’єднання</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">Помилка підключення</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">З’єднання втрачено</string>
@@ -407,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">Авторезервування на ваш обліковий запис Google Диска</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">При включенні оновлення завантажуватиметься безпосередньо з GitHub всередині додатка. Вимкніть, щоб відвідати сторінку випусків Github для завантаження вручну.</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">Авторезервування у вибрану теку на вашому пристрої</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Експорт діагностичних даних та конфігурації пристрою для звітування про помилки</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">Колекція деяких шаблонів команд</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Експорт діагностичних даних та конфігурації пристрою для звітування про помилки</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">Якщо у вас є якісь ідеї чи пропозиції щодо програми, повідомте нам</string>
     <string name="des_font_family" comment="Description under Font family setting item">Змінити стиль шрифту додатка</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">Регулювання розміру шрифту, щоб текст у додатку показувався більшим або меншим</string>
@@ -906,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">Налаштування сповіщень</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">Якщо ви не можете ввести код сполучення зі сповіщення, можливо, вам потрібно буде змінити панель сповіщень на Android. Щоб змінити стиль сповіщень, перейдіть до Налаштувань сповіщень ~ Стиль сповіщень. В іншому випадку ви можете не ввести код сполучення з повідомлення.</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">Стилі сповіщень</string>
-    <string name="official_website" comment="Description under Website button in About screen">Офіційний вебсайт</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Офіційний Wiki</string>
     <string name="off">Вимкнено</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">\"Вимк\"</string>
+    <string name="official_website" comment="Description under Website button in About screen">Офіційний вебсайт</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Офіційний Wiki</string>
     <string name="ok">ОК</string>
     <string name="oldest" comment="Sorting option">Найстаріший</string>
     <string name="on">Увімкнено</string>
@@ -979,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Будь ласка, виберіть файл із розширенням \".ashellyou\"</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Вибрати колір</string>
     <string name="pin_all">Закріпити обране</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] приховувати і приховувати pm неприховувати необхідні права MANAGE_USERS для без прав ROOT. Використовуйте pm disable-user --user 0 &lt;package&gt; замість цього або увімкніть режим Root.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Порт</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s зупинено</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Дозволити спільний доступ через Wi-Fi</string>
@@ -1320,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">Дані слота невідомі</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">Плавне прокручування</string>
     <string name="sort">Сортувати</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Спеціальне видання</string>
     <string name="special_thanks">Окрема подяка</string>
     <string name="special_thanks_hidden_api_bypass">Для обходу прихованих API обмежень Android, що має вирішальне значення для передові функції системного рівня.</string>
     <string name="special_thanks_libsu">Для бібліотеки libS, забезпечуючи можливості виконання оболонки.</string>
@@ -1385,7 +1384,6 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">Ім\'я теми</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">Попередній перегляд теми</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">Тему збережено та застосовано</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Спеціальне видання</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">Мислення</string>
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Рівень мислення</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Авто</string>
@@ -1495,6 +1493,12 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">Не під\'єднано</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">Ваш пристрій не під\'єднано через бездротове налагодження. Спочатку сполучити та під\'єднати ваш пристрій.</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">Запис до %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">%1$d крок</item>
+        <item quantity="few">%1$d кроки</item>
+        <item quantity="many">%1$d кроки</item>
+        <item quantity="other">%1$d кроки</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">%1$d додаток</item>
         <item quantity="few">%1$d додатки</item>
@@ -1649,8 +1653,4 @@
     <string name="changelog_v1_0_0">\nДодано ще кілька прикладів команд.\nНезначні UI зміни.\nЗмінено назву пакета, щоб уникнути плутанини версії з оригінальною програмою.</string>
     <string name="changelog_v0_9_1">\nДодано журнали змін у додаток.\nДодано виділений вихід оболонки.\nНезначні UI зміни.</string>
     <string name="changelog_v0_9_0">\nДодано динамічне оформлення матеріалів.\nПовністю перероблений UI щоб надати свіжого вигляду.</string>
-    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Базова оболонка працює всередині ізольованого програмного середовища і не може виконувати команди менеджера пакетів. Перемикайтесь на Shizuku, Local TCP/IP, Wi-Fi ADB, або режим Root.</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] приховувати і приховувати pm неприховувати необхідні права MANAGE_USERS для без прав ROOT. Використовуйте pm disable-user --user 0 &lt;package&gt; замість цього або увімкніть режим Root.</string>
-    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Налагодження блокується системою захисту Android або політикою пристрою на цьому пристрої.</string>
-    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Вимкніть розширений захист або увімкніть налагодження в налаштуваннях безпеки пристрою, а потім повторіть спробу.</string>
 </resources>

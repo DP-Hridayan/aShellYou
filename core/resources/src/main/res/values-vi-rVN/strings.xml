@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">Kết nối ADB</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">Kết nối Wi-Fi ADB đang được duy trì</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbd đã khởi động lại, kết nối này hiện đã đóng</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">Đã kết nối trực tiếp với tiến trình ngầm ADB của thiết bị, không sử dụng máy chủ ADB nào</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">đã ngắt kết nối %1$s</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">không thể kết nối với %1$s</string>
@@ -59,12 +61,8 @@
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
     <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
     <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
-    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
-        <item quantity="other">%1$d steps</item>
-    </plurals>
     <string name="ai_agent_shortcut">Trợ lý AI</string>
     <string name="ai_agent_shortcut_long_label">Trợ lý AI ADB</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Trợ lý Shell AI</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Thời gian lưu bộ nhớ đệm</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">Bật bộ nhớ đệm</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">Cho phép</string>
@@ -83,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">Liệt kê tất cả gói đã cài đặt</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">Giúp tôi tạo một ô Cài đặt nhanh</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">Tìm phiên chat…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Trợ lý Shell AI</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">Ví dụ: thành phố neon Cyberpunk, chế độ tối, độ tương phản cao</string>
     <string name="all">Tất cả</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">Tất cả dữ liệu</string>
@@ -150,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">Cân bằng</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">Baseband</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">Shell cơ bản</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">Pin</string>
     <string name="battery_saver" comment="Device system battery saver mode label">Tiết kiệm pin</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">Hành vi</string>
@@ -280,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">Nhập lệnh ADB</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">Lệnh</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Cộng đồng &amp; Hỗ trợ</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Chọn thư mục lưu</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">Cấu hình</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Chọn thư mục lưu</string>
     <string name="confirm">Xác nhận</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">Cảnh báo! Hành động này không thể hoàn tác.\nBạn có chắc chắn muốn xóa tất cả dấu trang không?</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">Bạn sắp flash %1$s bằng %2$s. Thao tác này không thể hoàn tác.</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">Kết nối &amp; Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">Xác nhận flash phân vùng tùy chỉnh</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">Xác nhận xóa</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">Bạn có chắc chắn muốn xóa \"%1$s\" không? Nếu đang sử dụng, ứng dụng sẽ quay về phông chữ hệ thống.</string>
@@ -304,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">Đã kết nối</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">Thiết bị đã kết nối</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">Đang kết nối…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">Kết nối &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">Lỗi kết nối</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">Kết nối thất bại</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">Mất kết nối</string>
@@ -404,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">Tự động sao lưu vào tài khoản Google Drive của bạn</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">Khi được bật, bản cập nhật sẽ tải xuống trực tiếp từ GitHub ngay trong ứng dụng. Tắt để truy cập trang phát hành GitHub và tải xuống thủ công.</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">Tự động sao lưu vào thư mục đã chọn trên thiết bị của bạn</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Xuất chi tiết chẩn đoán và cấu hình thiết bị để báo cáo lỗi</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">Bộ sưu tập một số mẫu lệnh</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Xuất chi tiết chẩn đoán và cấu hình thiết bị để báo cáo lỗi</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">Nếu bạn có bất kỳ ý tưởng hoặc đề xuất nào cho ứng dụng, hãy cho chúng tôi biết</string>
     <string name="des_font_family" comment="Description under Font family setting item">Thay đổi kiểu phông chữ của ứng dụng</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">Điều chỉnh kích thước phông chữ để văn bản trong ứng dụng hiển thị lớn hơn hoặc nhỏ hơn</string>
@@ -903,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">Cài đặt thông báo</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">Nếu bạn không thể nhập mã ghép nối từ thông báo, có thể bạn cần thay đổi kiểu thông báo thành Android. Để đổi kiểu thông báo, đi tới Cài đặt thông báo ~ Kiểu thông báo. Nếu không, bạn không thể nhập mã ghép nối từ thông báo.</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">Kiểu thông báo</string>
-    <string name="official_website" comment="Description under Website button in About screen">Official website</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Wiki chính thức</string>
     <string name="off">Tắt</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">Tắt</string>
+    <string name="official_website" comment="Description under Website button in About screen">Official website</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Wiki chính thức</string>
     <string name="ok">OK</string>
     <string name="oldest" comment="Sorting option">Cũ nhất</string>
     <string name="on">Bật</string>
@@ -976,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Vui lòng chọn một tệp có đuôi mở rộng .ashellyou</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Chọn màu</string>
     <string name="pin_all">Ghim mục đã chọn</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Cổng</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s đã dừng</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Cho phép chia sẻ qua Wi-Fi</string>
@@ -1317,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">Dữ liệu slot không xác định</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">Cuộn mượt</string>
     <string name="sort">Sắp xếp</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Phiên bản đặc biệt</string>
     <string name="special_thanks">Đặc biệt cảm ơn</string>
     <string name="special_thanks_hidden_api_bypass">Vì đã vượt qua hạn chế hidden API của Android, rất quan trọng cho chức năng cấp hệ thống nâng cao.</string>
     <string name="special_thanks_libsu">Vì thư viện libsu, cung cấp khả năng thực thi shell root.</string>
@@ -1382,7 +1384,6 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">Tên chủ đề</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">Xem trước chủ đề</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">Đã lưu và áp dụng chủ đề</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Phiên bản đặc biệt</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">Đang suy nghĩ</string>
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Thinking level</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Auto</string>
@@ -1492,6 +1493,9 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">Chưa kết nối</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">Thiết bị của bạn chưa được kết nối qua Gỡ lỗi không dây. Vui lòng ghép nối và kết nối thiết bị của bạn trước.</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">Đang ghi vào %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="other">%1$d ứng dụng</item>
     </plurals>
@@ -1595,8 +1599,4 @@
     <string name="changelog_v1_0_0">\nĐã thêm một số mẫu lệnh.\nThay đổi nhỏ về giao diện.\nĐã thay đổi tên gói để tránh nhầm lẫn với ứng dụng gốc.</string>
     <string name="changelog_v0_9_1">\nĐã thêm nhật ký thay đổi vào ứng dụng.\nĐã thêm đánh dấu đầu ra shell.\nThay đổi nhỏ về UI.</string>
     <string name="changelog_v0_9_0">\nĐã thêm chủ đề động.\nĐã thiết kế lại toàn bộ UI.</string>
-    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
-    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
-    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
 </resources>
