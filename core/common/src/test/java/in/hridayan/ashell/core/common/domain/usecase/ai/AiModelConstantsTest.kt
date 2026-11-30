@@ -2,8 +2,10 @@ package `in`.hridayan.ashell.core.common.domain.usecase.ai
 
 import `in`.hridayan.ashell.core.common.constants.AiModelConstants
 import `in`.hridayan.ashell.core.common.domain.model.ai.ModelTier
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,15 +92,67 @@ class AiModelConstantsTest {
     }
 
     @Test
-    fun `gemini chains lead with its cheapest models`() {
+    fun `gemini lite chain leads with its cheapest models`() {
+        val chain = AiModelConstants.staticChain(LlmProvider.Gemini, ModelTier.LITE, toolsRequired = false)
+
+        assertTrue(
+            "LITE chain leads with ${chain.first()}; a lite model should come first so the " +
+                "common case answers without walking past rate-limited models",
+            chain.first().contains("lite")
+        )
+    }
+
+    @Test
+    fun `gemini quality chain leads with gemini 4 hydrogen`() {
+        val chain = AiModelConstants.staticChain(LlmProvider.Gemini, ModelTier.QUALITY, toolsRequired = false)
+
+        assertEquals("gemini-4-hydrogen", chain.first())
+    }
+
+    @Test
+    fun `gemini chains exclude deprecated and paid only models`() {
+        val forbidden = setOf(
+            "gemini-2.5-flash",
+            "gemini-3.5-flash",
+            "gemini-4-neon",
+            "gemini-4-argon",
+            "gemini-4-carbon",
+        )
+
         ModelTier.entries.forEach { tier ->
             val chain = AiModelConstants.staticChain(LlmProvider.Gemini, tier, toolsRequired = false)
-
             assertTrue(
-                "$tier chain leads with ${chain.first()}; a lite model should come first so the " +
-                    "common case answers without walking past rate-limited models",
-                chain.first().contains("lite")
+                "Gemini $tier contains forbidden models: ${chain.intersect(forbidden)}",
+                chain.none { it in forbidden }
             )
         }
+    }
+
+    @Test
+    fun `prefer reasoning orders reasoning capable models ahead on groq`() {
+        val chain = AiModelConstants.staticChain(
+            provider = LlmProvider.Groq,
+            tier = ModelTier.QUALITY,
+            toolsRequired = true,
+            preferReasoning = true,
+        )
+        val reasoningIds = AiModelConstants.models(LlmProvider.Groq, ModelTier.QUALITY)
+            .filter { it.supportsReasoning }
+            .map { it.id }
+
+        assertEquals(reasoningIds, chain.take(reasoningIds.size))
+    }
+
+    @Test
+    fun `thinking level resolves known ids and falls back to auto`() {
+        assertEquals(ThinkingLevel.AUTO, ThinkingLevel.fromId("auto"))
+        assertEquals(ThinkingLevel.OFF, ThinkingLevel.fromId("off"))
+        assertEquals(ThinkingLevel.LOW, ThinkingLevel.fromId("low"))
+        assertEquals(ThinkingLevel.MEDIUM, ThinkingLevel.fromId("medium"))
+        assertEquals(ThinkingLevel.HIGH, ThinkingLevel.fromId("high"))
+        assertEquals(ThinkingLevel.AUTO, ThinkingLevel.fromId("unknown"))
+        assertFalse(ThinkingLevel.LOW.prefersQualityTier)
+        assertTrue(ThinkingLevel.MEDIUM.prefersQualityTier)
+        assertTrue(ThinkingLevel.HIGH.prefersQualityTier)
     }
 }

@@ -35,7 +35,7 @@ dependencies {
     implementation(libs.jmdns)
 
     implementation(libs.androidx.documentfile)
-    implementation(libs.compose.settings.graph)
+    api(libs.compose.settings.graph)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

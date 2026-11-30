@@ -15,23 +15,19 @@ import `in`.hridayan.ashell.ai.presentation.model.AiChatUiState
 import `in`.hridayan.ashell.ai.presentation.model.ChatUiItem
 import `in`.hridayan.ashell.ai.presentation.model.PermissionPrompt
 import `in`.hridayan.ashell.ai.presentation.model.RunningTaskUiModel
-import `in`.hridayan.ashell.ai.presentation.model.Thought
-import `in`.hridayan.ashell.ai.presentation.util.ThoughtFormatter
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.ActiveProviderKeyStatus
+import `in`.hridayan.ashell.core.common.domain.usecase.ai.GetAiThinkingLevelUseCase
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.RequireActiveProviderKeyUseCase
+import `in`.hridayan.ashell.core.common.domain.usecase.ai.SetAiThinkingLevelUseCase
 import `in`.hridayan.ashell.core.resources.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,7 +41,9 @@ class AiChatViewModel @Inject constructor(
     private val chatRepository: ChatRepository,
     private val commandExecutionManager: CommandExecutionManager,
     private val chatSessionManager: ChatSessionManager,
-    private val requireActiveProviderKey: RequireActiveProviderKeyUseCase
+    private val requireActiveProviderKey: RequireActiveProviderKeyUseCase,
+    private val getAiThinkingLevel: GetAiThinkingLevelUseCase,
+    private val setAiThinkingLevel: SetAiThinkingLevelUseCase,
 ) : ViewModel() {
 
     private val json = Json {
@@ -146,171 +144,24 @@ class AiChatViewModel @Inject constructor(
                 )
             }
         )
+    }.combine(getAiThinkingLevel.asFlow()) { state, thinkingLevel ->
+        state.copy(thinkingLevel = thinkingLevel)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = AiChatUiState()
     )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val uiItems: StateFlow<List<ChatUiItem>> =
-        combine(
-            _currentSessionId.flatMapLatest { sessionId ->
-                if (sessionId == null) {
-                    flowOf(emptyList())
-                } else {
-                    chatRepository.getMessagesForSession(sessionId).map { messages ->
-                        messages.map { msg ->
-                            val llmMessage = try {
-                                json.decodeFromString<LlmMessage>(msg.rawContent)
-                            } catch (e: Exception) {
-                                null
-                            }
-                            msg to llmMessage
-                        }
-                    }.flowOn(Dispatchers.Default)
-                }
-            },
-            combine(_currentSessionId, chatRepository.streamingContents) { id, map ->
-                if (id != null) map[id] else null
-            }
-        ) { messagesWithParsed, streamingText ->
-            val items = mutableListOf<ChatUiItem>()
-            val turnThoughts = mutableListOf<Thought>()
-            val turnModelMessages = mutableListOf<ChatUiItem.ModelMessage>()
-            var currentTurnId = "initial_turn"
-
-            val isCurrentlyGenerating =
-                uiState.value.generatingSessionIds.contains(_currentSessionId.value)
-
-            messagesWithParsed.forEachIndexed { msgIndex, (msg, llmMessage) ->
-                val isUserPrompt =
-                    msg.role == "user" && (llmMessage == null || llmMessage.toolResponses.isEmpty())
-
-                if (isUserPrompt) {
-                    if (turnThoughts.isNotEmpty()) {
-                        items.add(
-                            ChatUiItem.ThoughtGroup(
-                                currentTurnId + "_thoughts",
-                                turnThoughts.toList(),
-                                isGenerating = false
-                            )
-                        )
-                        turnThoughts.clear()
-                    }
-                    items.addAll(turnModelMessages)
-                    turnModelMessages.clear()
-
-                    currentTurnId = msg.id
-
-                    val nextMsgPair = messagesWithParsed.getOrNull(msgIndex + 1)
-                    val isLast = msgIndex == messagesWithParsed.lastIndex
-
-                    val isOrphaned = if (isLast) {
-                        !isCurrentlyGenerating && streamingText.isNullOrEmpty()
-                    } else {
-                        val nextMsg = nextMsgPair?.first
-                        val nextLlmMsg = nextMsgPair?.second
-                        nextMsg?.role == "user" && (nextLlmMsg == null || nextLlmMsg.toolResponses.isEmpty())
-                    }
-
-                    val textContent = llmMessage?.content ?: msg.rawContent
-
-                    if (!isOrphaned || isLast) {
-                        items.add(ChatUiItem.UserMessage(msg.id, textContent, isOrphaned))
-                    }
-                } else {
-                    if (llmMessage == null) {
-                        if (msg.rawContent.isNotBlank()) {
-                            turnModelMessages.add(ChatUiItem.ModelMessage(msg.id, msg.rawContent))
-                        }
-                    } else {
-                        // A reasoning-only reply would otherwise render as an empty bubble.
-                        val textContent = llmMessage.content.ifBlank {
-                            if (llmMessage.toolCalls.isEmpty()) {
-                                llmMessage.reasoning.orEmpty()
-                            } else {
-                                ""
-                            }
-                        }
-
-                        llmMessage.reasoning
-                            ?.takeIf { it.isNotBlank() && it != textContent }
-                            ?.let { reasoning ->
-                                turnThoughts.add(
-                                    Thought(
-                                        thinkingLabel,
-                                        ThoughtFormatter.formatResult(reasoning)
-                                    )
-                                )
-                            }
-
-                        llmMessage.toolCalls.forEach { toolCall ->
-                            turnThoughts.add(
-                                Thought(
-                                    "Executing Tool: ${toolCall.name}",
-                                    ThoughtFormatter.formatArgs(toolCall.args?.toString().orEmpty())
-                                )
-                            )
-                        }
-
-                        llmMessage.toolResponses.forEach { toolRes ->
-                            turnThoughts.add(
-                                Thought("Result: ${toolRes.name}", ThoughtFormatter.formatResult(toolRes.result))
-                            )
-                        }
-
-                        if (textContent.isNotBlank()) {
-                            turnModelMessages.add(ChatUiItem.ModelMessage(msg.id, textContent))
-                        }
-                    }
-                }
-            }
-
-            // Flush final turn
-            if (turnThoughts.isNotEmpty()) {
-                items.add(
-                    ChatUiItem.ThoughtGroup(
-                        currentTurnId + "_thoughts",
-                        turnThoughts.toList(),
-                        isGenerating = isCurrentlyGenerating
-                    )
-                )
-            }
-            items.addAll(turnModelMessages)
-
-            if (streamingText != null) {
-                var alreadyInDb = false
-                val lastMsgPair = messagesWithParsed.lastOrNull()
-                if (lastMsgPair != null && lastMsgPair.first.role == "model") {
-                    val llmMsg = lastMsgPair.second
-                    if (llmMsg != null) {
-                        if (llmMsg.content == streamingText) {
-                            alreadyInDb = true
-                        }
-                    } else {
-                        if (lastMsgPair.first.rawContent == streamingText) {
-                            alreadyInDb = true
-                        }
-                    }
-                }
-
-                if (!alreadyInDb) {
-                    if (streamingText.isEmpty()) {
-                        items.add(ChatUiItem.LoadingDots())
-                    } else {
-                        items.add(ChatUiItem.ModelMessage("streaming_content", streamingText))
-                    }
-                }
-            }
-
-            items
-        }.flowOn(Dispatchers.Default)
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList()
-            )
+    val uiItems: StateFlow<List<ChatUiItem>> = observeChatUiItems(
+        currentSessionId = _currentSessionId,
+        chatRepository = chatRepository,
+        json = json,
+        thinkingLabel = { thinkingLabel },
+    ).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList(),
+    )
 
     init {
         viewModelScope.launch {
@@ -380,35 +231,33 @@ class AiChatViewModel @Inject constructor(
         }
     }
 
-    fun sendMessage(text: String) {
+    fun onThinkingLevelSelected(level: ThinkingLevel) {
         viewModelScope.launch {
-            if (!hasUsableProvider()) return@launch
-            dispatchMessage(text)
+            setAiThinkingLevel(level)
         }
     }
 
-    private fun dispatchMessage(text: String) {
-        val sessionId = _currentSessionId.value ?: UUID.randomUUID().toString().also { newId ->
-            viewModelScope.launch {
+    fun sendMessage(text: String) {
+        viewModelScope.launch {
+            if (!hasUsableProvider()) return@launch
+            val sessionId = _currentSessionId.value ?: UUID.randomUUID().toString().also { newId ->
                 chatRepository.createNewSession(newId, "New Chat")
                 _currentSessionId.value = newId
             }
-        }
 
-        chatSessionManager.sendMessage(sessionId) {
-            val userLlmMessage = LlmMessage(
-                role = "user",
-                content = text
-            )
-
-            val userMsg = ChatMessageEntity(
-                id = UUID.randomUUID().toString(),
-                sessionId = sessionId,
-                role = "user",
-                rawContent = json.encodeToString(LlmMessage.serializer(), userLlmMessage),
-                timestamp = System.currentTimeMillis()
-            )
-            chatRepository.addMessage(userMsg)
+            chatSessionManager.sendMessage(sessionId, uiState.value.thinkingLevel) {
+                val userMsg = ChatMessageEntity(
+                    id = UUID.randomUUID().toString(),
+                    sessionId = sessionId,
+                    role = "user",
+                    rawContent = json.encodeToString(
+                        LlmMessage.serializer(),
+                        LlmMessage(role = "user", content = text),
+                    ),
+                    timestamp = System.currentTimeMillis(),
+                )
+                chatRepository.addMessage(userMsg)
+            }
         }
     }
 

@@ -2,16 +2,26 @@ package `in`.hridayan.ashell.ai.domain.usecase
 
 import android.util.Log
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
+import `in`.hridayan.ashell.ai.domain.model.appendAnswer
+import `in`.hridayan.ashell.ai.domain.model.appendThought
+import `in`.hridayan.ashell.ai.domain.model.beginAttempt
+import `in`.hridayan.ashell.ai.domain.model.elapsedThoughtMillis
+import `in`.hridayan.ashell.ai.domain.model.finishTool
+import `in`.hridayan.ashell.ai.domain.model.startTool
 import `in`.hridayan.ashell.ai.domain.repository.ChatRepository
 import `in`.hridayan.ashell.ai.domain.tool.ToolRegistry
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
+import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.ModelTier
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmModelCatalog
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import `in`.hridayan.ashell.core.common.domain.repository.ApiKeyRepository
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.GetActiveLlmProviderUseCase
+import `in`.hridayan.ashell.core.common.domain.usecase.ai.GetAiThinkingLevelUseCase
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.ModelFallbackExecutor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +34,7 @@ import javax.inject.Inject
 
 private const val TAG = "AiChatResponse"
 private const val ROLE_USER = "user"
+private const val INITIAL_TURN_ID = "initial_turn"
 private const val DEFAULT_SESSION_TITLE = "New Chat"
 private const val TITLE_CONTEXT_MESSAGES = 3
 private val TITLE_REFRESH_TURNS = setOf(1, 4, 10)
@@ -36,6 +47,7 @@ class GenerateAiChatResponseUseCase @Inject constructor(
     private val modelCatalog: LlmModelCatalog,
     private val fallbackExecutor: ModelFallbackExecutor,
     private val getActiveLlmProvider: GetActiveLlmProviderUseCase,
+    private val getAiThinkingLevel: GetAiThinkingLevelUseCase,
     private val systemPromptBuilder: ChatSystemPromptBuilder,
     private val toolDispatcher: ChatToolDispatcher,
 ) {
@@ -44,13 +56,14 @@ class GenerateAiChatResponseUseCase @Inject constructor(
         encodeDefaults = true
     }
 
-    suspend operator fun invoke(sessionId: String) {
-        val session = openSession() ?: return
-        val systemPrompt = systemPromptBuilder.build()
+    suspend operator fun invoke(sessionId: String, thinkingLevel: ThinkingLevel? = null) {
+        val effectiveThinking = thinkingLevel ?: getAiThinkingLevel()
+        val session = openSession(sessionId, effectiveThinking) ?: return
         var needsTitleUpdate = shouldGenerateTitle(sessionId)
+        var iteration = 0
 
         while (true) {
-            val response = requestTurn(sessionId, session, systemPrompt)
+            val response = requestTurn(session, iteration)
             persist(sessionId, response)
 
             if (response.toolCalls.isEmpty()) {
@@ -61,51 +74,117 @@ class GenerateAiChatResponseUseCase @Inject constructor(
                 return
             }
 
-            persist(sessionId, executeTools(sessionId, response))
+            persist(sessionId, executeTools(sessionId, response, iteration))
+            iteration++
         }
     }
 
-    private suspend fun requestTurn(
-        sessionId: String,
-        session: ChatSession,
-        systemPrompt: String,
-    ): LlmMessage {
-        val history = loadHistory(sessionId)
+    private suspend fun requestTurn(session: ChatSession, iteration: Int): LlmMessage {
+        val history = loadHistory(session.sessionId)
         val tools = toolRegistry.getEnabledTools()
+        var resolvedModel = ""
 
-        return fallbackExecutor.execute(session.provider, session.models) { model ->
-            chatRepository.setStreamingContent(sessionId, "")
-            withContext(Dispatchers.IO) {
-                session.client.completeWithHistoryStream(
-                    model = model,
-                    systemPrompt = systemPrompt,
-                    history = history,
-                    apiKey = session.apiKey,
-                    tools = tools,
-                ) { chunk ->
-                    val current = chatRepository.streamingContents.value[sessionId].orEmpty()
-                    chatRepository.setStreamingContent(sessionId, current + chunk)
-                }
+        val response = fallbackExecutor.execute(session.provider, session.models) { model ->
+            resolvedModel = model
+            streamTurn(session, model, history, tools, iteration)
+        }
+        val elapsedMillis = chatRepository.liveTurns.value[session.sessionId]?.elapsedThoughtMillis()
+        return response.copy(
+            modelId = resolvedModel,
+            thinkingLevelId = session.thinkingLevel.id,
+            thoughtDurationMillis = elapsedMillis,
+        )
+    }
+
+    private suspend fun streamTurn(
+        session: ChatSession,
+        model: String,
+        history: List<LlmMessage>,
+        tools: List<AiTool>,
+        iteration: Int,
+    ): LlmMessage {
+        chatRepository.updateLiveTurn(session.sessionId) {
+            it.beginAttempt(session.anchorTurnId, model, session.thinkingLevel)
+        }
+        return withContext(Dispatchers.IO) {
+            session.client.completeWithHistoryStream(
+                model = model,
+                systemPrompt = session.systemPrompt,
+                history = history,
+                apiKey = session.apiKey,
+                tools = tools,
+                thinkingLevel = session.thinkingLevel,
+            ) { event ->
+                recordStreamEvent(session.sessionId, event, iteration)
             }
         }
     }
 
-    private suspend fun executeTools(sessionId: String, response: LlmMessage): LlmMessage =
-        LlmMessage(
+    private fun recordStreamEvent(sessionId: String, event: LlmStreamEvent, iteration: Int) {
+        chatRepository.updateLiveTurn(sessionId) { liveTurn ->
+            when (event) {
+                is LlmStreamEvent.ThoughtDelta -> liveTurn?.appendThought(event.text, iteration)
+                is LlmStreamEvent.AnswerDelta -> liveTurn?.appendAnswer(event.text)
+            }
+        }
+    }
+
+    private suspend fun executeTools(
+        sessionId: String,
+        response: LlmMessage,
+        iteration: Int,
+    ): LlmMessage {
+        val toolResponses = toolDispatcher.dispatch(
+            sessionId = sessionId,
+            toolCalls = response.toolCalls,
+            onToolStart = { index, call ->
+                val stepId = "tool_${iteration}_$index"
+                val argsText = call.args?.toString().orEmpty()
+                chatRepository.updateLiveTurn(sessionId) { it?.startTool(stepId, call.name, argsText) }
+            },
+            onToolFinish = { index, _, result ->
+                val stepId = "tool_${iteration}_$index"
+                chatRepository.updateLiveTurn(sessionId) { it?.finishTool(stepId, result) }
+            },
+        )
+        return LlmMessage(
             role = ROLE_USER,
             content = "",
-            toolResponses = toolDispatcher.dispatch(sessionId, response.toolCalls),
+            toolResponses = toolResponses,
             providerId = response.providerId,
         )
+    }
 
-    private suspend fun openSession(): ChatSession? {
+    private suspend fun resolveAnchorTurnId(sessionId: String): String {
+        val messages = chatRepository.getMessagesForSessionSync(sessionId)
+        return messages.lastOrNull { entity ->
+            val decoded = runCatching { json.decodeFromString<LlmMessage>(entity.rawContent) }.getOrNull()
+            entity.role == ROLE_USER && (decoded == null || decoded.toolResponses.isEmpty())
+        }?.id ?: INITIAL_TURN_ID
+    }
+
+    private suspend fun openSession(sessionId: String, thinkingLevel: ThinkingLevel): ChatSession? {
         val provider = getActiveLlmProvider() ?: return null
         val client = clients[provider] ?: return null
         val apiKey = apiKeyRepository.getKey(provider)?.takeIf { it.isNotBlank() } ?: return null
-        val models = modelCatalog.chain(provider, ModelTier.LITE, toolsRequired = true)
+        val tier = if (thinkingLevel.prefersQualityTier) ModelTier.QUALITY else ModelTier.LITE
+        val models = modelCatalog.chain(
+            provider = provider,
+            tier = tier,
+            toolsRequired = true,
+            preferReasoning = thinkingLevel.prefersReasoningModels,
+        ).takeIf { it.isNotEmpty() } ?: return null
 
-        return models.takeIf { it.isNotEmpty() }
-            ?.let { ChatSession(provider, client, apiKey, it) }
+        return ChatSession(
+            sessionId = sessionId,
+            anchorTurnId = resolveAnchorTurnId(sessionId),
+            provider = provider,
+            client = client,
+            apiKey = apiKey,
+            models = models,
+            systemPrompt = systemPromptBuilder.build(),
+            thinkingLevel = thinkingLevel,
+        )
     }
 
     private suspend fun loadHistory(sessionId: String): List<LlmMessage> =
@@ -147,7 +226,8 @@ class GenerateAiChatResponseUseCase @Inject constructor(
             .filter { it.role == ROLE_USER }
             .takeLast(TITLE_CONTEXT_MESSAGES)
             .joinToString(" | ") { it.content }
-        val model = session.models.first()
+        val model = modelCatalog.chain(session.provider, ModelTier.LITE, toolsRequired = false)
+            .firstOrNull() ?: session.models.first()
 
         CoroutineScope(Dispatchers.IO).launch {
             generateTitle(sessionId, contextSummary, session, model)
@@ -182,10 +262,14 @@ class GenerateAiChatResponseUseCase @Inject constructor(
     }
 
     private data class ChatSession(
+        val sessionId: String,
+        val anchorTurnId: String,
         val provider: LlmProvider,
         val client: LlmProviderClient,
         val apiKey: String,
         val models: List<String>,
+        val systemPrompt: String,
+        val thinkingLevel: ThinkingLevel,
     )
 
     private companion object {

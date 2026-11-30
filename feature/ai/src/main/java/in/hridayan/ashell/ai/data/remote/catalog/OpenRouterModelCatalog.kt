@@ -34,13 +34,18 @@ class OpenRouterModelCatalog @Inject constructor(
 ) {
     private val mutex = Mutex()
 
-    suspend fun chain(tier: ModelTier, toolsRequired: Boolean): List<String> {
+    suspend fun chain(
+        tier: ModelTier,
+        toolsRequired: Boolean,
+        preferReasoning: Boolean = false,
+    ): List<String> {
         val catalog = resolveCatalog()
         return OpenRouterModelSelector.chain(
             models = catalog.models,
             tier = tier,
             toolsRequired = toolsRequired,
             contextLengths = catalog.contextLengths,
+            preferReasoning = preferReasoning,
         )
     }
 

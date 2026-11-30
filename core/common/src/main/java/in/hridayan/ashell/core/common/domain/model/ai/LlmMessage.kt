@@ -15,6 +15,9 @@ import kotlinx.serialization.json.JsonObject
  * messages the app itself constructed.
  * @param reasoning The model's thinking, when it reports that separately from its answer. Shown
  * alongside tool activity rather than in the reply, and never sent back to a provider.
+ * @param modelId Exact model identifier that produced this turn, if known.
+ * @param thinkingLevelId [ThinkingLevel.id] active when this turn was generated, if recorded.
+ * @param thoughtDurationMillis Elapsed reasoning duration in milliseconds for this turn.
  */
 @Serializable
 data class LlmMessage(
@@ -24,7 +27,10 @@ data class LlmMessage(
     val toolResponses: List<LlmToolResponse> = emptyList(),
     val rawProviderData: String? = null,
     val providerId: String? = null,
-    val reasoning: String? = null
+    val reasoning: String? = null,
+    val modelId: String? = null,
+    val thinkingLevelId: String? = null,
+    val thoughtDurationMillis: Long? = null,
 )
 
 /**

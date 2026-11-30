@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.ashell.android.feature)
     alias(libs.plugins.ashell.android.room)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.pm.helper.assets)
     id("kotlin-parcelize")
 }
 

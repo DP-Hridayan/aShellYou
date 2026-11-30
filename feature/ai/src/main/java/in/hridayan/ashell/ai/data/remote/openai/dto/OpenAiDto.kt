@@ -13,6 +13,14 @@ internal data class OpenAiRequest(
     val temperature: Float,
     @SerialName("max_tokens") val maxTokens: Int,
     val stream: Boolean = false,
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+    @SerialName("reasoning_format") val reasoningFormat: String? = null,
+    val reasoning: OpenAiReasoningConfig? = null,
+)
+
+@Serializable
+internal data class OpenAiReasoningConfig(
+    val effort: String,
 )
 
 @Serializable

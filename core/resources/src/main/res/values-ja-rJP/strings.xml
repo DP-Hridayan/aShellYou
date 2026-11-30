@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">ADB 接続</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">WiFi ADB 接続は維持されています</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbdが再起動されました。この接続は閉じられます</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">デバッグは、Android の高度な保護またはデバイスポリシーによってブロックされています。</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">高度な保護機能をオフにするか、デバイスのセキュリティ設定でデバッグを有効にしてから、もう一度お試しください。</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">デバイスのADBデーモンに直接接続されました。デスクトップADBサーバーは使用されません</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">%1$s を切断しました</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">%1$s への接続に失敗しました</string>
@@ -51,10 +53,16 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">新しいアイテムを追加</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">プロファイルを追加</string>
     <string name="additional_settings" comment="Category header in app settings">詳細設定</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">ツールの出力</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">エージェントスキル</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">&lt;1秒についての考え</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">%1$ds</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">思考プロセス</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">全て表示</string>
     <string name="ai_agent_shortcut">AI Agent</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Agent</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AIシェルアシスタント</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">キャッシュ期間</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">キャッシュを有効にする</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">許可</string>
@@ -73,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">インストールされているすべてのパッケージをリストする</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">クイック設定タイルの作成を手伝ってください</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">チャットを検索…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AIシェルアシスタント</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">例: サイバーパンクネオンシティ、ダークテーマ、高コントラスト</string>
     <string name="all">すべて</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">すべてのデータ</string>
@@ -88,6 +97,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">完全一致を常に許可</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">分析</string>
     <string name="analysis_failed">分析失敗</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17は、システムアプリのルート以外のpmアンインストールを直接制限します。 aShell 午後のアンインストール、cmd パッケージのアンインストール、adb アンインストールは、静、TCP/IP、Wi-Fi ADB、OTG の間で動作し続けます。 cmd パッケージがインストールされている状態でいつでも削除されたシステムアプリを復元します。pm のような従来のコマンドはまだ root が必要です (代わりに pm disable-user --user 0 を使用してください)。</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB notice</string>
     <string name="api_key" comment="Label for AI provider API key text input field">APIキー</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">APIキーが保存されました</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">APIキーが必要です</string>
@@ -138,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">バランス</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">ベースバンド</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">基本シェル</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] ベーシックシェルはアプリのサンドボックス内で実行され、パッケージマネージャーコマンドを実行できません。静久、ローカルTCP/IP、Wi-Fi ADB、またはルートモードに切り替えます。</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">バッテリー</string>
     <string name="battery_saver" comment="Device system battery saver mode label">バッテリーセーバー</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">動作</string>
@@ -268,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">ADBコマンドを入力する</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">コマンド</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">コミュニティ &amp; サポート</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">保存ディレクトリの設定</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">設定</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">保存ディレクトリの設定</string>
     <string name="confirm">確認</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">警告 ！この操作は元に戻せません。\n本当にすべてのブックマークを削除しますか？</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">%1$s を %2$sでフラッシュしようとしています。この操作は元に戻せません。</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">接続 &amp; シェル</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">カスタムパーティションフラッシュの確認</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">削除の確認</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">「%1$s」を削除してもよろしいですか？現在適用されている場合、アプリはシステムフォントに戻ります。</string>
@@ -292,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">接続されました</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">接続済みのデバイス</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">接続しています…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">接続 &amp; シェル</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">接続エラー</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">接続に失敗しました</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">接続が失われました</string>
@@ -392,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">Google ドライブアカウントに自動バックアップする</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">オンにすると、アップデートはアプリ内のGithubから直接ダウンロードされます。オフにすると代わりに手動でダウンロードするためにGithubのリリースページにアクセスできます。</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">デバイス上の選択したフォルダに自動バックアップする</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">バグ報告のための診断の詳細とデバイス設定をエクスポート</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">よく使われるコマンドの例</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">バグ報告のための診断の詳細とデバイス設定をエクスポート</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">もしこのアプリについてアイデアや提案があれば教えてください</string>
     <string name="des_font_family" comment="Description under Font family setting item">アプリケーションのフォントスタイルを変更する</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">フォントサイズを調整して、アプリ内のテキストを大きくまたは小さく表示します</string>
@@ -445,6 +457,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">クラウドバックアップ用にGoogleアカウントを必要に応じてリンクする</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">上矢印または下矢印をクリックしたときにシェルのスムーズなスクロールを有効にします</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">aShell Youを使用するためのルールとガイドライン</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">モデルの既定値に一致します</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">主力モデルの最大推論数</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">迅速な返信を伴う軽い理由</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">有能なモデルに対するより深い推論。</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">簡単な回答のために最小限に抑えることができます</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">有効にすると、タップするたびにタイルがON状態とOFF状態の間で切り替わり、状態ごとに異なるコマンドを実行します</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">aShellYouの翻訳を手伝ってくれた人々</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">UI要素とフォントサイズのスケールを調整する</string>
@@ -748,6 +765,9 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">ローカルバックアップ</string>
     <string name="local_file" comment="Source option label for picking local backup file">ローカルファイル</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">ローカル ファイルが存在しません</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">アクセスが拒否されました。format@@0を開き、ローカル ネットワークへのアクセスを許可し、Wi-Fi ADB経由でデバイスを検出して接続します。</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell ワイヤレスデバッグサービスを検出し、Wi-Fi ADB経由で接続するには、Android 17以降のローカルネットワークアクセスが必要です。</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">ローカルネットワークへのアクセスを許可する</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">ロック済み</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">ログバッファサイズ</string>
     <string name="logcat_cleared" comment="Confirmation toast after clearing logcat buffer view">ログがクリアされました</string>
@@ -883,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">通知設定</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">通知からペアリングコードを入力できない場合は、通知シェードを Android に変更する必要がある場合があります。 通知設定~通知スタイルを変更するには、通知スタイルを選択します。 そうしないと、通知からペアリングコードを入力できない場合があります。</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">通知スタイル</string>
-    <string name="official_website" comment="Description under Website button in About screen">公式サイト</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">公式Wiki</string>
     <string name="off">オフ</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">OFF</string>
+    <string name="official_website" comment="Description under Website button in About screen">公式サイト</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">公式Wiki</string>
     <string name="ok">OK</string>
     <string name="oldest" comment="Sorting option">古い</string>
     <string name="on">オン</string>
@@ -956,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">拡張子が .ashellyou のファイルを選択してください</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">色を選択</string>
     <string name="pin_all">選択をピン留め</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide requires MANAGE_USERS permissions on non-root Android . Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">ポート</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s が停止しました</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Wi-Fiで共有を許可する</string>
@@ -1297,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">スロットデータが不明です</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">スムーズなスクロール</string>
     <string name="sort">並び替え</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">特別版</string>
     <string name="special_thanks">スペシャルサンクス</string>
     <string name="special_thanks_hidden_api_bypass">Androidの隠しAPI制限を回避するためには、高度なシステムレベルの機能に不可欠です。</string>
     <string name="special_thanks_libsu">libsu ライブラリの場合、root シェル実行機能を提供します。</string>
@@ -1340,6 +1362,7 @@
     <string name="tab" comment="Settings option for terminal tab indentation behavior">タブ</string>
     <string name="tag" comment="Field label for custom command category tag/label">タグ</string>
     <string name="tap_to_browse" comment="Card subtitle prompt asking user to tap to select a .zip update file">.zipファイルを閲覧するにはタップしてください</string>
+    <string name="tap_to_switch_provider" comment="Content description for the active model provider switcher in AI chat">モデルプロバイダの切り替え</string>
     <string name="tcpip_connect_failed" comment="Toast shown when TCP connection to 127.0.0.1 on the detected port is refused. %1$d is replaced with the port number.">ポート %1$d への接続が拒否されました。ADBデーモンがリッチしていない可能性があります。</string>
     <string name="tcpip_enable_opened" comment="Shown when the ADB TCP port was opened. ADB restarts to do this, which disconnects wireless debugging. %1$d is the port number.">TCPポート %1$d が開いており、ローカルADBのTCP/IPモードが準備ができています。ADBが再起動したため、無線デバッグが切断されました。</string>
     <string name="tcpip_enable_pending_hint" comment="Hint on the pairing screen when the user came to open the ADB TCP port. %1$d is the port number.">このデバイスとADB TCP ポート %1$d をペアリングすると自動的に開きます。</string>
@@ -1361,8 +1384,13 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">テーマ名</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">テーマのプレビュー</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">テーマを保存して適用しました</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">特別版</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">考え</string>
+    <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">思考レベル</string>
+    <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">自動</string>
+    <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">高い</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">低い</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">ミディアム</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">オフ</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">サードパーティ製ライブラリ</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">このアプリケーション</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">このデバイス</string>
@@ -1465,6 +1493,9 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">未接続</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">デバイスがワイヤレスデバッグで接続されていません。まずデバイスをペアリングして接続してください。</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">%1$s に書き込み中…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="other">%1$d ステップ</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="other">%1$d 個のアプリ</item>
     </plurals>
@@ -1516,6 +1547,7 @@
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">%1$d このデバイスへのトンネルは停止します。</item>
     </plurals>
+    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">GitHubビルド向けに、コマンド実行機能（ユーザーのオプトインが必要）、アプリデータベースの管理、クイック設定タイルなどのアプリ機能へのアクセスを備えたAIチャットボットを追加しました。
 Fastboot、ADB Sideload、専用のLogcatビューアーを追加しました。
 ポートフォワーディング機能を追加しました。

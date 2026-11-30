@@ -1,12 +1,7 @@
 package `in`.hridayan.ashell.portforward.presentation.permission
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -16,35 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.utils.isNotificationPermissionGranted
-
-/** @param onResult runs with the answer each time the system prompt closes. */
-@Composable
-fun rememberLocalNetworkAccess(onResult: (granted: Boolean) -> Unit = {}): LocalNetworkAccessState {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    var granted by remember { mutableStateOf(LocalNetworkPermission.isGranted(context)) }
-    var permanentlyDenied by remember { mutableStateOf(false) }
-    OnResume { granted = LocalNetworkPermission.isGranted(context) }
-
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
-        granted = result
-        permanentlyDenied = !result && activity != null &&
-            !ActivityCompat.shouldShowRequestPermissionRationale(activity, LocalNetworkPermission.PERMISSION)
-        onResult(result)
-    }
-    return LocalNetworkAccessState(
-        granted = granted,
-        permanentlyDenied = permanentlyDenied,
-        request = { launcher.launch(LocalNetworkPermission.PERMISSION) },
-        openSettings = { context.startActivity(appDetailsSettingsIntent(context)) }
-    )
-}
 
 /**
  * Asks once for the notification permission before [onDone] runs, when Android 13 or later needs
@@ -81,9 +51,3 @@ private fun OnResume(action: () -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 }
-
-private fun appDetailsSettingsIntent(context: Context): Intent =
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(PACKAGE_SCHEME, context.packageName, null))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-private const val PACKAGE_SCHEME = "package"

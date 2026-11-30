@@ -39,4 +39,14 @@ class PairingDiscoveryModeTest {
             )
         }
     }
+
+    @Test
+    fun `no local network permission means no scan on any tab even with wifi`() {
+        PairingTab.entries.forEach { tab ->
+            assertEquals(
+                PairingDiscoveryMode.None,
+                discoveryModeFor(tab, isWifiConnected = true, hasLocalNetworkAccess = false)
+            )
+        }
+    }
 }

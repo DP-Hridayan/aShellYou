@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.qstiles.data.executor
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.core.utils.TcpIpUtils
 import `in`.hridayan.ashell.qstiles.domain.executor.CommandExecutor
 import `in`.hridayan.ashell.qstiles.domain.executor.CommandResult
@@ -137,9 +138,8 @@ class TcpIpExecutor @Inject constructor(
         }
     }
 
-    private fun filterCommand(command: String): String {
-        return command.trim().removePrefix("adb ").removePrefix("shell ")
-    }
+    private fun filterCommand(command: String): String =
+        ShellCommandNormalizer.normalize(command)
 
     private fun elapsed(start: Long) = System.currentTimeMillis() - start
 

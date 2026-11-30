@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">Подключение ADB</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">Подключение к Wi-Fi ADB поддерживается</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbd перезапущен, это соединение теперь закрыто</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Отладка заблокирована Android Advanced Protection или политикой устройства на этом устройстве.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Выключите Расширенную защиту или включите отладку в настройках безопасности устройства, затем повторите попытку.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">Прямо подключено к устройству службы ADB, не используется ADB сервер</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">отключено %1$s</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">не удалось подключиться к %1$s</string>
@@ -51,10 +53,16 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">Добавить новый элемент</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">Добавить профиль</string>
     <string name="additional_settings" comment="Category header in app settings">Дополнительные настройки</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">Вывод инструмента</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Запуск %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">Навыки агента</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Думаю…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Мысль для &lt;1s</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Мысль для %1$dс</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Процесс размышлений</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Полная версия</string>
     <string name="ai_agent_shortcut">AI Агент</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Агент</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Помощник AI Shell</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Продолжительность кеша</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">Включить кэширование</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">Разрешить</string>
@@ -73,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">Перечислить все установленные пакеты</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">Помочь мне создать плитку быстрых настроек</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">Поиск чата…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">Помощник AI Shell</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">например, Cyberpunk неоновый город, темный режим, высокая контрастность</string>
     <string name="all">Все</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">Все данные</string>
@@ -88,6 +97,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">Всегда разрешать точное</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">Анализ</string>
     <string name="analysis_failed">Анализ не удался</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Андроид 17 запрещает удалять файлы без корня для системных приложений. aShell You includes a built-in workaround so pm uninstall, cmd package uninstall, and adb uninstall keep working across Shizuku, TCP/IP, Wi-Fi ADB and OTG. Восстанавливать любое удаленное системное приложение в любое время с установленным пакетом cmd. Устаревшие команды типа pm скрыть всё ещё требуют root (вместо этого используйте pm disable-user --user 0).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB уведомление</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API ключ</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API ключ сохранен</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">Требуется ключ API</string>
@@ -138,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">Сбалансированный</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">Baseband</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">Базовая оболочка</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Базовая оболочка работает внутри песочницы приложения и не может запускать команды менеджера пакетов. Переключитесь в Shizuku, локальный TCP/IP, Wi-Fi ADB или режим root.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">Батарея</string>
     <string name="battery_saver" comment="Device system battery saver mode label">Экономия батареи</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">Поведение</string>
@@ -268,12 +280,11 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">Ввод команды ADB</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">Команды</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Сообщество &amp; Поддержка</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Настроить каталог сохранения</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">Конфигурация</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">Настроить каталог сохранения</string>
     <string name="confirm">Подтвердить</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">Внимание! Это действие необратимо\nВы уверены, что хотите удалить все закладки?</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">Вы собираетесь прошить %1$s с %2$s. Эта операция не может быть отменена.</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">Соединение &amp; Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">Подтвердить Прошивку собственного раздела</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">Подтвердить удаление</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">Вы уверены, что хотите удалить \"%1$s\"? Если он применяется, приложение вернется к системному шрифту.</string>
@@ -292,6 +303,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">Подключено</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">Подключенное устройство</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">Подключение…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">Соединение &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">Ошибка подключения</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">Ошибка подключения</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">Соединение потеряно</string>
@@ -392,8 +404,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">Авто резервирование в ваш аккаунт Google Диска</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">При включении обновления будут загружаться непосредственно из GitHub внутри приложения. Отключите, чтобы посетить страницу выпусков Github для загрузки вручную.</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">Авто резервирование в выбранную папку на вашем устройстве</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Экспорт диагностических данных и конфигурации устройства для отчета об ошибках</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">Коллекция некоторых шаблонов команд</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">Экспорт диагностических данных и конфигурации устройства для отчета об ошибках</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">Если у вас есть какие-либо идеи или предложения по программе, сообщите нам</string>
     <string name="des_font_family" comment="Description under Font family setting item">Изменить стиль шрифта приложения</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">Регулировка размер шрифта, чтобы текст в приложении отображался крупнее или меньше</string>
@@ -445,6 +457,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">При желании свяжите свой аккаунт Google для резервирования в облако</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">Включает плавную прокрутку в выводе оболочки, при нажатии на верхнюю или нижнюю стрелку</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">Правила и рекомендации по использованию aShell You</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Соответствует модели по умолчанию</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Максимальное рассуждение на флагманских моделях</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Легкое рассуждение с быстрыми ответами</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Глубокое рассуждение на способных моделях</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Минимальное мышление для быстрых ответов</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">Когда включено, плитка переключается между состояниями ВКЛ и ВЫКЛ при каждом нажатии, выполняя разные команды для каждого состояния</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">Люди, которые помогли перевести aShellYou</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">Регулировка масштаба элементов UI и размера шрифта</string>
@@ -748,6 +765,9 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">Локальное резервирование</string>
     <string name="local_file" comment="Source option label for picking local backup file">Локальный файл</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">Локальный файл не существует</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">В доступе отказано. Откройте настройки и разрешите доступ к локальной сети обнаружить и подключиться к устройствам через Wi-Fi ADB.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell Вам нужен доступ к локальной сети на Android 17+ для обнаружения служб беспроводной отладки и подключения через Wi-Fi ADB.</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Разрешить доступ к локальной сети</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">Заблокировано</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Размер буфера журнала</string>
     <string name="logcat_cleared" comment="Confirmation toast after clearing logcat buffer view">Журналы очищены</string>
@@ -883,10 +903,10 @@
     <string name="notification_settings" comment="Button label to open system notification settings screen">Настройки уведомлений</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">Если вы не можете ввести код сопряжения из уведомления, возможно, вам нужно будет изменить панель уведомлений на Android. Чтобы изменить стиль уведомлений, перейдите к Настройка уведомлений ~ Стиль уведомлений. В противном случае вы можете не ввести код сопряжения из сообщения.</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">Стили уведомлений</string>
-    <string name="official_website" comment="Description under Website button in About screen">Официальный вебсайт</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Официальный Wiki</string>
     <string name="off">Выключить</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">\"Выкл\"</string>
+    <string name="official_website" comment="Description under Website button in About screen">Официальный вебсайт</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">Официальный Wiki</string>
     <string name="ok">ОК</string>
     <string name="oldest" comment="Sorting option">Найстаріший</string>
     <string name="on">Включить</string>
@@ -956,6 +976,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Пожалуйста, выберите файл с расширением \".ashellyou\"</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Выбрать цвет</string>
     <string name="pin_all">Закрепить выбранное</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] скрыть и pm раскрыть требует разрешения MANAGE_USERS на не-корневой Android. Вместо этого используйте pm отключает пользователя --user 0 &lt;package&gt; или переключитесь в режим root.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Порт</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s остановлен</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Разрешить общий доступ через Wi-Fi</string>
@@ -1297,6 +1318,7 @@
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">Данные слота неизвестны</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">Плавная прокрутка</string>
     <string name="sort">Сортировать</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Специальное издание</string>
     <string name="special_thanks">Особая благодарность</string>
     <string name="special_thanks_hidden_api_bypass">Для обхода скрытых ограничений API Android, необходимых для продвинутых функций системного уровня.</string>
     <string name="special_thanks_libsu">Для библиотеки libsu предоставление возможностей выполнения командной строки root.</string>
@@ -1340,6 +1362,7 @@
     <string name="tab" comment="Settings option for terminal tab indentation behavior">Вкладка</string>
     <string name="tag" comment="Field label for custom command category tag/label">Тег</string>
     <string name="tap_to_browse" comment="Card subtitle prompt asking user to tap to select a .zip update file">Нажмите, чтобы найти .zip файл</string>
+    <string name="tap_to_switch_provider" comment="Content description for the active model provider switcher in AI chat">Переключить провайдера модели</string>
     <string name="tcpip_connect_failed" comment="Toast shown when TCP connection to 127.0.0.1 on the detected port is refused. %1$d is replaced with the port number.">Соединение с портом %1$d отказано. Возможно, ADB daemon не находится в режиме прослушивания.</string>
     <string name="tcpip_enable_opened" comment="Shown when the ADB TCP port was opened. ADB restarts to do this, which disconnects wireless debugging. %1$d is the port number.">TCP порт %1$d открыт и TCP/IP режим в локальном ADB готов. Беспроводная отладка была отключена из-за перезапуска ADB.</string>
     <string name="tcpip_enable_pending_hint" comment="Hint on the pairing screen when the user came to open the ADB TCP port. %1$d is the port number.">Соедините это устройство и порт АБР TCP %1$d будут открыты автоматически.</string>
@@ -1361,8 +1384,13 @@
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">Имя темы</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">Предпросмотр темы</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">Тема сохранена и применена</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">Специальное издание</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">Мысль</string>
+    <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Уровень мышления</string>
+    <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Авто</string>
+    <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">Высокий</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Низкий</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Средний</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Выкл</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">Сторонние библиотеки</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">Это приложение</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">Это устройство</string>
@@ -1465,6 +1493,12 @@
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">Не подключен</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">Устройство не подключено из-за беспроводной настройки. Сначала соединить и подключить устройство.</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">Запись в %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">%1$d шаг</item>
+        <item quantity="few">%1$d шага</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шагов</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">%1$d приложение</item>
         <item quantity="few">%1$d приложения</item>
@@ -1567,6 +1601,7 @@
         <item quantity="many">%1$d туннелей к этому устройству остановятся.</item>
         <item quantity="other">%1$d туннелей к этому устройству остановятся.</item>
     </plurals>
+    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">\nДля сборок GitHub добавлен чат-бот с искусственным интеллектом с возможностями выполнения команд (требуется согласие пользователя), управление базой данных приложений и доступ к функциям приложений, таких как плитки быстрых настроек.\nДобавлено Fastboot, ADB Sideload и специальный браузер Logcat\nAdded Port forwarding feature\nДобавлен режим подключения ADB TCP/IP в локальный ADB\nДобавлена ​​функция дублирования экрана Scrcpy в режимах беспроводной настройки и настройки USB\nДобавлена ​​возможность выполнения определенных команд adb, таких как adb tcpip, adb pair, adb connect, adb devices и т. п., через беспроводную настройку (WiFi-ADB) и режим локального ADB TCP/IP\nДобавлен режим TCP для выполнения плитки быстрых настроек\nДобавлен планировщик резервного копирования (только для сборок Github)\nДобавлена ​​возможность выбирать и копировать текст непосредственно с вывода оболочки\nУлучшен просмотр закладок\nДобавлены настройки UI приложения и масштаба шрифта с функцией автоматического зумирования\nДобавлена ​​возможность изменять шрифт типографии программы с возможностью импорта файлов шрифтов пользователя\nДобавлена ​​опция запуска локального экрана ADB в качестве рабочего места по умолчанию\nДобавлены многие значки в функцию выбора значков плиток QS\nИконка приложения теперь оформлена в соответствии с цветовой схемой Material You\nДобавлены проверки на наличие недействительных или несуществующих каталогов при использовании команд ADB, таких как cd\nДобавлено Политика конфиденциальности по обработке данных пользователей\nМного улучшений UI и UX\nИсправлено множество ошибок</string>
     <string name="changelog_v7_4_0">\nТеперь вы можете искать под настройки на экранах настроек\nДобавлены стили палитры для цветовых схем\nДобавлена ​​опция установки языка приложения прямо в приложении</string>
     <string name="changelog_v7_3_0">\nУлучшен пользовательский интерфейс в журнале изменений\nДобавлены переводчики в раздел О программе.\nДобавлен экран лицензий, показывающий подробную информацию о лицензии приложения и других библиотек, использующих приложение</string>

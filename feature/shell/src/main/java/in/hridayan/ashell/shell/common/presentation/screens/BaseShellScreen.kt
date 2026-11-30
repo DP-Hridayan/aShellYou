@@ -1146,13 +1146,15 @@ private fun OutputCard(
                         }
                     }
 
-                    VerticalScrollbar(
-                        listState = listState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .fillMaxHeight()
-                            .width(4.dp)
-                    )
+                    Box(modifier = Modifier.matchParentSize()) {
+                        VerticalScrollbar(
+                            listState = listState,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .width(4.dp)
+                        )
+                    }
                 }
             }
         }

@@ -72,13 +72,15 @@ fun QRImage(
     modifier: Modifier = Modifier,
     qrBitmap: Bitmap,
     isWifiConnected: Boolean = false,
+    hasLocalNetworkAccess: Boolean = true,
     isExpired: Boolean = false,
     onRetry: () -> Unit = {},
+    onRequestLocalNetwork: () -> Unit = {},
     wifiAdbState: WifiAdbState = WifiAdbState.Idle
 ) {
     val qrImage = qrBitmap.asImageBitmap()
     val popIn = rememberPopIn(qrBitmap)
-    val wifiMorphRotation = rememberWifiMorphRotation(isWifiConnected)
+    val wifiMorphRotation = rememberWifiMorphRotation(isWifiConnected && hasLocalNetworkAccess)
     val morph = remember {
         Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided)
     }
@@ -120,6 +122,25 @@ fun QRImage(
                 Icon(
                     painter = painterResource(R.drawable.ic_no_wifi),
                     contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(OVERLAY_ICON_SIZE)
+                )
+            }
+
+            return@Box
+        }
+
+        if (!hasLocalNetworkAccess) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = SCRIM_ALPHA))
+                    .clickable(onClick = withHaptic { onRequestLocalNetwork() }),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shield),
+                    contentDescription = stringResource(R.string.local_network_access_title),
                     tint = Color.Black,
                     modifier = Modifier.size(OVERLAY_ICON_SIZE)
                 )

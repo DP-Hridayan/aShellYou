@@ -37,7 +37,8 @@ fun TcpIpUnavailableDialog(
     onCopyCommand: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    onUseWirelessDebugging: (() -> Unit)? = null
+    onUseWirelessDebugging: (() -> Unit)? = null,
+    refusedPort: Int? = null
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -63,6 +64,18 @@ fun TcpIpUnavailableDialog(
                 )
 
                 Spacer(modifier = Modifier.height(15.dp))
+
+                if (refusedPort != null) {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.tcpip_connect_failed, refusedPort),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
                 DialogBodyText(text = stringResource(R.string.tcpip_not_available_instructions))
 

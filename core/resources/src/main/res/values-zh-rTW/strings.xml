@@ -20,6 +20,8 @@
     <string name="adb_connection_channel_name" comment="Android notification channel name in System Settings for active ADB connections">ADB 連線</string>
     <string name="adb_connection_description" comment="Notification body text indicating an active background Wi-Fi ADB connection">正在維持 Wi-Fi ADB 連線</string>
     <string name="adb_daemon_restarted" comment="Output line shown after an adb command such as tcpip or reboot makes the device ADB daemon restart, which ends the current connection">adbd 已重新啟動，目前連線已中斷</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
     <string name="adb_direct_connection_note" comment="Output line for the adb version command explaining the app talks to the device ADB daemon directly instead of through a desktop ADB server">直接連線至裝置的 ADB daemon，不使用 ADB 伺服器</string>
     <string name="adb_disconnected_from" comment="Output line confirming the ADB connection to the given host and port was closed">已中斷與 %1$s 的連線</string>
     <string name="adb_failed_to_connect_to" comment="Output line shown when an adb connect command could not reach the given host and port">無法連線至 %1$s</string>
@@ -51,10 +53,16 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">新增項目</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">新增設定檔</string>
     <string name="additional_settings" comment="Category header in app settings">其他設定</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">Tool output</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">助理技能</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Thought for &lt;1s</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
     <string name="ai_agent_shortcut">AI 助理</string>
     <string name="ai_agent_shortcut_long_label">AI ADB 助理</string>
-    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AI Shell 助理</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">快取保留天數</string>
     <string name="ai_cache_enabled" comment="Toggle setting title to enable/disable caching of AI model responses">啟用快取</string>
     <string name="ai_chat_allow" comment="Button in AI chat approval dialog to allow AI to execute a single proposed command">允許</string>
@@ -73,6 +81,7 @@
     <string name="ai_prompt_suggestion_2" comment="Clickable suggestion chip prompt in AI chat for listing installed package names">列出所有已安裝的套件</string>
     <string name="ai_prompt_suggestion_3" comment="Clickable suggestion chip prompt in AI chat for creating Quick Settings tiles">協助我建立快速設定磚</string>
     <string name="ai_session_search_hint" comment="Placeholder text in AI chat session search bar">搜尋對話…</string>
+    <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AI Shell 助理</string>
     <string name="ai_theme_prompt_hint" comment="Placeholder text in AI theme generator prompt field showing sample prompts">例如：賽博龐克霓虹城市、深色模式、高對比</string>
     <string name="all">全部</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">所有資料</string>
@@ -88,6 +97,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">一律允許完全相符的指令</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">分析</string>
     <string name="analysis_failed">分析失敗</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 restricts direct non-root pm uninstall for system apps. aShell You includes a built-in workaround so pm uninstall, cmd package uninstall, and adb uninstall keep working across Shizuku, TCP/IP, Wi-Fi ADB, and OTG. Restore any removed system app anytime with cmd package install-existing. Legacy commands like pm hide still require root (use pm disable-user --user 0 instead).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB notice</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API 金鑰</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API 金鑰已儲存</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">需要 API 金鑰</string>
@@ -138,6 +149,7 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">平衡</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">基頻版本</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">基本 Shell</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">電量</string>
     <string name="battery_saver" comment="Device system battery saver mode label">省電模式</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">行為</string>
@@ -268,13 +280,12 @@
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">輸入 ADB 指令</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">指令</string>
     <string name="community_and_support" comment="Category header for community and documentation links in feature guides">社群與支援</string>
-    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">設定儲存資料夾</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">設定</string>
+    <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">設定儲存資料夾</string>
     <string name="confirm">確認</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">警告！此操作無法復原。
 確定要刪除所有書籤嗎？</string>
     <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">即將使用 %2$s 刷寫 %1$s。此操作無法復原。</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">連線與 Shell</string>
     <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">確認刷寫自訂分割區</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">確認刪除</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">確定要移除「%1$s」嗎？若目前正在使用此字型，應用程式將改回系統字型。</string>
@@ -296,6 +307,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">已連線</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">已連線的裝置</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">正在連線…</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">連線與 Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">連線錯誤</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">連線失敗</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">連線中斷</string>
@@ -397,8 +409,8 @@
     <string name="des_enable_cloud_auto_backup" comment="Description under Auto backup to Google Drive toggle setting">自動備份至你的 Google 雲端硬碟帳戶</string>
     <string name="des_enable_direct_download" comment="Description under Enable direct apk download setting">開啟後，會直接在應用程式內從 GitHub 下載更新。關閉後則前往 GitHub Releases 頁面手動下載。</string>
     <string name="des_enable_local_auto_backup" comment="Description under Auto backup to local storage toggle setting">自動備份至裝置上選定的資料夾</string>
-    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">匯出診斷資訊與裝置設定，以便回報問題</string>
     <string name="des_examples" comment="Description under Command templates item in navigation menu">指令範本集合</string>
+    <string name="des_export_configuration" comment="Description under Export configuration item in logs and configuration screen">匯出診斷資訊與裝置設定，以便回報問題</string>
     <string name="des_feature_request" comment="Description under Feature request item in About menu">如果你有任何想法或建議，歡迎告訴我們</string>
     <string name="des_font_family" comment="Description under Font family setting item">變更應用程式的字型樣式</string>
     <string name="des_font_size" comment="Description under Font size multiplier setting item">調整字型大小，讓應用程式文字變大或變小</string>
@@ -452,6 +464,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">可選擇連結 Google 帳戶以使用雲端備份</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">點選 Shell 輸出中的頂端或底端箭頭時啟用平滑捲動</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">使用 aShell You 的規則與指南</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Matches model defaults</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Maximum reasoning on flagship models</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Light reasoning with fast replies</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Deeper reasoning on capable models</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Minimal thinking for quickest answers</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">啟用後，每次點選此磚都會在開啟與關閉狀態間切換，並依狀態執行不同指令</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">協助翻譯 aShellYou 的人員</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">調整介面元素與字型大小</string>
@@ -762,6 +779,9 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">本機備份</string>
     <string name="local_file" comment="Source option label for picking local backup file">本機檔案</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">本機檔案不存在</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">Access was denied. Open Settings and allow Local network access to discover and connect to devices over Wi-Fi ADB.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You needs Local network access on Android 17+ to discover Wireless Debugging services and connect over Wi-Fi ADB.</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Allow local network access</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">已鎖定</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Log 緩衝區大小</string>
     <string name="logcat_cleared" comment="Confirmation toast after clearing logcat buffer view">Log 已清除</string>
@@ -898,10 +918,10 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="notification_settings" comment="Button label to open system notification settings screen">通知設定</string>
     <string name="notification_style_error" comment="Troubleshooting guide text explaining Xiaomi/MIUI notification shade issues with entering pairing code">若無法從通知輸入配對碼，可能需要將通知面板變更為 Android 樣式。請前往「通知設定」&gt;「通知樣式」進行變更。否則你可能無法從通知輸入配對碼。</string>
     <string name="notification_styles" comment="Settings preference title for notification shade style options">通知樣式</string>
-    <string name="official_website" comment="Description under Website button in About screen">官方網站</string>
-    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">官方 Wiki</string>
     <string name="off">關閉</string>
     <string name="off_state" comment="Quick Settings tile toggle state label">關閉</string>
+    <string name="official_website" comment="Description under Website button in About screen">官方網站</string>
+    <string name="official_wiki" comment="Title for official GitHub wiki link in feature guides bottom sheet">官方 Wiki</string>
     <string name="ok">確定</string>
     <string name="oldest" comment="Sorting option">最舊</string>
     <string name="on">開啟</string>
@@ -973,6 +993,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">請選擇副檔名為 .ashellyou 的檔案</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">選取顏色</string>
     <string name="pin_all">釘選所選項目</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">連接埠</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s 已停止</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">允許透過 Wi-Fi 分享</string>
@@ -1318,6 +1339,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="slot_data_unknown" comment="Status text when device A/B slot information cannot be retrieved over fastboot">Slot 資料未知</string>
     <string name="smooth_scrolling" comment="Settings toggle preference title to enable smooth scrolling animation in terminal">平滑捲動</string>
     <string name="sort">排序</string>
+    <string name="special_edition" comment="Label shown on immutable designer special theme pill">特別版</string>
     <string name="special_thanks">特別感謝</string>
     <string name="special_thanks_hidden_api_bypass">感謝協助繞過 Android 隱藏 API 限制，這對進階系統功能至關重要。</string>
     <string name="special_thanks_libsu">感謝提供 libsu 程式庫，讓應用程式能執行 Root Shell 指令。</string>
@@ -1362,6 +1384,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="tab" comment="Settings option for terminal tab indentation behavior">分頁</string>
     <string name="tag" comment="Field label for custom command category tag/label">標籤</string>
     <string name="tap_to_browse" comment="Card subtitle prompt asking user to tap to select a .zip update file">點選以瀏覽 ZIP 檔案</string>
+    <string name="tap_to_switch_provider" comment="Content description for the active model provider switcher in AI chat">Switch model provider</string>
     <string name="tcpip_connect_failed" comment="Toast shown when TCP connection to 127.0.0.1 on the detected port is refused. %1$d is replaced with the port number.">連線至連接埠 %1$d 遭拒。ADB daemon 可能未在監聽。</string>
     <string name="tcpip_enable_opened" comment="Shown when the ADB TCP port was opened. ADB restarts to do this, which disconnects wireless debugging. %1$d is the port number.">TCP 連接埠 %1$d 已開啟，本機 ADB 的 TCP/IP 模式已就緒。由於 ADB 已重新啟動，無線偵錯連線已中斷。</string>
     <string name="tcpip_enable_pending_hint" comment="Hint on the pairing screen when the user came to open the ADB TCP port. %1$d is the port number.">配對此裝置後，ADB 將自動開啟 TCP 連接埠 %1$d。</string>
@@ -1387,8 +1410,13 @@ adb tcpip 5555
     <string name="theme_name" comment="Label for the text field where user can edit the name of an imported theme">主題名稱</string>
     <string name="theme_preview" comment="Title for the bottom sheet showing preview of an imported theme">主題預覽</string>
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">主題已儲存並套用</string>
-    <string name="special_edition" comment="Label shown on immutable designer special theme pill">特別版</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">思考中</string>
+    <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Thinking level</string>
+    <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Auto</string>
+    <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">High</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Low</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Medium</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Off</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">第三方程式庫</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">此應用程式</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">此裝置</string>
@@ -1491,6 +1519,9 @@ adb tcpip 5555
     <string name="wireless_not_connected" comment="Status banner shown when target device is not connected over Wireless Debugging">未連線</string>
     <string name="wireless_not_connected_message" comment="Instructional body text advising user to pair and connect device first">裝置尚未透過無線偵錯連線。請先配對並連線裝置。</string>
     <string name="writing_to_partition" comment="%1$s = partition name. Progress status after the image was sent while the bootloader writes it">正在寫入 %1$s…</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="other">%1$d 個應用程式</item>
     </plurals>
@@ -1542,6 +1573,7 @@ adb tcpip 5555
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">與此裝置的連線中斷時，%1$d 個通道將停止。</item>
     </plurals>
+    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">
 GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、管理應用程式資料庫，以及使用快速設定磚等功能。
 新增 Fastboot、ADB 側載與專用 Logcat 檢視器。

@@ -26,10 +26,10 @@ import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.navigateBack
 import `in`.hridayan.ashell.core.presentation.components.scaffold.AppScaffold
+import `in`.hridayan.ashell.core.presentation.permission.rememberLocalNetworkAccess
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.portforward.presentation.components.dialog.ChoiceDialog
 import `in`.hridayan.ashell.portforward.presentation.components.dialog.ConfirmDialog
-import `in`.hridayan.ashell.portforward.presentation.permission.rememberLocalNetworkAccess
 import `in`.hridayan.ashell.portforward.presentation.viewmodel.PortForwardSettingsDialog
 import `in`.hridayan.ashell.portforward.presentation.viewmodel.PortForwardSettingsViewModel
 import `in`.hridayan.settingsgraph.ui.SettingsColumn

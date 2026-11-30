@@ -17,10 +17,12 @@ dependencies {
     implementation(project(":core:navigation"))
 
     api(libs.androidx.biometric)
+    implementation(libs.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.core.ktx)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.material)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)

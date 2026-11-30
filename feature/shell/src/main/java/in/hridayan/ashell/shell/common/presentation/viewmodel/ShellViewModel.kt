@@ -20,6 +20,7 @@ import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.core.common.domain.tools.FindAppPackageTool
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.ActiveProviderKeyStatus
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.AnalyzeCommandUseCase
@@ -383,12 +384,8 @@ class ShellViewModel @Inject constructor(
         }
     }
 
-    private fun tcpIpEdgeCaseOrNull(): WifiAdbEvent? {
-        if (!TcpIpUtils.isDeveloperOptionsEnabled(appContext)) return WifiAdbEvent.DeveloperOptionsOff
-        if (!TcpIpUtils.isUsbDebuggingEnabled(appContext)) return WifiAdbEvent.UsbDebuggingOff
-        if (!TcpIpUtils.isTcpModeAvailable()) return WifiAdbEvent.TcpIpUnavailable
-        return null
-    }
+    private fun tcpIpEdgeCaseOrNull(): WifiAdbEvent? =
+        TcpIpUtils.resolveUnavailableEvent(appContext)
 
     private suspend fun connectAndRunTcpIpCommand() {
         val port = TcpIpUtils.getAdbTcpPort()
@@ -503,7 +500,7 @@ class ShellViewModel @Inject constructor(
     )
 
     private fun String.removeAdbShellPrefix(): String {
-        return this.removePrefix("adb shell")
+        return ShellCommandNormalizer.normalize(this)
     }
 
     private fun filterDuplicateHistoryEntries(

@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.shell.wifi_adb_shell.data.executor
 import android.content.Context
 import `in`.hridayan.ashell.core.common.domain.model.OutputLine
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.repository.WifiAdbRepositoryImpl.ConnectionListener
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.repository.WifiAdbRepositoryImpl.PairingListener
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.net.InetAddress
 import kotlin.coroutines.resume
 
 private const val DEVICE_LIST_HEADER = "List of devices attached"
@@ -96,6 +98,10 @@ class AdbHostCommandExecutor(private val context: Context) {
         command: AdbCommand.Host.Connect,
         repository: WifiAdbRepository
     ) {
+        if (isLanPermissionMissing(command.ip)) {
+            emit(errorLine(R.string.local_network_access_denied))
+            return
+        }
         val address = command.ip + ADDRESS_SEPARATOR + command.port
         val connected = suspendCancellableCoroutine { continuation ->
             repository.connect(
@@ -136,6 +142,10 @@ class AdbHostCommandExecutor(private val context: Context) {
         command: AdbCommand.Host.PairDevice,
         repository: WifiAdbRepository
     ) {
+        if (isLanPermissionMissing(command.ip)) {
+            emit(errorLine(R.string.local_network_access_denied))
+            return
+        }
         val address = command.ip + ADDRESS_SEPARATOR + command.port
         val paired = suspendCancellableCoroutine { continuation ->
             repository.pair(
@@ -159,6 +169,11 @@ class AdbHostCommandExecutor(private val context: Context) {
         } else {
             emit(errorLine(R.string.adb_failed_to_pair_with, address))
         }
+    }
+
+    private fun isLanPermissionMissing(ip: String): Boolean {
+        val isLoopback = runCatching { InetAddress.getByName(ip).isLoopbackAddress }.getOrDefault(false)
+        return !isLoopback && !LocalNetworkPermission.isGranted(context)
     }
 
     private fun appVersionLine(): String {

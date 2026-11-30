@@ -102,6 +102,13 @@ class ParseAdbCommandUseCase @Inject constructor() {
 
             SUB_LOGCAT -> AdbCommand.Shell(joinTokens(SUB_LOGCAT, arguments))
 
+            SUB_UNINSTALL ->
+                if (arguments.isBlank()) {
+                    AdbCommand.Unsupported(SUB_UNINSTALL, UnsupportedHint.USE_PM_UNINSTALL)
+                } else {
+                    AdbCommand.Shell("pm uninstall ${arguments.trim()}")
+                }
+
             else -> null
         }
 

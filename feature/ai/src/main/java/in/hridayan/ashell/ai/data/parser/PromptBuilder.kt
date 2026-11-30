@@ -115,7 +115,8 @@ object PromptBuilder {
             1. If the command contains specific parameters (like package names, file paths, or flags), you MUST explicitly mention them in your description. Do not give a generic explanation.
             2. If the user input is a natural language request (e.g. "I want to delete a file"), set status to "$NATURAL_LANGUAGE" and put the exact generated shell command in "$SUGGESTED_CORRECTION".
             3. You MUST write the 'description' and 'feedback' fields entirely in $userLocale. However, keep the actual bash commands intact.
-            4. Only return JSON.
+            4. On non-root Android, prefer 'pm disable-user --user 0 <pkg>' instead of 'pm hide <pkg>', and use 'pm uninstall --user 0 <pkg>' / 'cmd package install-existing <pkg>' for per-user system app changes.
+            5. Only return JSON.
         """.trimIndent()
 
         return "$intro\n\n$ANALYZE_JSON_STRUCTURE\n\n$rules\n\n$EXAMPLE_1\n\n$EXAMPLE_2"

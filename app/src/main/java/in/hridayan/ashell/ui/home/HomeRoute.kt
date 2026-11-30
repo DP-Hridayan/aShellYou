@@ -11,6 +11,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.adbsideload.presentation.viewmodel.SideloadViewModel
 import `in`.hridayan.ashell.core.common.domain.model.FastbootState
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
+import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
@@ -30,6 +31,8 @@ import `in`.hridayan.ashell.ui.navigation.NavDeepLinkViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeRoute(
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {},
     homeViewModel: HomeViewModel = hiltViewModel(),
     otgViewModel: OtgViewModel = hiltViewModel(),
     wifiAdbViewModel: WifiAdbViewModel = hiltViewModel(),
@@ -45,6 +48,7 @@ fun HomeRoute(
     val wifiAdbDevice by wifiAdbViewModel.currentDevice.collectAsState()
     val settings = LocalSettings.current
     val localAdbWorkingMode = settings[SettingsKeys.LocalAdbWorkingMode]
+    val hideA17AdbNotice = settings[SettingsKeys.HideAndroid17AdbNotice]
     val isLogcatRunning by navDeepLinkViewModel.sessionHolder.isRunning.collectAsState()
     val tunnelStatus by homeViewModel.tunnelStatus.collectAsState()
 
@@ -56,6 +60,10 @@ fun HomeRoute(
     HomeScreen(
         localAdbWorkingMode = localAdbWorkingMode,
         isLogcatRunning = isLogcatRunning,
+        isUpdateAvailable = isUpdateAvailable,
+        showA17AdbNotice = !hideA17AdbNotice,
+        isAndroid17OrAbove = LocalNetworkPermission.isRequired,
+        onDismissA17AdbNotice = { homeViewModel.dismissAndroid17AdbNotice() },
         portForwardStatus = PortForwardCardStatus(
             runningCount = tunnelStatus.runningCount,
             needsAttention = tunnelStatus.needsAttention,
@@ -111,6 +119,7 @@ fun HomeRoute(
         onQsTilesClick = {
             navController.navigate(NavRoutes.TileDashboardScreen)
         },
+        onUpdateClick = onUpdateClick,
         onHelpClick = {
             navController.navigate(NavRoutes.GuidesScreen)
         }

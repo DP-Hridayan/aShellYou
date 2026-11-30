@@ -127,6 +127,11 @@ val preloadedCommands = listOf(
         labels = listOf("package", "optimize", "compile")
     ),
     CommandEntity(
+        command = "cmd package install-existing <package>",
+        description = "Reinstalls an existing system package for the current user after --user 0 uninstall.",
+        labels = listOf("package", "system", "restore", "install")
+    ),
+    CommandEntity(
         command = "cmd statusbar expand-notifications",
         description = "Expands the notification shade.",
         labels = listOf("system", "ui", "notification")
@@ -588,7 +593,8 @@ val preloadedCommands = listOf(
     ),
     CommandEntity(
         command = "pm hide <package>",
-        description = "Hides a package from the launcher.",
+        description = "Hides a package from the launcher (requires root or MANAGE_USERS; " +
+            "use pm disable-user --user 0 <package> without root).",
         labels = listOf("package", "hide")
     ),
     CommandEntity(
@@ -1003,12 +1009,12 @@ val preloadedCommands = listOf(
     ),
     CommandEntity(
         command = "wm overscan <left>,<top>,<right>,<bottom>",
-        description = "Sets overscan for the display.",
+        description = "Sets display overscan (legacy command removed on Android 11+).",
         labels = listOf("system", "display", "ui")
     ),
     CommandEntity(
         command = "wm overscan reset",
-        description = "Resets overscan to default.",
+        description = "Resets display overscan to default (legacy command removed on Android 11+).",
         labels = listOf("system", "display", "ui")
     )
 )

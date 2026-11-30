@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.data.repository
 import `in`.hridayan.ashell.ai.data.local.database.dao.ChatDao
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatMessageEntity
 import `in`.hridayan.ashell.ai.data.local.database.entity.ChatSessionEntity
+import `in`.hridayan.ashell.ai.domain.model.LiveTurnState
 import `in`.hridayan.ashell.ai.domain.repository.ChatRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,14 +16,13 @@ class ChatRepositoryImpl @Inject constructor(
     private val chatDao: ChatDao
 ) : ChatRepository {
 
-    private val _streamingContents = MutableStateFlow<Map<String, String?>>(emptyMap())
-    override val streamingContents: StateFlow<Map<String, String?>> = _streamingContents.asStateFlow()
+    private val _liveTurns = MutableStateFlow<Map<String, LiveTurnState>>(emptyMap())
+    override val liveTurns: StateFlow<Map<String, LiveTurnState>> = _liveTurns.asStateFlow()
 
-    override fun setStreamingContent(sessionId: String, content: String?) {
-        _streamingContents.update { current ->
-            current.toMutableMap().apply {
-                if (content == null) remove(sessionId) else put(sessionId, content)
-            }
+    override fun updateLiveTurn(sessionId: String, transform: (LiveTurnState?) -> LiveTurnState?) {
+        _liveTurns.update { current ->
+            val updated = transform(current[sessionId])
+            if (updated == null) current - sessionId else current + (sessionId to updated)
         }
     }
 

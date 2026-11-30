@@ -4,16 +4,20 @@ import `in`.hridayan.ashell.ai.data.remote.dto.GeminiCandidate
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiContent
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiFunctionResponse
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiPart
+import `in`.hridayan.ashell.ai.data.remote.dto.GeminiRequest
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiResponse
 import `in`.hridayan.ashell.ai.data.remote.dto.GeminiTool
 import `in`.hridayan.ashell.core.common.domain.model.CloudNetworkException
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
+import `in`.hridayan.ashell.core.common.domain.model.ai.LlmStreamEvent
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProviderClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
@@ -37,9 +41,8 @@ private const val UNKNOWN_TOOL_ERROR = "Unknown error"
 private const val SSE_DATA_PREFIX = "data: "
 private const val SSE_DONE = "[DONE]"
 private const val API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-
-private fun encode(content: GeminiContent): String =
-    GeminiRequestMapper.json.encodeToString(GeminiContent.serializer(), content)
+private const val STREAM_SOCKET_TIMEOUT_MS = 60_000L
+private const val STREAM_REQUEST_TIMEOUT_MS = 300_000L
 
 private fun generateContentUrl(model: String, apiKey: String): String =
     "$API_BASE/$model:generateContent?key=$apiKey"
@@ -61,7 +64,7 @@ class GeminiProviderClient @Inject constructor(
     ): String {
         val contents = listOf(GeminiContent(parts = listOf(GeminiPart(text = userPrompt))))
         val candidate = requestCandidate(model, systemPrompt, contents, null, apiKey)
-        return candidate?.content?.parts?.firstOrNull { it.text != null }?.text.orEmpty()
+        return candidate?.content?.let(GeminiRequestMapper::answerText).orEmpty()
     }
 
     override suspend fun completeWithTools(
@@ -82,7 +85,7 @@ class GeminiProviderClient @Inject constructor(
             val toolCalls = candidate.content.toolCalls()
 
             if (toolCalls.isEmpty()) {
-                return candidate.content.parts.firstOrNull { it.text != null }?.text.orEmpty()
+                return GeminiRequestMapper.answerText(candidate.content)
             }
 
             contents.add(candidate.content)
@@ -95,7 +98,8 @@ class GeminiProviderClient @Inject constructor(
         systemPrompt: String,
         history: List<LlmMessage>,
         apiKey: String,
-        tools: List<AiTool>
+        tools: List<AiTool>,
+        thinkingLevel: ThinkingLevel,
     ): LlmMessage {
         val candidate = requestCandidate(
             model = model,
@@ -103,6 +107,8 @@ class GeminiProviderClient @Inject constructor(
             contents = GeminiRequestMapper.mapHistory(history),
             geminiTools = GeminiRequestMapper.mapTools(tools),
             apiKey = apiKey,
+            thinkingLevel = thinkingLevel,
+            includeThoughts = true,
         ) ?: return emptyModelMessage()
 
         return candidate.content.toLlmMessage()
@@ -114,55 +120,41 @@ class GeminiProviderClient @Inject constructor(
         history: List<LlmMessage>,
         apiKey: String,
         tools: List<AiTool>,
-        onChunk: suspend (String) -> Unit
+        thinkingLevel: ThinkingLevel,
+        onEvent: suspend (LlmStreamEvent) -> Unit
     ): LlmMessage {
-        val stream = openStream(model, systemPrompt, history, apiKey, tools, onChunk)
-            ?: return emptyModelMessage()
-
-        return if (stream.toolCalls.isNotEmpty()) {
-            LlmMessage(
-                role = ROLE_MODEL,
-                content = "",
-                toolCalls = stream.toolCalls,
-                rawProviderData = stream.rawProviderData,
-                providerId = provider.id,
-            )
-        } else {
-            LlmMessage(
-                role = ROLE_MODEL,
-                content = stream.text,
-                rawProviderData = encode(
-                    GeminiContent(role = ROLE_MODEL, parts = listOf(GeminiPart(text = stream.text)))
-                ),
-                providerId = provider.id,
-            )
-        }
-    }
-
-    private suspend fun openStream(
-        model: String,
-        systemPrompt: String,
-        history: List<LlmMessage>,
-        apiKey: String,
-        tools: List<AiTool>,
-        onChunk: suspend (String) -> Unit,
-    ): StreamResult? {
         val request = GeminiRequestMapper.createRequest(
             systemPrompt = systemPrompt,
             contents = GeminiRequestMapper.mapHistory(history),
             geminiTools = GeminiRequestMapper.mapTools(tools),
+            model = model,
+            thinkingLevel = thinkingLevel,
+            includeThoughts = true,
         )
-        var result: StreamResult? = null
+        return openStream(model, apiKey, request, onEvent) ?: emptyModelMessage()
+    }
+
+    private suspend fun openStream(
+        model: String,
+        apiKey: String,
+        request: GeminiRequest,
+        onEvent: suspend (LlmStreamEvent) -> Unit,
+    ): LlmMessage? {
+        var result: LlmMessage? = null
 
         try {
             httpClient.preparePost(streamUrl(model, apiKey)) {
+                timeout {
+                    socketTimeoutMillis = STREAM_SOCKET_TIMEOUT_MS
+                    requestTimeoutMillis = STREAM_REQUEST_TIMEOUT_MS
+                }
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.execute { response ->
                 if (response.status != HttpStatusCode.OK) {
                     GeminiResponseHandler.handleError(provider, response)
                 }
-                result = parseSseStream(response.bodyAsChannel(), onChunk)
+                result = parseSseStream(response.bodyAsChannel(), onEvent)
             }
         } catch (e: CloudNetworkException) {
             throw e
@@ -179,11 +171,21 @@ class GeminiProviderClient @Inject constructor(
         contents: List<GeminiContent>,
         geminiTools: List<GeminiTool>?,
         apiKey: String,
+        thinkingLevel: ThinkingLevel = ThinkingLevel.AUTO,
+        includeThoughts: Boolean = false,
     ): GeminiCandidate? {
+        val request = GeminiRequestMapper.createRequest(
+            systemPrompt = systemPrompt,
+            contents = contents,
+            geminiTools = geminiTools,
+            model = model,
+            thinkingLevel = thinkingLevel,
+            includeThoughts = includeThoughts,
+        )
         val response: HttpResponse = try {
             httpClient.post(generateContentUrl(model, apiKey)) {
                 contentType(ContentType.Application.Json)
-                setBody(GeminiRequestMapper.createRequest(systemPrompt, contents, geminiTools))
+                setBody(request)
             }
         } catch (e: Exception) {
             throw CloudNetworkException.NetworkError(e)
@@ -222,30 +224,24 @@ class GeminiProviderClient @Inject constructor(
 
     private suspend fun parseSseStream(
         channel: ByteReadChannel,
-        onChunk: suspend (String) -> Unit
-    ): StreamResult {
-        val text = StringBuilder()
-        val toolCalls = mutableListOf<LlmToolCall>()
-        var rawProviderData = ""
+        onEvent: suspend (LlmStreamEvent) -> Unit
+    ): LlmMessage {
+        val accumulator = GeminiStreamAccumulator()
+        var stop = false
 
-        while (!channel.isClosedForRead) {
-            val line = channel.readLine() ?: break
-            val candidate = decodeCandidate(line) ?: continue
-
-            val calls = candidate.content.toolCalls()
-            if (calls.isNotEmpty()) {
-                toolCalls += calls
-                rawProviderData = encode(candidate.content)
-                break
-            }
-
-            candidate.content.parts.mapNotNull { it.text }.forEach { chunk ->
-                text.append(chunk)
-                onChunk(chunk)
+        while (!channel.isClosedForRead && !stop) {
+            val line = channel.readLine()
+            if (line == null) {
+                stop = true
+            } else {
+                val candidate = decodeCandidate(line)
+                if (candidate != null) {
+                    stop = accumulator.consume(candidate.content, onEvent)
+                }
             }
         }
 
-        return StreamResult(toolCalls, rawProviderData, text.toString())
+        return accumulator.toLlmMessage(provider.id)
     }
 
     /** @return the candidate carried by an SSE line, or null for framing lines and noise. */
@@ -268,23 +264,14 @@ class GeminiProviderClient @Inject constructor(
         val toolCalls = toolCalls()
         return LlmMessage(
             role = ROLE_MODEL,
-            content = if (toolCalls.isEmpty()) {
-                parts.firstOrNull { it.text != null }?.text.orEmpty()
-            } else {
-                ""
-            },
+            content = if (toolCalls.isEmpty()) GeminiRequestMapper.answerText(this) else "",
             toolCalls = toolCalls,
-            rawProviderData = encode(this),
+            rawProviderData = GeminiRequestMapper.encodeContent(this),
             providerId = provider.id,
+            reasoning = GeminiRequestMapper.thoughtText(this),
         )
     }
 
     private fun emptyModelMessage(): LlmMessage =
         LlmMessage(role = ROLE_MODEL, content = "", providerId = provider.id)
-
-    private data class StreamResult(
-        val toolCalls: List<LlmToolCall>,
-        val rawProviderData: String,
-        val text: String
-    )
 }

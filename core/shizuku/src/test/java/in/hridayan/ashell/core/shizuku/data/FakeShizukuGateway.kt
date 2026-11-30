@@ -13,6 +13,8 @@ open class FakeShellUserService(
     private val uid: Int = 2000,
     private val onNewProcess: (Array<String>) -> IShellProcess? = { null }
 ) : IShellUserService {
+    var onUninstallPackage: (String, Int, Boolean, Long) -> String = { _, _, _, _ -> "0:Success" }
+
     override fun asBinder(): IBinder? = null
     override fun destroy() = Unit
     override fun newProcess(
@@ -23,6 +25,13 @@ open class FakeShellUserService(
     ): IShellProcess? = onNewProcess(cmd)
 
     override fun getUid(): Int = uid
+
+    override fun uninstallPackage(
+        packageName: String,
+        userId: Int,
+        keepData: Boolean,
+        versionCode: Long
+    ): String = onUninstallPackage(packageName, userId, keepData, versionCode)
 }
 
 class FakeShizukuGateway(

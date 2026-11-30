@@ -5,59 +5,47 @@ import `in`.hridayan.ashell.core.common.domain.model.ai.ModelTier
 import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 
 /**
- * Static model tables for the providers whose catalogs are stable enough to hardcode.
+ * Static model tables and last-resort seed lists for supported cloud providers.
  *
  * Every model listed here is reachable on the provider's free tier.
- *
- * OpenRouter is deliberately absent: whether a slug is free and whether it supports tools both
- * change frequently, so its chain is discovered from the provider's own catalog at runtime.
- * [openRouterSeedModels] is only the floor used when both the live fetch and the cache fail.
  */
 object AiModelConstants {
 
-    /**
-     * Ordered cheapest and most available first.
-     *
-     * Gemini's stronger flash models are the ones that run out of free quota, and every model that
-     * fails costs a full round trip before the next is tried. Leading with the lite models means the
-     * common case answers on the first attempt instead of after several timeouts.
-     */
     private val geminiQualityModels = listOf(
-        LlmModel("gemini-3.1-flash-lite", supportsTools = true),
-        LlmModel("gemini-3.5-flash-lite", supportsTools = true),
-        LlmModel("gemini-2.5-flash", supportsTools = true),
-        LlmModel("gemini-3.5-flash", supportsTools = true),
-        LlmModel("gemini-3.6-flash", supportsTools = true),
+        LlmModel("gemini-4-hydrogen", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-flash-latest", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-3.8-flash", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-3.6-flash", supportsTools = true, supportsReasoning = false),
+        LlmModel("gemini-flash-lite-latest", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-3.5-flash-lite", supportsTools = true, supportsReasoning = true),
     )
 
     private val geminiLiteModels = listOf(
-        LlmModel("gemini-3.1-flash-lite", supportsTools = true),
-        LlmModel("gemini-3.5-flash-lite", supportsTools = true),
+        LlmModel("gemini-flash-lite-latest", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-3.5-flash-lite", supportsTools = true, supportsReasoning = true),
+        LlmModel("gemini-3.1-flash-lite", supportsTools = true, supportsReasoning = false),
+        LlmModel("gemini-4-hydrogen", supportsTools = true, supportsReasoning = true),
     )
 
     private val groqQualityModels = listOf(
-        LlmModel("openai/gpt-oss-120b", supportsTools = true),
-        LlmModel("llama-3.3-70b-versatile", supportsTools = true),
-        LlmModel("openai/gpt-oss-20b", supportsTools = true),
-        LlmModel("llama-3.1-8b-instant", supportsTools = true),
+        LlmModel("openai/gpt-oss-120b", supportsTools = true, supportsReasoning = true),
+        LlmModel("llama-3.3-70b-versatile", supportsTools = true, supportsReasoning = false),
+        LlmModel("openai/gpt-oss-20b", supportsTools = true, supportsReasoning = true),
+        LlmModel("llama-3.1-8b-instant", supportsTools = true, supportsReasoning = false),
     )
 
     private val groqLiteModels = listOf(
-        LlmModel("llama-3.1-8b-instant", supportsTools = true),
-        LlmModel("openai/gpt-oss-20b", supportsTools = true),
+        LlmModel("llama-3.1-8b-instant", supportsTools = true, supportsReasoning = false),
+        LlmModel("openai/gpt-oss-20b", supportsTools = true, supportsReasoning = true),
     )
 
-    /**
-     * Last-resort roster used only when both the live catalog fetch and its cache fail.
-     *
-     * `openrouter/free` leads because it is a router across whatever is free at the time, so it
-     * keeps working when individual slugs below it have been retired.
-     */
     val openRouterSeedModels = listOf(
-        LlmModel("openrouter/free", supportsTools = true),
-        LlmModel("qwen/qwen3.8-27b:free", supportsTools = true),
-        LlmModel("google/gemma-4-31b-it:free", supportsTools = true),
-        LlmModel("nvidia/nemotron-3.5-lightning:free", supportsTools = true),
+        LlmModel("openrouter/free", supportsTools = true, supportsReasoning = true),
+        LlmModel("qwen/qwen3.8-27b:free", supportsTools = true, supportsReasoning = true),
+        LlmModel("google/gemma-4-31b-it:free", supportsTools = true, supportsReasoning = true),
+        LlmModel("nvidia/nemotron-3.5-lightning:free", supportsTools = true, supportsReasoning = true),
+        LlmModel("nvidia/nemotron-3-super-120b-a12b:free", supportsTools = true, supportsReasoning = true),
+        LlmModel("google/gemma-4-26b-a4b-it:free", supportsTools = true, supportsReasoning = true),
     )
 
     fun models(provider: LlmProvider, tier: ModelTier): List<LlmModel> = when (provider) {
@@ -78,8 +66,14 @@ object AiModelConstants {
         provider: LlmProvider,
         tier: ModelTier,
         toolsRequired: Boolean,
-    ): List<String> = models(provider, tier)
-        .filter { !toolsRequired || it.supportsTools }
-        .map { it.id }
-        .distinct()
+        preferReasoning: Boolean = false,
+    ): List<String> {
+        val eligible = models(provider, tier).filter { !toolsRequired || it.supportsTools }
+        val ordered = if (preferReasoning) {
+            eligible.filter { it.supportsReasoning } + eligible.filterNot { it.supportsReasoning }
+        } else {
+            eligible
+        }
+        return ordered.map { it.id }.distinct()
+    }
 }

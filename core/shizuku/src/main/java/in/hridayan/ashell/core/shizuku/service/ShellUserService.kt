@@ -6,6 +6,7 @@ import android.system.Os
 import androidx.annotation.Keep
 import ashell.core.shizuku.IShellProcess
 import ashell.core.shizuku.IShellUserService
+import `in`.hridayan.ashell.core.pmhelper.SystemPackageUninstaller
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
@@ -40,6 +41,22 @@ class ShellUserService() : IShellUserService.Stub() {
     }
 
     override fun getUid(): Int = Os.getuid()
+
+    override fun uninstallPackage(
+        packageName: String,
+        userId: Int,
+        keepData: Boolean,
+        versionCode: Long
+    ): String {
+        val outcome = SystemPackageUninstaller.uninstall(
+            packageName,
+            userId,
+            keepData,
+            versionCode
+        )
+        val prefix = if (outcome.succeeded) "0:" else "1:"
+        return prefix + outcome.message
+    }
 
     override fun destroy() {
         liveProcesses.forEach { it.destroy() }

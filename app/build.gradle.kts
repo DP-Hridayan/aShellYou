@@ -31,7 +31,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = 64
-        versionName = "v8.1.0-alpha01"
+        versionName = "v8.1.0"
 
         buildConfigField("String", "DIST_FLAVOR_GITHUB", "\"$flavorGitHub\"")
         buildConfigField("String", "DIST_FLAVOR_FDROID", "\"$flavorFDroid\"")

@@ -78,6 +78,7 @@ import `in`.hridayan.ashell.core.presentation.components.card.cardPressRotation
 import `in`.hridayan.ashell.core.presentation.components.dialog.createDialog
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
+import `in`.hridayan.ashell.core.presentation.permission.LocalNetworkAccessState
 import `in`.hridayan.ashell.core.presentation.utils.isKeyboardVisible
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.askUserToEnableWifi
@@ -85,6 +86,10 @@ import `in`.hridayan.ashell.core.utils.isConnectedToWifi
 import `in`.hridayan.ashell.core.utils.registerNetworkCallback
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.core.utils.unregisterNetworkCallback
+import `in`.hridayan.ashell.shell.common.presentation.components.card.LocalNetworkAccessRequestCard
+import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
+import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
+import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.PairingDiscoveryMode
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.card.DiscoveredDeviceCard
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.ConnectionSuccessDialog
@@ -112,6 +117,7 @@ fun PairingOtherDeviceScreen(
     viewModel: WifiAdbViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val res = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val navController = LocalNavController.current
     val dialogManager = LocalDialogManager.current
@@ -120,6 +126,7 @@ fun PairingOtherDeviceScreen(
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     var isWifiConnected by remember { mutableStateOf(context.isConnectedToWifi()) }
+    val localNetworkGate = rememberLocalNetworkGate()
     val wifiAdbState by viewModel.state.collectAsState()
     val savedDevices by viewModel.savedDevices.collectAsState()
     val currentDevice by viewModel.currentDevice.collectAsState()
@@ -208,6 +215,11 @@ fun PairingOtherDeviceScreen(
                     showAlreadyConnected = true
                 }
 
+                is WifiAdbEvent.LocalNetworkPermissionDenied -> {
+                    wasReconnectCancelled = false
+                    showToast(context, res.getString(R.string.local_network_access_denied))
+                }
+
                 else -> {}
             }
         }
@@ -233,8 +245,14 @@ fun PairingOtherDeviceScreen(
         }
     }
 
-    LaunchedEffect(pagerState.settledPage, isWifiConnected) {
-        viewModel.setDiscoveryMode(discoveryModeFor(tabs[pagerState.settledPage], isWifiConnected))
+    LaunchedEffect(pagerState.settledPage, isWifiConnected, localNetworkGate.state.granted) {
+        viewModel.setDiscoveryMode(
+            discoveryModeFor(
+                tab = tabs[pagerState.settledPage],
+                isWifiConnected = isWifiConnected,
+                hasLocalNetworkAccess = localNetworkGate.state.granted
+            )
+        )
     }
 
     DisposableEffect(Unit) {
@@ -341,11 +359,42 @@ fun PairingOtherDeviceScreen(
                         wifiAdbState = wifiAdbState,
                         isWifiConnected = isWifiConnected,
                         onReconnect = { device ->
-                            // If already reconnecting to a different device, mark as cancelled
-                            if (lastReconnectingDeviceId != null && lastReconnectingDeviceId != device.id) {
-                                wasReconnectCancelled = true
+                            val attemptReconnect = {
+                                if (lastReconnectingDeviceId != null && lastReconnectingDeviceId != device.id) {
+                                    wasReconnectCancelled = true
+                                }
+                                viewModel.reconnectToDevice(device)
                             }
-                            viewModel.reconnectToDevice(device)
+                            when (
+                                OwnDevicePairingGate.resolveReconnectAction(
+                                    hasLocalNetworkAccess = localNetworkGate.state.granted,
+                                    isWifiConnected = isWifiConnected
+                                )
+                            ) {
+                                ReconnectAction.PromptLocalNetworkAccess -> {
+                                    localNetworkGate.runOrPrompt {
+                                        if (isWifiConnected) {
+                                            attemptReconnect()
+                                        } else {
+                                            showToast(
+                                                context,
+                                                res.getString(R.string.connect_to_wifi_network)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                ReconnectAction.RequireWifi -> {
+                                    showToast(
+                                        context,
+                                        res.getString(R.string.connect_to_wifi_network)
+                                    )
+                                }
+
+                                ReconnectAction.Reconnect -> {
+                                    attemptReconnect()
+                                }
+                            }
                         },
                         onCancelReconnect = {
                             wasReconnectCancelled = true
@@ -358,11 +407,13 @@ fun PairingOtherDeviceScreen(
 
                     PairingTab.QrPair -> QRPairTab(
                         isWifiConnected = isWifiConnected,
-                        wifiAdbState = wifiAdbState
+                        wifiAdbState = wifiAdbState,
+                        localNetwork = localNetworkGate.state
                     )
 
                     PairingTab.CodePair -> CodePairTab(
                         isWifiConnected = isWifiConnected,
+                        localNetwork = localNetworkGate.state,
                         showAlreadyConnected = showAlreadyConnected,
                         onAlreadyConnectedShown = { showAlreadyConnected = false }
                     )
@@ -526,6 +577,7 @@ fun QRPairTab(
     modifier: Modifier = Modifier,
     isWifiConnected: Boolean,
     wifiAdbState: WifiAdbState,
+    localNetwork: LocalNetworkAccessState,
     viewModel: WifiAdbViewModel = hiltViewModel()
 ) {
     val qrBitmap by viewModel.qrBitmap.collectAsState()
@@ -539,6 +591,20 @@ fun QRPairTab(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
     ) {
+        if (!localNetwork.granted) {
+            item {
+                LocalNetworkAccessRequestCard(
+                    permanentlyDenied = localNetwork.permanentlyDenied,
+                    onRequestPermission = localNetwork.request,
+                    onOpenSettings = localNetwork.openSettings,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 16.dp)
+                        .animateItem()
+                )
+            }
+        }
+
         item {
             CustomCard(
                 modifier = Modifier
@@ -601,8 +667,16 @@ fun QRPairTab(
                         qrBitmap = qrBitmap,
                         modifier = Modifier.padding(25.dp),
                         isWifiConnected = isWifiConnected,
+                        hasLocalNetworkAccess = localNetwork.granted,
                         isExpired = isQrExpired,
                         onRetry = { viewModel.refreshQrPairing() },
+                        onRequestLocalNetwork = {
+                            if (localNetwork.permanentlyDenied) {
+                                localNetwork.openSettings()
+                            } else {
+                                localNetwork.request()
+                            }
+                        },
                         wifiAdbState = wifiAdbState
                     )
                 }
@@ -615,6 +689,7 @@ fun QRPairTab(
 fun CodePairTab(
     modifier: Modifier = Modifier,
     isWifiConnected: Boolean,
+    localNetwork: LocalNetworkAccessState,
     showAlreadyConnected: Boolean = false,
     onAlreadyConnectedShown: () -> Unit = {},
     viewModel: WifiAdbViewModel = hiltViewModel()
@@ -633,6 +708,20 @@ fun CodePairTab(
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (!localNetwork.granted) {
+            item {
+                LocalNetworkAccessRequestCard(
+                    permanentlyDenied = localNetwork.permanentlyDenied,
+                    onRequestPermission = localNetwork.request,
+                    onOpenSettings = localNetwork.openSettings,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                        .animateItem()
+                )
+            }
+        }
+
         item {
             CustomCard(
                 modifier = Modifier
@@ -666,18 +755,26 @@ fun CodePairTab(
         }
 
         item {
-            val status = codePairStatusFor(isWifiConnected, discoveredServices.isNotEmpty())
+            val status = codePairStatusFor(
+                isWifiConnected = isWifiConnected,
+                hasDevices = discoveredServices.isNotEmpty(),
+                hasLocalNetworkAccess = localNetwork.granted
+            )
 
             Text(
                 text = stringResource(
                     when (status) {
                         CodePairStatus.WifiRequired -> R.string.connect_to_wifi_network
+                        CodePairStatus.LocalNetworkRequired -> R.string.local_network_access_title
                         CodePairStatus.Waiting -> R.string.waiting_for_devices
                         CodePairStatus.DeviceFound -> R.string.device_found
                     }
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = if (status == CodePairStatus.WifiRequired) {
+                color = if (
+                    status == CodePairStatus.WifiRequired ||
+                    status == CodePairStatus.LocalNetworkRequired
+                ) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -738,26 +835,32 @@ fun CodePairTab(
 }
 
 /** What the code tab's status line reports. */
-internal enum class CodePairStatus { WifiRequired, Waiting, DeviceFound }
+internal enum class CodePairStatus { WifiRequired, LocalNetworkRequired, Waiting, DeviceFound }
 
-/** Wi-Fi comes first: without it nothing can be discovered, whatever the list still shows. */
-internal fun codePairStatusFor(isWifiConnected: Boolean, hasDevices: Boolean): CodePairStatus = when {
+/** Wi-Fi comes first, then local network access on Android 17+, before scanning or listing devices. */
+internal fun codePairStatusFor(
+    isWifiConnected: Boolean,
+    hasDevices: Boolean,
+    hasLocalNetworkAccess: Boolean = true
+): CodePairStatus = when {
     !isWifiConnected -> CodePairStatus.WifiRequired
+    !hasLocalNetworkAccess -> CodePairStatus.LocalNetworkRequired
     !hasDevices -> CodePairStatus.Waiting
     else -> CodePairStatus.DeviceFound
 }
 
 /**
- * The scan that belongs to [tab], or none when there is no network to scan on.
+ * The scan that belongs to [tab], or none when Wi-Fi or local network access is unavailable.
  *
- * Saved devices does not scan, and losing Wi-Fi stops whichever scan was running, so the pairing
- * screen can drive the whole scan lifecycle from this one mapping.
+ * Saved devices does not scan, and losing Wi-Fi or local network permission stops whichever scan was running,
+ * so the pairing screen can drive the whole scan lifecycle from this one mapping.
  */
 internal fun discoveryModeFor(
     tab: PairingTab,
-    isWifiConnected: Boolean
+    isWifiConnected: Boolean,
+    hasLocalNetworkAccess: Boolean = true
 ): PairingDiscoveryMode = when {
-    !isWifiConnected -> PairingDiscoveryMode.None
+    !isWifiConnected || !hasLocalNetworkAccess -> PairingDiscoveryMode.None
     tab == PairingTab.QrPair -> PairingDiscoveryMode.Qr
     tab == PairingTab.CodePair -> PairingDiscoveryMode.Code
     else -> PairingDiscoveryMode.None

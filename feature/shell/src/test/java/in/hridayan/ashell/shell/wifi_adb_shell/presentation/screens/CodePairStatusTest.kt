@@ -22,6 +22,18 @@ class CodePairStatusTest {
     }
 
     @Test
+    fun `wifi without local network permission requires local network permission`() {
+        assertEquals(
+            CodePairStatus.LocalNetworkRequired,
+            codePairStatusFor(isWifiConnected = true, hasDevices = false, hasLocalNetworkAccess = false)
+        )
+        assertEquals(
+            CodePairStatus.LocalNetworkRequired,
+            codePairStatusFor(isWifiConnected = true, hasDevices = true, hasLocalNetworkAccess = false)
+        )
+    }
+
+    @Test
     fun `wifi with nothing found yet is waiting`() {
         assertEquals(
             CodePairStatus.Waiting,

@@ -159,4 +159,39 @@ class OpenRouterModelSelectorTest {
 
         assertEquals(mapOf("a" to 4096L), OpenRouterModelSelector.contextLengths(catalog))
     }
+
+    @Test
+    fun `records which free models support reasoning parameters`() {
+        val catalog = listOf(
+            model("free/reasoning", params = listOf("tools", "reasoning")),
+            model("free/legacy-reasoning", params = listOf("tools", "include_reasoning")),
+            model("free/standard", params = listOf("tools", "temperature")),
+        )
+
+        val free = OpenRouterModelSelector.toFreeModels(catalog).associateBy { it.id }
+
+        assertTrue(free.getValue("free/reasoning").supportsReasoning)
+        assertTrue(free.getValue("free/legacy-reasoning").supportsReasoning)
+        assertFalse(free.getValue("free/standard").supportsReasoning)
+    }
+
+    @Test
+    fun `prioritizes reasoning capable models ahead of non reasoning models when requested`() {
+        val models = listOf(
+            LlmModel("openrouter/free", supportsTools = true, supportsReasoning = true),
+            LlmModel("free/non-reasoning", supportsTools = true, supportsReasoning = false),
+            LlmModel("free/reasoning", supportsTools = true, supportsReasoning = true),
+        )
+        val contexts = mapOf("free/non-reasoning" to 1_000_000L, "free/reasoning" to 128_000L)
+
+        val chain = OpenRouterModelSelector.chain(
+            models = models,
+            tier = ModelTier.QUALITY,
+            toolsRequired = true,
+            contextLengths = contexts,
+            preferReasoning = true,
+        )
+
+        assertEquals(listOf("openrouter/free", "free/reasoning", "free/non-reasoning"), chain)
+    }
 }

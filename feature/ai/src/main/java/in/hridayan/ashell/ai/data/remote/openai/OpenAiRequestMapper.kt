@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.ai.data.remote.openai
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiFunctionCall
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiFunctionDeclaration
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiMessage
+import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiReasoningConfig
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiRequest
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiSchema
 import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiSchemaProperty
@@ -11,7 +12,9 @@ import `in`.hridayan.ashell.ai.data.remote.openai.dto.OpenAiToolCall
 import `in`.hridayan.ashell.core.common.domain.model.ai.AiTool
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmMessage
 import `in`.hridayan.ashell.core.common.domain.model.ai.LlmToolCall
+import `in`.hridayan.ashell.core.common.domain.model.ai.ThinkingLevel
 import `in`.hridayan.ashell.core.common.domain.model.ai.ToolSchemaType
+import `in`.hridayan.ashell.core.common.domain.provider.LlmProvider
 import kotlinx.serialization.json.Json
 import java.util.Locale
 
@@ -23,6 +26,13 @@ private const val MODEL_ROLE = "model"
 private const val EMPTY_ARGUMENTS = "{}"
 private const val DEFAULT_TEMPERATURE = 0.0f
 private const val DEFAULT_MAX_TOKENS = 8192
+private const val GPT_OSS_PREFIX = "openai/gpt-oss-"
+private const val QWEN_3_PREFIX = "qwen/qwen3"
+private const val REASONING_FORMAT_PARSED = "parsed"
+private const val EFFORT_NONE = "none"
+private const val EFFORT_LOW = "low"
+private const val EFFORT_MEDIUM = "medium"
+private const val EFFORT_HIGH = "high"
 
 /**
  * Translates the app's portable conversation model into OpenAI chat-completions requests.
@@ -74,6 +84,8 @@ internal object OpenAiRequestMapper {
         tools: List<OpenAiTool>?,
         stream: Boolean,
         maxOutputTokens: Int = DEFAULT_MAX_TOKENS,
+        provider: LlmProvider? = null,
+        thinkingLevel: ThinkingLevel = ThinkingLevel.AUTO,
     ): OpenAiRequest = OpenAiRequest(
         model = model,
         messages = messages,
@@ -81,6 +93,9 @@ internal object OpenAiRequestMapper {
         temperature = DEFAULT_TEMPERATURE,
         maxTokens = maxOutputTokens,
         stream = stream,
+        reasoningEffort = groqReasoningEffort(provider, model, thinkingLevel),
+        reasoningFormat = groqReasoningFormat(provider, model),
+        reasoning = openRouterReasoning(provider, thinkingLevel),
     )
 
     fun encodeArguments(toolCall: LlmToolCall): String =
@@ -133,4 +148,36 @@ internal object OpenAiRequestMapper {
 
     private val DEFAULT_ARRAY_ITEMS =
         json.parseToJsonElement("""{"type":"string"}""")
+}
+
+private fun supportsGroqReasoning(model: String): Boolean =
+    model.startsWith(GPT_OSS_PREFIX, ignoreCase = true) ||
+        model.startsWith(QWEN_3_PREFIX, ignoreCase = true)
+
+private fun groqReasoningEffort(
+    provider: LlmProvider?,
+    model: String,
+    thinkingLevel: ThinkingLevel,
+): String? {
+    if (provider != LlmProvider.Groq || !supportsGroqReasoning(model)) return null
+    return when (thinkingLevel) {
+        ThinkingLevel.AUTO -> null
+        ThinkingLevel.OFF ->
+            if (model.startsWith(GPT_OSS_PREFIX, ignoreCase = true)) EFFORT_LOW else EFFORT_NONE
+        ThinkingLevel.LOW -> EFFORT_LOW
+        ThinkingLevel.MEDIUM -> EFFORT_MEDIUM
+        ThinkingLevel.HIGH -> EFFORT_HIGH
+    }
+}
+
+private fun groqReasoningFormat(provider: LlmProvider?, model: String): String? =
+    if (provider == LlmProvider.Groq && supportsGroqReasoning(model)) REASONING_FORMAT_PARSED else null
+
+private fun openRouterReasoning(
+    provider: LlmProvider?,
+    thinkingLevel: ThinkingLevel,
+): OpenAiReasoningConfig? {
+    if (provider != LlmProvider.OpenRouter || thinkingLevel == ThinkingLevel.AUTO) return null
+    val effort = if (thinkingLevel == ThinkingLevel.OFF) EFFORT_NONE else thinkingLevel.id
+    return OpenAiReasoningConfig(effort = effort)
 }

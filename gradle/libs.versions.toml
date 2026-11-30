@@ -81,6 +81,8 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 release-lint-baseline = { id = "release.lint.baseline" }
 scrcpy-server-assets = { id = "scrcpy.server.assets" }
+pm-helper-assets = { id = "pm.helper.assets" }
+pm-helper-packager = { id = "pm.helper.packager" }
 
 [libraries]
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }

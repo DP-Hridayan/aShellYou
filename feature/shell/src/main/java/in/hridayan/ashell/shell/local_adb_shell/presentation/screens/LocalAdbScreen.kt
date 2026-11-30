@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import `in`.hridayan.ashell.core.common.constants.UrlConst
 import `in`.hridayan.ashell.core.common.domain.model.SharedTextHolder
 import `in`.hridayan.ashell.core.common.domain.model.localadb.LocalAdbWorkingMode
-import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
@@ -37,6 +36,8 @@ import `in`.hridayan.ashell.core.utils.ToastUtils.makeToast
 import `in`.hridayan.ashell.core.utils.isShizukuOrPlusInstalled
 import `in`.hridayan.ashell.core.utils.launchShizukuApp
 import `in`.hridayan.ashell.shell.common.domain.model.ShellMode
+import `in`.hridayan.ashell.shell.common.presentation.model.LocalAdbTcpIpDialogAction
+import `in`.hridayan.ashell.shell.common.presentation.model.toLocalAdbTcpIpAction
 import `in`.hridayan.ashell.shell.common.presentation.screens.BaseShellScreen
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.ShellViewModel
 import `in`.hridayan.ashell.shell.local_adb_shell.presentation.components.dialog.DeveloperOptionsOffDialog
@@ -69,20 +70,32 @@ fun LocalAdbScreen(
     val localAdbMode = LocalSettings.current[SettingsKeys.LocalAdbWorkingMode]
     var showShizukuUnavailableDialog by rememberSaveable { mutableStateOf(false) }
     var showTcpIpUnavailableDialog by rememberSaveable { mutableStateOf(false) }
+    var refusedTcpPort by rememberSaveable { mutableStateOf<Int?>(null) }
     var showUsbDebuggingOffDialog by rememberSaveable { mutableStateOf(false) }
     var showDeveloperOptionsOffDialog by rememberSaveable { mutableStateOf(false) }
     val states by shellViewModel.states.collectAsState()
 
     LaunchedEffect(Unit) {
         shellViewModel.tcpIpEvent.collect { event ->
-            when (event) {
-                is WifiAdbEvent.TcpIpUnavailable -> showTcpIpUnavailableDialog = true
-                is WifiAdbEvent.UsbDebuggingOff -> showUsbDebuggingOffDialog = true
-                is WifiAdbEvent.DeveloperOptionsOff -> showDeveloperOptionsOffDialog = true
-                is WifiAdbEvent.TcpIpConnectFailed ->
-                    makeToast(context, res.getString(R.string.tcpip_connect_failed, event.port))
+            when (val action = event.toLocalAdbTcpIpAction()) {
+                is LocalAdbTcpIpDialogAction.ShowTcpIpUnavailable -> {
+                    refusedTcpPort = action.refusedPort
+                    showTcpIpUnavailableDialog = true
+                }
 
-                else -> Unit
+                LocalAdbTcpIpDialogAction.ShowUsbDebuggingOff -> showUsbDebuggingOffDialog = true
+                LocalAdbTcpIpDialogAction.ShowDeveloperOptionsOff ->
+                    showDeveloperOptionsOffDialog = true
+
+                LocalAdbTcpIpDialogAction.ShowPolicyRestrictedToast ->
+                    makeToast(
+                        context,
+                        res.getString(R.string.adb_debugging_restricted_policy) +
+                            " " +
+                            res.getString(R.string.adb_debugging_restricted_policy_hint)
+                    )
+
+                null -> Unit
             }
         }
     }
@@ -183,16 +196,25 @@ fun LocalAdbScreen(
     if (showTcpIpUnavailableDialog) {
         TcpIpUnavailableDialog(
             command = TCPIP_COMMAND,
-            onCopyCommand = { ClipboardUtils.copyToClipboard(text = TCPIP_COMMAND, context = context) },
-            onDismiss = { showTcpIpUnavailableDialog = false },
+            onCopyCommand = {
+                ClipboardUtils.copyToClipboard(text = TCPIP_COMMAND, context = context)
+            },
+            onDismiss = {
+                showTcpIpUnavailableDialog = false
+                refusedTcpPort = null
+            },
             onUseWirelessDebugging = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 {
                     showTcpIpUnavailableDialog = false
-                    navController.navigate(NavRoutes.PairingOwnDeviceScreen(enableTcpIpAfterPairing = true))
+                    refusedTcpPort = null
+                    navController.navigate(
+                        NavRoutes.PairingOwnDeviceScreen(enableTcpIpAfterPairing = true)
+                    )
                 }
             } else {
                 null
-            }
+            },
+            refusedPort = refusedTcpPort
         )
     }
 

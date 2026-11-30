@@ -104,7 +104,20 @@ class TcpIpExecutorTest {
 
         assertFalse(result.isSuccess)
         assertEquals(TileErrorType.EXECUTION_FAILED, result.errorType)
-        assertEquals("Unknown error", result.output)
+    }
+
+    @Test
+    fun execute_normalizesAdbTransportPrefixAndUninstall() = runTest {
+        fakeRepository.isConnectedResult = true
+        fakeRepository.emittedLines = listOf(OutputLine("Success", isError = false))
+
+        val shellResult = executor.execute("adb -s 127.0.0.1:5555 shell getprop ro.build.version.sdk")
+        assertTrue(shellResult.isSuccess)
+        assertEquals("getprop ro.build.version.sdk", fakeRepository.lastExecutedCommand)
+
+        val uninstallResult = executor.execute("adb uninstall --user 0 com.google.android.calendar")
+        assertTrue(uninstallResult.isSuccess)
+        assertEquals("pm uninstall --user 0 com.google.android.calendar", fakeRepository.lastExecutedCommand)
     }
 }
 

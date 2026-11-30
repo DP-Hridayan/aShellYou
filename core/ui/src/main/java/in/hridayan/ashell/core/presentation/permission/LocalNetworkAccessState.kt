@@ -1,4 +1,4 @@
-package `in`.hridayan.ashell.portforward.presentation.permission
+package `in`.hridayan.ashell.core.presentation.permission
 
 /**
  * The state of Android's local network permission, re-read whenever the screen resumes so that a

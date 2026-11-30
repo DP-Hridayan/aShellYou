@@ -17,6 +17,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:pmhelper"))
 
     implementation(libs.annotation)
     implementation(libs.kotlinx.coroutines.android)

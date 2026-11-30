@@ -27,21 +27,36 @@ private const val UNKNOWN_TOOL_ERROR = "Unknown error"
  * Every call is answered, including ones that fail: providers reject a turn where a requested call
  * is left without a result.
  */
-class ChatToolDispatcher @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class ChatToolDispatcher internal constructor(
     private val toolRegistry: ToolRegistry,
     private val settingsRepository: SettingsRepository,
+    private val resolveString: (Int) -> String,
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        toolRegistry: ToolRegistry,
+        settingsRepository: SettingsRepository,
+    ) : this(
+        toolRegistry = toolRegistry,
+        settingsRepository = settingsRepository,
+        resolveString = context::getString,
+    )
     suspend fun dispatch(
         sessionId: String,
         toolCalls: List<LlmToolCall>,
+        onToolStart: (Int, LlmToolCall) -> Unit = { _, _ -> },
+        onToolFinish: (Int, LlmToolCall, String) -> Unit = { _, _, _ -> },
     ): List<LlmToolResponse> {
         val budget = perCallBudget(toolCalls.size)
 
-        return toolCalls.map { call ->
+        return toolCalls.mapIndexed { index, call ->
+            onToolStart(index, call)
+            val result = truncate(execute(sessionId, call), budget)
+            onToolFinish(index, call, result)
             LlmToolResponse(
                 name = call.name,
-                result = truncate(execute(sessionId, call), budget),
+                result = result,
                 toolCallId = call.id,
             )
         }
@@ -55,7 +70,7 @@ class ChatToolDispatcher @Inject constructor(
             val isEnabled = settingsRepository.getBoolean(skill.settingsKey).firstOrNull()
                 ?: skill.settingsKey.default
             if (!isEnabled) {
-                val name = context.getString(skill.displayNameRes)
+                val name = resolveString(skill.displayNameRes)
                 return "Execution Blocked: The user has disabled the \"$name\" skill. " +
                     "Please inform the user."
             }

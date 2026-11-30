@@ -143,4 +143,8 @@ sealed class WifiAdbEvent {
      * @param port The port that was attempted
      */
     data class TcpIpConnectFailed(val port: Int) : WifiAdbEvent()
+
+    data object DebuggingRestrictedByPolicy : WifiAdbEvent()
+
+    data class LocalNetworkPermissionDenied(val address: String? = null) : WifiAdbEvent()
 }

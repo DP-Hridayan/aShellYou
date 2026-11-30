@@ -3,8 +3,11 @@ package `in`.hridayan.ashell.shell.local_adb_shell.data.shell
 import android.content.Context
 import android.util.Log
 import `in`.hridayan.ashell.core.common.domain.model.OutputLine
+import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
+import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuCommandRunner
+import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
 import `in`.hridayan.ashell.shell.common.domain.shell.ShellDirectory
 import kotlinx.coroutines.Dispatchers
@@ -50,24 +53,53 @@ class ShellCommandExecutor(
     }
 
     fun runBasic(commandText: String, context: Context): Flow<OutputLine> = flow {
+        val normalized = ShellCommandNormalizer.normalize(commandText)
         val actualCommand =
-            applyDirectoryChange(commandText, ::startBasic) { emit(it) } ?: return@flow
-
-        emitAll(exec(startBasic(buildCommand(actualCommand))))
+            applyDirectoryChange(normalized, ::startBasic) { emit(it) } ?: return@flow
+        val captured = mutableListOf<OutputLine>()
+        exec(startBasic(buildCommand(actualCommand))).collect { line ->
+            captured += line
+            emit(line)
+        }
+        A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = true) {
+            emit(it)
+        }
     }.flowOn(Dispatchers.IO)
 
     fun runRoot(commandText: String): Flow<OutputLine> = flow {
+        val normalized = ShellCommandNormalizer.normalize(commandText)
         val actualCommand =
-            applyDirectoryChange(commandText, ::startRoot) { emit(it) } ?: return@flow
+            applyDirectoryChange(normalized, ::startRoot) { emit(it) } ?: return@flow
 
         emitAll(exec(startRoot(buildCommand(actualCommand))))
     }.flowOn(Dispatchers.IO)
 
     fun runShizuku(commandText: String): Flow<OutputLine> = flow {
+        val normalized = ShellCommandNormalizer.normalize(commandText)
         val actualCommand =
-            applyDirectoryChange(commandText, ::startShizuku) { emit(it) } ?: return@flow
-
-        emitAll(exec(startShizuku(buildCommand(actualCommand))))
+            applyDirectoryChange(normalized, ::startShizuku) { emit(it) } ?: return@flow
+        val singleSpec = UninstallCommandParser.parse(actualCommand)
+        if (singleSpec != null) {
+            A17ExecutionCompat.collectShizukuSingleUninstall(
+                outputFlow = exec(startShizuku(buildCommand(actualCommand))),
+                shizukuCommandRunner = shizukuCommandRunner,
+                spec = singleSpec,
+                context = context
+            ) { emit(it) }
+            return@flow
+        }
+        val wrapped = A17ExecutionCompat.prepareCommand(
+            buildCommand(actualCommand),
+            A17ExecutionCompat.appApkPath(context)
+        )
+        val captured = mutableListOf<OutputLine>()
+        exec(startShizuku(wrapped)).collect { line ->
+            captured += line
+            emit(line)
+        }
+        A17ExecutionCompat.emitPostExecutionHints(captured, context, isBasicMode = false) {
+            emit(it)
+        }
     }.flowOn(Dispatchers.IO)
 
     private fun startBasic(command: String): Process =
