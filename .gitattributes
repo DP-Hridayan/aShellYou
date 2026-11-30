@@ -1,1 +1,8 @@
 graphify-out/graph.json merge=graphify
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf

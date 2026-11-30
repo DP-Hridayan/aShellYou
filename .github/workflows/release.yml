@@ -52,7 +52,7 @@ jobs:
       - name: Grant Execute Permission to Gradle
         run: chmod +x gradlew
 
-      - name: Build APK and Update Lint Baseline
+      - name: Build Release APKs
         run: ./gradlew assembleGithubRelease assembleFdroidRelease --stacktrace
 
       - name: Upload APKs as Artifacts

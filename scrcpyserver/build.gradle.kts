@@ -50,6 +50,16 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+tasks.withType<Zip>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }
 
 // The server is pure Java, but AGP's built-in Kotlin adds kotlin-stdlib to every module, which grew
