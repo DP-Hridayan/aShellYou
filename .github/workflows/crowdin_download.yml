@@ -41,9 +41,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick jq
 
-      - name: Install Python dependencies
-        run: pip install requests
-
       - name: Generate translators table
         id: translators
         uses: andrii-bodnar/action-crowdin-contributors@v3.2.0
@@ -111,37 +108,14 @@ jobs:
 
           mv "$TEMP_FILE" "$INPUT_FILE"
 
-      - name: Fetch translation progress
-        run: |
-          curl -s \
-            -H "Authorization: Bearer ${{ secrets.CROWDIN_PERSONAL_TOKEN }}" \
-            "https://api.crowdin.com/api/v2/projects/${{ secrets.CROWDIN_PROJECT_ID }}/languages/progress?limit=500" \
-            -o "$RUNNER_TEMP/crowdin_progress_raw.json"
-
-      - name: Generate translation progress JSON
-        run: |
-          OUTPUT_FILE="./app/src/main/assets/crowdin/translation_progress.json"
-
-          jq '
-            [
-              .data[] |
-              {
-                languageId: .data.languageId,
-                languageName: .data.language.name,
-                androidCode: .data.language.androidCode,
-                editorCode: .data.language.editorCode,
-                locale: .data.language.locale,
-                translationProgress: .data.translationProgress,
-                approvalProgress: .data.approvalProgress
-              }
-            ]
-          ' "$RUNNER_TEMP/crowdin_progress_raw.json" > "$OUTPUT_FILE"
-
-      - name: Generate translation SVG
-        run: python .github/scripts/generate_crowdin_svg.py
+      - name: Fetch app-only translation progress
+        run: python .github/scripts/crowdin_app_progress.py --output app/src/main/assets/crowdin/translation_progress.json
         env:
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
           CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+
+      - name: Generate translation SVG
+        run: python .github/scripts/generate_crowdin_svg.py --input app/src/main/assets/crowdin/translation_progress.json
 
       - name: Update README timestamp
         run: |
