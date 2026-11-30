@@ -51,7 +51,17 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">新增項目</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">新增設定檔</string>
     <string name="additional_settings" comment="Category header in app settings">其他設定</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">Tool output</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">助理技能</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Thought for &lt;1s</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <string name="ai_agent_shortcut">AI 助理</string>
     <string name="ai_agent_shortcut_long_label">AI ADB 助理</string>
     <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">AI Shell 助理</string>
@@ -88,6 +98,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">一律允許完全相符的指令</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">分析</string>
     <string name="analysis_failed">分析失敗</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 restricts direct non-root pm uninstall for system apps. aShell You includes a built-in workaround so pm uninstall, cmd package uninstall, and adb uninstall keep working across Shizuku, TCP/IP, Wi-Fi ADB, and OTG. Restore any removed system app anytime with cmd package install-existing. Legacy commands like pm hide still require root (use pm disable-user --user 0 instead).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB notice</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API 金鑰</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API 金鑰已儲存</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">需要 API 金鑰</string>
@@ -452,6 +464,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">可選擇連結 Google 帳戶以使用雲端備份</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">點選 Shell 輸出中的頂端或底端箭頭時啟用平滑捲動</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">使用 aShell You 的規則與指南</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Matches model defaults</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Maximum reasoning on flagship models</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Light reasoning with fast replies</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Deeper reasoning on capable models</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Minimal thinking for quickest answers</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">啟用後，每次點選此磚都會在開啟與關閉狀態間切換，並依狀態執行不同指令</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">協助翻譯 aShellYou 的人員</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">調整介面元素與字型大小</string>
@@ -762,6 +779,9 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">本機備份</string>
     <string name="local_file" comment="Source option label for picking local backup file">本機檔案</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">本機檔案不存在</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">Access was denied. Open Settings and allow Local network access to discover and connect to devices over Wi-Fi ADB.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You needs Local network access on Android 17+ to discover Wireless Debugging services and connect over Wi-Fi ADB.</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Allow local network access</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">已鎖定</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Log 緩衝區大小</string>
     <string name="logcat_cleared" comment="Confirmation toast after clearing logcat buffer view">Log 已清除</string>
@@ -1362,6 +1382,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="tab" comment="Settings option for terminal tab indentation behavior">分頁</string>
     <string name="tag" comment="Field label for custom command category tag/label">標籤</string>
     <string name="tap_to_browse" comment="Card subtitle prompt asking user to tap to select a .zip update file">點選以瀏覽 ZIP 檔案</string>
+    <string name="tap_to_switch_provider" comment="Content description for the active model provider switcher in AI chat">Switch model provider</string>
     <string name="tcpip_connect_failed" comment="Toast shown when TCP connection to 127.0.0.1 on the detected port is refused. %1$d is replaced with the port number.">連線至連接埠 %1$d 遭拒。ADB daemon 可能未在監聽。</string>
     <string name="tcpip_enable_opened" comment="Shown when the ADB TCP port was opened. ADB restarts to do this, which disconnects wireless debugging. %1$d is the port number.">TCP 連接埠 %1$d 已開啟，本機 ADB 的 TCP/IP 模式已就緒。由於 ADB 已重新啟動，無線偵錯連線已中斷。</string>
     <string name="tcpip_enable_pending_hint" comment="Hint on the pairing screen when the user came to open the ADB TCP port. %1$d is the port number.">配對此裝置後，ADB 將自動開啟 TCP 連接埠 %1$d。</string>
@@ -1389,6 +1410,12 @@ adb tcpip 5555
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">主題已儲存並套用</string>
     <string name="special_edition" comment="Label shown on immutable designer special theme pill">特別版</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">思考中</string>
+    <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Thinking level</string>
+    <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Auto</string>
+    <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">High</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Low</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Medium</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Off</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">第三方程式庫</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">此應用程式</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">此裝置</string>
@@ -1542,6 +1569,7 @@ adb tcpip 5555
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">與此裝置的連線中斷時，%1$d 個通道將停止。</item>
     </plurals>
+    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">
 GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、管理應用程式資料庫，以及使用快速設定磚等功能。
 新增 Fastboot、ADB 側載與專用 Logcat 檢視器。
@@ -1794,4 +1822,8 @@ GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、
     <string name="changelog_v0_9_0">
 新增動態 Material 主題。
 重新設計整體介面，帶來全新風格。</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
 </resources>

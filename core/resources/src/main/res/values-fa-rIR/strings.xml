@@ -51,7 +51,18 @@
     <string name="add_new_item" comment="Generic button label to add a new list entry">افزودن مورد جدید</string>
     <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">افزودن پروفایل</string>
     <string name="additional_settings" comment="Category header in app settings">تنظیمات اضافی</string>
+    <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">Tool output</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">مهارت‌های عامل</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Thought for &lt;1s</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Thought for %1$ds</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Thought process</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">View full</string>
+    <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <string name="ai_agent_shortcut">عامل هوش مصنوعی</string>
     <string name="ai_agent_shortcut_long_label">عامل ADB هوش مصنوعی</string>
     <string name="ai_shell_assistant" comment="Title for AI shell assistant feature guide">دستیار شل هوش مصنوعی</string>
@@ -88,6 +99,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">همیشه اجازه دادن دقیق</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">تحلیل</string>
     <string name="analysis_failed">تحلیل ناموفق بود</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 restricts direct non-root pm uninstall for system apps. aShell You includes a built-in workaround so pm uninstall, cmd package uninstall, and adb uninstall keep working across Shizuku, TCP/IP, Wi-Fi ADB, and OTG. Restore any removed system app anytime with cmd package install-existing. Legacy commands like pm hide still require root (use pm disable-user --user 0 instead).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB notice</string>
     <string name="api_key" comment="Label for AI provider API key text input field">کلید API</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">کلید API ذخیره شد</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">کلید API الزامی است</string>
@@ -445,6 +458,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">در صورت تمایل حساب Google خود را برای پشتیبان‌گیری ابری متصل کنید</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">اسکرول نرم در خروجی شل هنگام کلیک روی فلش‌های بالا یا پایین</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">قوانین و دستورالعمل‌ها برای استفاده از aShell You</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Matches model defaults</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Maximum reasoning on flagship models</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Light reasoning with fast replies</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Deeper reasoning on capable models</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Minimal thinking for quickest answers</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">هنگامی که فعال است، کاشی در هر ضربه بین وضعیت روشن و خاموش جابجا می شود و یک دستور متفاوت برای هر حالت اجرا می کند</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">افرادی که به ترجمه aShellYou کمک کردند</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">تنظیم مقیاس عناصر رابط کاربری و اندازه فونت</string>
@@ -748,6 +766,9 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">پشتیبان‌گیری محلی</string>
     <string name="local_file" comment="Source option label for picking local backup file">فایل محلی</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">فایل محلی وجود ندارد</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">دسترسی رد شد. برای شناسایی و اتصال به دستگاه‌ها از طریق Wi-Fi ADB، تنظیمات را باز کرده و دسترسی به شبکه محلی را مجاز کنید.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">برنامه aShell You در اندروید ۱۷ به بالا برای شناسایی سرویس‌های اشکال‌زدایی بی‌سیم و اتصال از طریق Wi-Fi ADB، به دسترسی به شبکه محلی نیاز دارد.</string>
+    <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">اجازه دسترسی به شبکه محلی</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">قفل‌شده</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">اندازه بافر لاگ</string>
     <string name="logcat_cleared" comment="Confirmation toast after clearing logcat buffer view">لاگ‌ها پاک شدند</string>
@@ -1340,6 +1361,7 @@
     <string name="tab" comment="Settings option for terminal tab indentation behavior">تب</string>
     <string name="tag" comment="Field label for custom command category tag/label">برچسب</string>
     <string name="tap_to_browse" comment="Card subtitle prompt asking user to tap to select a .zip update file">برای مرور یک فایل zip. ضربه بزنید</string>
+    <string name="tap_to_switch_provider" comment="Content description for the active model provider switcher in AI chat">Switch model provider</string>
     <string name="tcpip_connect_failed" comment="Toast shown when TCP connection to 127.0.0.1 on the detected port is refused. %1$d is replaced with the port number.">اتصال به پورت %1$d رد شد. ممکن است دیمون ADB در حال گوش دادن نباشد.</string>
     <string name="tcpip_enable_opened" comment="Shown when the ADB TCP port was opened. ADB restarts to do this, which disconnects wireless debugging. %1$d is the port number.">درگاه TCP شماره %1$d باز است و حالت TCP/IP در ADB محلی آماده است. اشکال‌زدایی بی‌سیم به دلیل راه‌اندازی مجدد ADB قطع شد.</string>
     <string name="tcpip_enable_pending_hint" comment="Hint on the pairing screen when the user came to open the ADB TCP port. %1$d is the port number.">این دستگاه را جفت‌سازی کنید تا درگاه TCP شماره %1$d در ADB به‌طور خودکار باز شود.</string>
@@ -1363,6 +1385,12 @@
     <string name="theme_saved_applied" comment="Toast message shown after successfully importing and applying a theme">تم ذخیره و اعمال شد</string>
     <string name="special_edition" comment="Label shown on immutable designer special theme pill">نسخه ویژه</string>
     <string name="thinking" comment="Label for the model's own reasoning, listed alongside tool activity in the AI chat thoughts sheet">در حال تفکر</string>
+    <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Thinking level</string>
+    <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Auto</string>
+    <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">High</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Low</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Medium</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Off</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">کتابخانه‌های شخص ثالث</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">این برنامه</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">این دستگاه</string>
@@ -1533,6 +1561,7 @@
         <item quantity="one">%1$d تونل به این دستگاه متوقف خواهد شد.</item>
         <item quantity="other">%1$d تونل به این دستگاه متوقف خواهند شد.</item>
     </plurals>
+    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">\nبرای نسخه‌های سفارشی گیت‌هاب، چت‌بات هوش مصنوعی با قابلیت اجرای دستورات (نیازمند رضایت کاربر)، مدیریت پایگاه‌داده برنامه و دسترسی به ویژگی‌های برنامه مانند کاشی‌های تنظیمات سریع اضافه شد.\nFastboot، ADB Sideload و نمایشگر اختصاصی Logcat اضافه شد\nویژگی هدایت پورت اضافه شد\nحالت اتصال ADB TCP/IP در ADB محلی اضافه شد\nویژگی بازتاب صفحه Scrcpy در حالت‌های اشکال‌زدایی بی‌سیم و اشکال‌زدایی USB اضافه شد\nقابلیت اجرای برخی دستورات adb مانند adb tcpip، adb pair، adb connect، adb devices و غیره از طریق شل اشکال‌زدایی بی‌سیم (WiFi-ADB) و حالت ADB TCP/IP محلی اضافه شد\nحالت TCP برای اجرای کاشی تنظیمات سریع اضافه شد\nزمان‌بند پشتیبان‌گیری اضافه شد (فقط برای نسخه‌های گیت‌هاب)\nقابلیت انتخاب و کپی کردن متن مستقیماً از خروجی شل اضافه شد\nنمای نشانک‌ها بهبود یافت\nسفارشی‌سازی رابط‌کاربری برنامه و مقیاس فونت با ویژگی مقیاس‌گذاری خودکار اضافه شد\nقابلیت تغییر فونت تایپوگرافی برنامه با امکان وارد کردن فایل‌های فونت کاربر اضافه شد\nگزینه راه‌اندازی صفحه ADB محلی به عنوان محل کار پیش‌فرض اضافه شد\nآیکون‌های زیادی به ویژگی انتخابگر آیکون کاشی QS اضافه شد\nآیکون برنامه اکنون بر اساس طرح رنگی Material You قالب‌بندی شده است\nبررسی‌های مربوط به دایرکتوری‌های نامعتبر یا ناموجود هنگام استفاده از دستورات ADB مانند cd اضافه شد\nخط‌مشی رازداری در خصوص نحوه مدیریت داده‌های کاربر اضافه شد\nبهبودهای فراوان در رابط‌کاربری و تجربه کاربری\nرفع تعداد زیادی از اشکالات</string>
     <string name="changelog_v7_4_0">\nاکنون می‌توانید زیرتنظیمات را در داخل صفحات تنظیمات جستجو کنید\nافزودن سبک‌های پالت برای طرح‌های رنگی\nافزودن گزینه تنظیم مستقیم زبان برنامه در داخل برنامه</string>
     <string name="changelog_v7_3_0">\nبهبود رابط کاربری در صفحه تغییرات\nافزودن مشارکت‌کنندگان ترجمه در بخش درباره\nافزودن صفحه مجوزها که اطلاعات دقیق مجوز درباره برنامه و سایر کتابخانه‌های استفاده شده توسط برنامه را نشان می‌دهد</string>
@@ -1692,4 +1721,8 @@
     <string name="changelog_v0_9_0">
 تم‌سازی پویای متریال اضافه شد.
 کل رابط کاربری برای ایجاد ظاهری تازه بازطراحی شد.</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] Basic shell runs inside the app sandbox and cannot run package manager commands. Switch to Shizuku, Local TCP/IP, Wi-Fi ADB, or Root mode.</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide and pm unhide require MANAGE_USERS permission on non-root Android. Use pm disable-user --user 0 &lt;package&gt; instead, or switch to Root mode.</string>
+    <string name="adb_debugging_restricted_policy" comment="Error message shown when Android Advanced Protection or a device restriction blocks ADB debugging">Debugging is blocked by Android Advanced Protection or a device policy on this device.</string>
+    <string name="adb_debugging_restricted_policy_hint" comment="Guidance explaining how to resolve Android Advanced Protection blocking ADB debugging">Turn off Advanced Protection or enable debugging under device security settings, then try again.</string>
 </resources>
