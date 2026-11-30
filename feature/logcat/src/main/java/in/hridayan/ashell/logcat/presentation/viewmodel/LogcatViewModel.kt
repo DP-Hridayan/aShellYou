@@ -9,16 +9,13 @@ import `in`.hridayan.ashell.core.common.domain.model.LogcatBufferSize
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
-import `in`.hridayan.ashell.core.utils.AppRestartUtils
 import `in`.hridayan.ashell.logcat.data.emitter.LogcatEmitterFactory
 import `in`.hridayan.ashell.logcat.data.packages.PackageUidResolvers
 import `in`.hridayan.ashell.logcat.data.session.LogcatSessionHolder
 import `in`.hridayan.ashell.logcat.domain.model.LogEntry
 import `in`.hridayan.ashell.logcat.domain.model.LogFilter
 import `in`.hridayan.ashell.logcat.domain.model.LogcatPreflightResult
-import `in`.hridayan.ashell.logcat.domain.model.LogcatPreflightResult.NeedsReadLogs
 import `in`.hridayan.ashell.logcat.domain.model.LogcatPreflightResult.Ready
-import `in`.hridayan.ashell.logcat.domain.model.ReadLogsPermission
 import `in`.hridayan.ashell.logcat.domain.repository.LogExportRepository
 import `in`.hridayan.ashell.logcat.domain.repository.LogcatFilterRepository
 import `in`.hridayan.ashell.logcat.domain.usecase.CheckLogcatPreflightUseCase
@@ -63,8 +60,6 @@ class LogcatViewModel @Inject constructor(
 
     val isRunning: StateFlow<Boolean> = sessionHolder.isRunning
 
-    val readLogsGrantCommand: String = ReadLogsPermission.grantCommand(context.packageName)
-
     private val _preflightResult = MutableStateFlow<LogcatPreflightResult?>(null)
     val preflightResult: StateFlow<LogcatPreflightResult?> = _preflightResult.asStateFlow()
 
@@ -98,21 +93,6 @@ class LogcatViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Re-runs the pre-flight after the user claims READ_LOGS was granted.
-     * Keeps the permission dialog open and notifies when it is still missing.
-     */
-    fun confirmReadLogsGranted(mode: Int) {
-        viewModelScope.launch {
-            val result = runPreflight(mode)
-            if (result == NeedsReadLogs) {
-                _uiEvent.emit(LogcatUiEvent.PermissionStillMissing)
-            } else {
-                applyPreflight(result) { LogcatService.start(context) }
-            }
-        }
-    }
-
     private suspend fun runPreflight(mode: Int): LogcatPreflightResult {
         _preflightChecking.value = true
         val result = checkPreflight.check(mode)
@@ -136,11 +116,6 @@ class LogcatViewModel @Inject constructor(
     }
 
     fun stopLogcat() = LogcatService.stop(context)
-
-    fun restartApp() {
-        LogcatService.stop(context)
-        AppRestartUtils.restart(context)
-    }
 
     val shizukuPermissionState: StateFlow<Boolean> =
         shellRepository.shizukuPermissionState()

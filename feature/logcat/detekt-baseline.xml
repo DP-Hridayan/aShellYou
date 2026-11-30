@@ -2,11 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>EmptyCatchBlock:BasicLogcatEmitter.kt$BasicLogcatEmitter${ }</ID>
     <ID>LargeClass:LogcatViewModel.kt$LogcatViewModel : ViewModel</ID>
     <ID>LongMethod:LogcatNotificationHelper.kt$LogcatNotificationHelper$fun createNotification(): Notification</ID>
     <ID>MagicNumber:LogLevelColors.kt$LogLevelColors$0.45f</ID>
-    <ID>SwallowedException:BasicLogcatEmitter.kt$BasicLogcatEmitter$e: IOException</ID>
     <ID>TooManyFunctions:LogcatViewModel.kt$LogcatViewModel : ViewModel</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -9,6 +9,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import `in`.hridayan.ashell.core.common.domain.model.LogcatWorkingMode
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.logcat.data.emitter.LogcatEmitterFactory
@@ -28,7 +29,7 @@ import kotlinx.coroutines.launch
  * whether the LogcatScreen is currently in the back-stack.
  *
  * The service reads [SettingsKeys.LogcatMode] at start time and uses
- * [LogcatEmitterFactory] to select the correct emitter (Basic/Shizuku/Root/Wireless).
+ * [LogcatEmitterFactory] to select the correct emitter (Shizuku/Root/Wireless).
  * Each parsed [LogEntry] is emitted into [LogcatSessionHolder], which the
  * ViewModel subscribes to for real-time display and background buffering.
  */
@@ -102,7 +103,7 @@ class LogcatService : Service() {
 
         collectJob?.cancel()
         collectJob = serviceScope.launch {
-            val mode = settingsRepo.getInt(SettingsKeys.LogcatMode).first()
+            val mode = LogcatWorkingMode.sanitize(settingsRepo.getInt(SettingsKeys.LogcatMode).first())
             val emitter = factory.forMode(mode)
             Log.d(TAG, "Using emitter for logcat mode=$mode: ${emitter::class.simpleName}")
             observeLogs(emitter, sessionHolder.resumePoint()).collect { entry ->

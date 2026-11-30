@@ -1,8 +1,6 @@
 package `in`.hridayan.ashell.logcat.presentation.event
 
 sealed class LogcatUiEvent {
-    data object PermissionStillMissing : LogcatUiEvent()
-
     data class CopyLogs(val text: String, val count: Int) : LogcatUiEvent()
 
     data object CopyTooLarge : LogcatUiEvent()

@@ -13,18 +13,16 @@ import javax.inject.Singleton
  */
 @Singleton
 class LogcatEmitterFactory @Inject constructor(
-    val readLogs: BasicLogcatEmitter,
     val shizuku: ShizukuLogcatEmitter,
     val root: RootLogcatEmitter,
     val wireless: WifiAdbOwnLogcatEmitter,
     val otg: OtgLogcatEmitter,
     val wifiAdb: WifiAdbLogcatEmitter,
 ) {
-    fun forMode(mode: Int): LogcatEmitter = when (mode) {
-        LogcatWorkingMode.READ_LOGS -> readLogs
+    fun forMode(mode: Int): LogcatEmitter = when (LogcatWorkingMode.sanitize(mode)) {
         LogcatWorkingMode.SHIZUKU -> shizuku
         LogcatWorkingMode.ROOT -> root
         LogcatWorkingMode.WIRELESS -> wireless
-        else -> readLogs
+        else -> shizuku
     }
 }

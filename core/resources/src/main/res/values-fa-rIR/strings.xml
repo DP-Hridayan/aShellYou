@@ -776,14 +776,9 @@
     <string name="logcat_filter_level" comment="Filter menu title for selecting logcat log severity levels">سطوح لاگ</string>
     <string name="logcat_filter_search_hint" comment="Placeholder text in logcat search bar">جستجو در پیام‌ها…</string>
     <string name="logcat_is_running" comment="Status banner shown while background logcat collection is active">Logcat در حال اجرا است</string>
-    <string name="logcat_ive_granted_it" comment="Button in logcat permission dialog confirming user ran ADB grant command on PC">من آن را اعطا کرده‌ام</string>
     <string name="logcat_no_logs" comment="Placeholder text in logcat screen when no log entries match current filters">هنوز هیچ لاگی وجود ندارد</string>
     <string name="logcat_notification_channel_description" comment="Android Notification Channel description for logcat background session">هنگام جمع‌آوری فعال لاگ‌ها توسط logcat نمایش داده می‌شود</string>
     <string name="logcat_notification_channel_name" comment="Android Notification Channel name for Logcat background collection">جلسه Logcat</string>
-    <string name="logcat_permission_instructions" comment="Dialog body explaining that logcat is blocked until the READ_LOGS permission is granted via ADB from a computer; followed by the command block">گزارش‌های سیستم نیازمند مجوز READ_LOGS هستند که فقط از طریق کامپیوتر قابل اعطا است. این دستور را اجرا کنید، سپس روی \"اعطا کردم\" ضربه بزنید:</string>
-    <string name="logcat_permission_title" comment="Dialog title for Logcat READ_LOGS permission setup guide; also the label of the logcat source option that needs it">مجوز دسترسی به لاگ</string>
-    <string name="logcat_read_logs_mode_description" comment="Description under the Log access logcat source option; READ_LOGS is an Android permission name">نیازمند مجوز READ_LOGS است که یک بار از طریق کامپیوتر از طریق ADB اعطا می‌شود</string>
-    <string name="logcat_restart_after_grant_message" comment="Dialog body shown after READ_LOGS was granted; the app process must restart before the permission takes effect">مجوز اعطا شد. aShellYou برای خواندن گزارش‌های سیستم نیاز به راه‌اندازی مجدد دارد.</string>
     <string name="logcat_running_description" comment="Notification body text shown while logcat runs in background">aShellYou در حال جمع‌آوری لاگ‌های سیستم در پس‌زمینه است</string>
     <string name="logcat_shortcut_long_label" comment="App launcher shortcut label for launching directly into Logcat Viewer">باز کردن نمایشگر Logcat</string>
     <string name="logcat_source" comment="Setting label for choosing logcat execution engine (Shizuku or Root)">منبع Logcat</string>
@@ -970,7 +965,6 @@
     <string name="path" comment="Field label for file or directory path in file browser properties">مسیر</string>
     <string name="paused" comment="Status badge showing ongoing file transfer or logcat session is paused">مکث‌کرده</string>
     <string name="permission_denied" comment="Error toast when requested Android system permission is denied by user">مجوز رد شد</string>
-    <string name="permission_not_granted_yet" comment="Toast when the user confirms a permission was granted but the system still reports it missing">مجوز هنوز اعطا نشده است</string>
     <string name="permission_optional" comment="Subtext notice indicating requested permissions are non-mandatory">اعطای این مجوزها اختیاری است!</string>
     <string name="permissions" comment="Group header for permissions settings">مجوزها</string>
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">لطفاً فایلی با پسوند .ashellyou انتخاب کنید</string>
@@ -1184,8 +1178,6 @@
     <string name="reset_settings_successful" comment="Toast notification confirming settings have been reset to defaults">بازنشانی تنظیمات موفق</string>
     <string name="resolution" comment="Section title in the video quality sheet for the video's size">وضوح تصویر</string>
     <string name="restart" comment="Button that starts stopped items again">راه‌اندازی مجدد</string>
-    <string name="restart_app" comment="Button that closes and relaunches the app">راه‌اندازی مجدد برنامه</string>
-    <string name="restart_required" comment="Dialog title when the app must be restarted for a change to take effect">راه‌اندازی مجدد الزامی است</string>
     <string name="restore">بازیابی</string>
     <string name="restore_app_data" comment="Button label in backup settings to import and restore data from backup file">بازیابی داده‌های برنامه</string>
     <string name="restore_dialog_message" comment="Warning message in restore dialog that existing database will be overwritten">داده‌های فایل ذخیره شده جایگزین داده‌های فعلی می‌شوند.</string>

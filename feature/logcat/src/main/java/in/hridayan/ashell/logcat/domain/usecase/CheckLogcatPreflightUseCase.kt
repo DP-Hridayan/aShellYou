@@ -24,20 +24,25 @@ import javax.inject.Singleton
  * runs `su id` on [Dispatchers.IO] and may take ~1 s on first call.
  */
 @Singleton
-class CheckLogcatPreflightUseCase @Inject constructor(
+class CheckLogcatPreflightUseCase internal constructor(
     private val shellRepository: ShellRepository,
-    private val checkReadLogs: CheckReadLogsPreflightUseCase,
+    private val isShizukuAlive: () -> Boolean,
 ) {
-    suspend fun check(mode: Int): LogcatPreflightResult = when (mode) {
-        LogcatWorkingMode.READ_LOGS -> checkReadLogs()
+    @Inject
+    constructor(shellRepository: ShellRepository) : this(
+        shellRepository = shellRepository,
+        isShizukuAlive = { Shizuku.pingBinder() },
+    )
+
+    suspend fun check(mode: Int): LogcatPreflightResult = when (LogcatWorkingMode.sanitize(mode)) {
         LogcatWorkingMode.SHIZUKU -> checkShizuku()
         LogcatWorkingMode.ROOT -> checkRoot()
         LogcatWorkingMode.WIRELESS -> checkWireless()
-        else -> Ready
+        else -> checkShizuku()
     }
 
     private fun checkShizuku(): LogcatPreflightResult = when {
-        !Shizuku.pingBinder() -> ShizukuUnavailable
+        !isShizukuAlive() -> ShizukuUnavailable
         !shellRepository.hasShizukuPermission() -> ShizukuPermissionDenied
         else -> Ready
     }

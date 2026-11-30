@@ -14,7 +14,6 @@ import javax.inject.Singleton
 
 /**
  * Logcat emitter that runs logcat as root via `su -c logcat`.
- * Does not require the READ_LOGS permission — root grants full access.
  */
 @Singleton
 class RootLogcatEmitter @Inject constructor() : LogcatEmitter {

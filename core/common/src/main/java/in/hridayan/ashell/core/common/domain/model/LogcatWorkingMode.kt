@@ -5,11 +5,9 @@ package `in`.hridayan.ashell.core.common.domain.model
  *
  * Stored separately from [in.hridayan.ashell.core.common.domain.model.localadb.LocalAdbWorkingMode] so users can run logcat
  * in a different mode than the shell screen (e.g. Shizuku logcat + root shell).
+ * [sanitize] ensures legacy or restored backup values outside [ALL] fall back to [DEFAULT].
  */
 object LogcatWorkingMode {
-    /** Plain app process; needs READ_LOGS granted once via ADB. */
-    const val READ_LOGS = 0
-
     /** Shizuku; full system log, no extra permission. */
     const val SHIZUKU = 1
 
@@ -18,4 +16,10 @@ object LogcatWorkingMode {
 
     /** Own device over Wireless Debugging; no extra permission. */
     const val WIRELESS = 3
+
+    const val DEFAULT = SHIZUKU
+
+    val ALL: List<Int> = listOf(SHIZUKU, ROOT, WIRELESS)
+
+    fun sanitize(mode: Int): Int = if (mode in ALL) mode else DEFAULT
 }

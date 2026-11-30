@@ -165,7 +165,7 @@ sealed class SettingsKeys<out T>(
         SettingsKeys<Int>("LOGCAT_BUFFER_LIMIT_MB", LogcatBufferSize.DEFAULT)
 
     data object LogcatMode :
-        SettingsKeys<Int>("LOGCAT_WORKING_MODE", LogcatWorkingMode.READ_LOGS)
+        SettingsKeys<Int>("LOGCAT_WORKING_MODE", LogcatWorkingMode.DEFAULT)
 
     data object MirrorBitrateUsb : SettingsKeys<Int>("MIRROR_BITRATE_USB", 0)
     data object MirrorBitrateWifi : SettingsKeys<Int>("MIRROR_BITRATE_WIFI", 0)

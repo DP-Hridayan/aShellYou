@@ -55,8 +55,6 @@ import `in`.hridayan.ashell.logcat.presentation.components.bottomsheet.LogEntryD
 import `in`.hridayan.ashell.logcat.presentation.components.bottomsheet.LogcatFilterProfilesBottomSheet
 import `in`.hridayan.ashell.logcat.presentation.components.bottomsheet.LogcatModeBottomSheet
 import `in`.hridayan.ashell.logcat.presentation.components.dialog.DeleteFilterProfileDialog
-import `in`.hridayan.ashell.logcat.presentation.components.dialog.LogcatPermissionDialog
-import `in`.hridayan.ashell.logcat.presentation.components.dialog.ReadLogsRestartDialog
 import `in`.hridayan.ashell.logcat.presentation.components.dialog.RootUnavailableDialog
 import `in`.hridayan.ashell.logcat.presentation.components.dialog.WirelessNotConnectedDialog
 import `in`.hridayan.ashell.logcat.presentation.event.LogcatUiEvent
@@ -99,7 +97,7 @@ fun LogcatScreen(
     val selectionState by viewModel.selection.state.collectAsStateWithLifecycle()
     val isExporting by viewModel.selection.isExporting.collectAsStateWithLifecycle()
 
-    val logcatMode = settings[SettingsKeys.LogcatMode]
+    val logcatMode = LogcatWorkingMode.sanitize(settings[SettingsKeys.LogcatMode])
     val listState = rememberLazyListState()
     val otherDeviceListState = rememberLazyListState()
 
@@ -254,27 +252,6 @@ fun LogcatScreen(
     }
 
     when (preflightResult) {
-        LogcatPreflightResult.NeedsReadLogs -> {
-            LogcatPermissionDialog(
-                grantCommand = viewModel.readLogsGrantCommand,
-                onCopyCommand = {
-                    ClipboardUtils.copyToClipboard(
-                        text = viewModel.readLogsGrantCommand,
-                        context = context
-                    )
-                },
-                onGranted = { viewModel.confirmReadLogsGranted(logcatMode) },
-                onDismiss = { viewModel.consumePreflight() },
-            )
-        }
-
-        LogcatPreflightResult.NeedsRestartForReadLogs -> {
-            ReadLogsRestartDialog(
-                onRestart = { viewModel.restartApp() },
-                onDismiss = { viewModel.consumePreflight() },
-            )
-        }
-
         LogcatPreflightResult.ShizukuUnavailable -> {
             ShizukuUnavailableDialog(
                 onDismiss = { viewModel.consumePreflight() },
@@ -396,7 +373,6 @@ private fun handleUiEvent(
     onPickSaveLocation: (String) -> Unit,
 ) {
     when (event) {
-        LogcatUiEvent.PermissionStillMissing -> toast(context, R.string.permission_not_granted_yet)
         is LogcatUiEvent.CopyLogs -> copyLogs(context, event)
         LogcatUiEvent.CopyTooLarge -> toast(context, R.string.logcat_copy_too_large)
         is LogcatUiEvent.PickSaveLocation -> onPickSaveLocation(event.fileName)

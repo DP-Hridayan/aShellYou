@@ -16,7 +16,6 @@ import javax.inject.Singleton
 
 /**
  * Logcat emitter that runs logcat as the `shell` UID via Shizuku.
- * Does not require the READ_LOGS permission — Shizuku grants full access.
  */
 @Singleton
 class ShizukuLogcatEmitter @Inject constructor(

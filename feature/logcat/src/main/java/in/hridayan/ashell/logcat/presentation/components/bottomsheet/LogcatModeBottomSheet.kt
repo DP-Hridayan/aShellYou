@@ -37,14 +37,9 @@ import `in`.hridayan.ashell.core.presentation.model.ButtonType
 import `in`.hridayan.ashell.core.resources.R
 import kotlinx.coroutines.launch
 
-private data class ModeOption(val value: Int, val labelResId: Int, val descResId: Int? = null)
+private data class ModeOption(val value: Int, val labelResId: Int)
 
 private val modeOptions = listOf(
-    ModeOption(
-        value = LogcatWorkingMode.READ_LOGS,
-        labelResId = R.string.logcat_permission_title,
-        descResId = R.string.logcat_read_logs_mode_description,
-    ),
     ModeOption(LogcatWorkingMode.SHIZUKU, R.string.shizuku),
     ModeOption(LogcatWorkingMode.ROOT, R.string.root),
     ModeOption(LogcatWorkingMode.WIRELESS, R.string.wireless_debugging),
@@ -54,9 +49,8 @@ private val modeOptions = listOf(
  * Selects the logcat execution source for the "This Device" tab, styled like the shell's
  * Connected Device sheet.
  *
- * - Log access → READ_LOGS granted once via ADB; app restart needed after grant
- * - Shizuku / Root → full system log, no permission needed
- * - Wireless Debugging → own phone connected via WiFi ADB, no permission needed
+ * - Shizuku / Root → full system log, no extra permission needed
+ * - Wireless Debugging → own phone connected via WiFi ADB, no extra permission needed
  *
  * WIRELESS mode does NOT navigate anywhere — it just sets the preference.
  * The user must have already paired their device via wireless debugging.
@@ -74,10 +68,11 @@ fun LogcatModeBottomSheet(
     )
     val scope = rememberCoroutineScope()
     val settings = LocalSettings.current
-    var selected by rememberSaveable { mutableIntStateOf(currentMode) }
+    val initialMode = LogcatWorkingMode.sanitize(currentMode)
+    var selected by rememberSaveable { mutableIntStateOf(initialMode) }
 
-    LaunchedEffect(currentMode) {
-        selected = currentMode
+    LaunchedEffect(initialMode) {
+        selected = initialMode
     }
 
     val hideThenDismiss: (onHidden: () -> Unit) -> Unit = { onHidden ->
@@ -123,7 +118,7 @@ fun LogcatModeBottomSheet(
                         onClick = {
                             val chosen = selected
                             settings.set(SettingsKeys.LogcatMode, chosen)
-                            hideThenDismiss { if (chosen != currentMode) onModeChanged(chosen) }
+                            hideThenDismiss { if (chosen != initialMode) onModeChanged(chosen) }
                         },
                     ),
                 ),
@@ -138,7 +133,6 @@ private fun ModeOptions(selected: Int, onSelect: (Int) -> Unit) {
         modeOptions.forEachIndexed { index, option ->
             RadioOptionCard(
                 label = stringResource(option.labelResId),
-                description = option.descResId?.let { stringResource(it) },
                 selected = option.value == selected,
                 index = index,
                 count = modeOptions.size,
