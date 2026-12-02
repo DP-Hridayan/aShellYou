@@ -38,7 +38,7 @@ class PortForwardNotificationBuilder(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(PortForwardIntents.openPorts(context))
+            .apply { PortForwardIntents.openPorts(context)?.let(::setContentIntent) }
 
     private fun NotificationCompat.Builder.applySingle(content: PortForwardNotificationContent.Single) {
         if (content.status == NotificationTunnelStatus.WaitingForDevice) {

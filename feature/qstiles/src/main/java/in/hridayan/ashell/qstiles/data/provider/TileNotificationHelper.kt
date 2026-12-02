@@ -45,21 +45,19 @@ class TileNotificationHelper @Inject constructor(
             TileErrorType.NONE -> return
         }
 
-        val openIntent =
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            } ?: Intent(Intent.ACTION_MAIN).apply {
-                setPackage(context.packageName)
-                addCategory(Intent.CATEGORY_LAUNCHER)
+        val pendingIntent = context.packageManager
+            .getLaunchIntentForPackage(context.packageName)
+            ?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
-
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+            ?.let { openIntent ->
+                PendingIntent.getActivity(
+                    context,
+                    notificationId,
+                    openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_adb)
@@ -67,7 +65,7 @@ class TileNotificationHelper @Inject constructor(
             .setContentText(reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
             .setGroup(GROUP_KEY)
-            .setContentIntent(pendingIntent)
+            .apply { pendingIntent?.let(::setContentIntent) }
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()

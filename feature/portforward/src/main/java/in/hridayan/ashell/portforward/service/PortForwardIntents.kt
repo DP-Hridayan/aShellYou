@@ -19,16 +19,11 @@ internal object PortForwardIntents {
     private const val STOP_REQUEST_BASE = 1_000
     private const val BROWSER_REQUEST_BASE = 2_000
 
-    fun openPorts(context: Context): PendingIntent {
+    fun openPorts(context: Context): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             action = AppDeeplinkHolder.ACTION_OPEN_PORTS
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        } ?: Intent(Intent.ACTION_MAIN).apply {
-            setPackage(context.packageName)
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            action = AppDeeplinkHolder.ACTION_OPEN_PORTS
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        } ?: return null
         return PendingIntent.getActivity(context, OPEN_PORTS_REQUEST, launch, FLAGS)
     }
 

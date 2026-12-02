@@ -41,7 +41,7 @@ class TunnelAlertNotifierImpl @Inject constructor(
             .setSmallIcon(R.drawable.ic_port_forward)
             .setContentTitle(context.getString(R.string.port_forward_alert_stopped, spec.name))
             .setContentText(context.resolve(error.message(spec)))
-            .setContentIntent(PortForwardIntents.openPorts(context))
+            .apply { PortForwardIntents.openPorts(context)?.let(::setContentIntent) }
             .setAutoCancel(true)
             .build()
         context.getSystemService(NotificationManager::class.java)
