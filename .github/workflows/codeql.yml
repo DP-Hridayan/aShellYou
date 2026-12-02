@@ -44,7 +44,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
+
+      - name: Setup Gradle
+        if: matrix.language == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Set up Android SDK
         if: matrix.language == 'java-kotlin'
@@ -56,8 +59,12 @@ jobs:
         if: matrix.language == 'java-kotlin'
         run: chmod +x gradlew
 
+      - name: Warm up Gradle build-logic
+        if: matrix.language == 'java-kotlin'
+        run: ./gradlew :build-logic:convention:classes --no-daemon --no-configuration-cache --stacktrace
+
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -67,9 +74,9 @@ jobs:
 
       - name: Build Android App (Java/Kotlin)
         if: matrix.language == 'java-kotlin'
-        run: ./gradlew assembleGithubDebug --no-daemon
+        run: ./gradlew assembleGithubDebug --no-daemon --no-configuration-cache --no-build-cache --stacktrace
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
