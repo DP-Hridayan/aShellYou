@@ -21,6 +21,10 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.register
 import java.io.File
+import java.time.LocalDateTime
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 class PmHelperAssetsPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -103,7 +107,30 @@ abstract class PackagePmHelperJarTask : DefaultTask() {
         val apkFile = File(apkElement.outputFile)
         val destination = outputJar.get().asFile
         destination.parentFile.mkdirs()
-        apkFile.copyTo(destination, overwrite = true)
+        writeDexOnlyJar(apkFile, destination)
+    }
+
+    private fun writeDexOnlyJar(apkFile: File, destination: File) {
+        ZipFile(apkFile).use { apkZip ->
+            val hasMultiDex = apkZip.entries().asSequence().any { entry ->
+                entry.name.startsWith("classes") &&
+                    entry.name.endsWith(".dex") &&
+                    entry.name != DEX_ENTRY_NAME
+            }
+            check(!hasMultiDex) { "Expected a single $DEX_ENTRY_NAME in :pmhelper release APK." }
+            val dexEntry = apkZip.getEntry(DEX_ENTRY_NAME)
+                ?: error("Missing $DEX_ENTRY_NAME in :pmhelper release APK.")
+            ZipOutputStream(destination.outputStream().buffered()).use { jarOut ->
+                val outEntry = ZipEntry(DEX_ENTRY_NAME).apply {
+                    setTimeLocal(LocalDateTime.of(1980, 1, 1, 0, 0, 0))
+                }
+                jarOut.putNextEntry(outEntry)
+                apkZip.getInputStream(dexEntry).use { dexIn ->
+                    dexIn.copyTo(jarOut)
+                }
+                jarOut.closeEntry()
+            }
+        }
     }
 }
 
@@ -125,5 +152,6 @@ abstract class CopyPmHelperAssetTask : DefaultTask() {
     }
 }
 
+private const val DEX_ENTRY_NAME = "classes.dex"
 private const val PM_HELPER_USAGE = "pm-helper-jar"
 private const val PM_HELPER_ASSET_NAME = "pm-helper-v1.jar"

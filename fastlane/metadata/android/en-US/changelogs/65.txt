@@ -1,0 +1,2 @@
+* Fixed false-positive security scanner warnings triggered by the Android 17 package uninstall helper
+* Replaced runtime reflection with compile-time framework stubs and repackaged the helper as a minimal DEX-only archive with tightened R8 shrinking

@@ -1,18 +1,21 @@
 package in.hridayan.ashell.core.pmhelper;
 
+import android.app.IActivityManager;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.IPackageInstaller;
+import android.content.pm.IPackageManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.UserInfo;
 import android.content.pm.VersionedPackage;
 import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
+import android.os.ServiceManager;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -27,6 +30,7 @@ public final class SystemPackageUninstaller {
     private static final int MATCH_UNINSTALLED_PACKAGES = 0x00002000;
     private static final String INTENT_SENDER_DESCRIPTOR = "android.content.IIntentSender";
     private static final String EXTRA_LEGACY_STATUS = "android.content.pm.extra.LEGACY_STATUS";
+    private static final String SHELL_CALLER_PACKAGE = "com.android.shell";
     private static final long UNINSTALL_TIMEOUT_SECONDS = 30L;
 
     private SystemPackageUninstaller() {
@@ -43,21 +47,20 @@ public final class SystemPackageUninstaller {
         }
         int effectiveUserId = resolveUserId(userId);
         try {
-            Object iPackageManager = getIPackageManager();
-            if (iPackageManager == null) {
+            IPackageManager packageManager = getIPackageManager();
+            if (packageManager == null) {
                 return UninstallOutcome.failure("Failure [DELETE_FAILED_INTERNAL_ERROR]");
             }
-            PackageInfo packageInfo = queryPackageInfo(iPackageManager, packageName, effectiveUserId);
+            PackageInfo packageInfo = queryPackageInfo(packageManager, packageName, effectiveUserId);
             if (packageInfo == null && effectiveUserId != USER_ALL) {
                 return UninstallOutcome.failure("Failure [not installed for " + effectiveUserId + "]");
             }
             int flags = buildDeleteFlags(packageInfo, effectiveUserId, keepData);
-            return executeInstallerUninstall(iPackageManager, packageName, effectiveUserId, versionCode, flags);
+            return executeInstallerUninstall(packageManager, packageName, effectiveUserId, versionCode, flags);
         } catch (Throwable t) {
-            Throwable cause = unwrap(t);
-            String detail = cause.getMessage();
+            String detail = t.getMessage();
             if (detail == null || detail.trim().isEmpty()) {
-                detail = cause.getClass().getSimpleName();
+                detail = t.getClass().getSimpleName();
             }
             return UninstallOutcome.failure("Failure [" + detail + "]");
         }
@@ -68,11 +71,14 @@ public final class SystemPackageUninstaller {
             return userId;
         }
         try {
-            Object value = Class.forName("android.app.ActivityManager")
-                    .getMethod("getCurrentUser")
-                    .invoke(null);
-            if (value instanceof Integer) {
-                return (Integer) value;
+            IBinder binder = ServiceManager.getService("activity");
+            if (binder == null) {
+                return 0;
+            }
+            IActivityManager activityManager = IActivityManager.Stub.asInterface(binder);
+            UserInfo currentUser = activityManager != null ? activityManager.getCurrentUser() : null;
+            if (currentUser != null) {
+                return currentUser.id;
             }
         } catch (Throwable ignored) {
         }
@@ -100,30 +106,21 @@ public final class SystemPackageUninstaller {
     }
 
     private static UninstallOutcome executeInstallerUninstall(
-            Object iPackageManager,
+            IPackageManager packageManager,
             String packageName,
             int userId,
             long versionCode,
             int flags
-    ) throws Exception {
-        Object installer = iPackageManager.getClass().getMethod("getPackageInstaller").invoke(iPackageManager);
+    ) throws RemoteException, InterruptedException {
+        IPackageInstaller installer = packageManager.getPackageInstaller();
         if (installer == null) {
             return UninstallOutcome.failure("Failure [DELETE_FAILED_INTERNAL_ERROR]");
         }
-        Method uninstallMethod = installer.getClass().getMethod(
-                "uninstall",
-                VersionedPackage.class,
-                String.class,
-                int.class,
-                IntentSender.class,
-                int.class
-        );
         CallbackResult callbackResult = new CallbackResult();
         IntentSender statusReceiver = createCallbackIntentSender(callbackResult);
         VersionedPackage versionedPackage = new VersionedPackage(packageName, versionCode);
         int targetUserId = userId == USER_ALL ? 0 : userId;
         invokeUninstallWithFallbackCaller(
-                uninstallMethod,
                 installer,
                 versionedPackage,
                 flags,
@@ -134,37 +131,30 @@ public final class SystemPackageUninstaller {
         if (result == null) {
             return UninstallOutcome.failure("Failure [DELETE_FAILED_INTERNAL_ERROR]");
         }
-        return mapIntentOutcome(result, userId);
+        return mapIntentOutcome(result);
     }
 
     private static void invokeUninstallWithFallbackCaller(
-            Method uninstallMethod,
-            Object installer,
+            IPackageInstaller installer,
             VersionedPackage versionedPackage,
             int flags,
             IntentSender statusReceiver,
             int targetUserId
-    ) throws Exception {
+    ) throws RemoteException {
         try {
-            uninstallMethod.invoke(installer, versionedPackage, null, flags, statusReceiver, targetUserId);
-        } catch (InvocationTargetException e) {
-            Throwable target = e.getTargetException();
-            if (target instanceof IllegalArgumentException || target instanceof SecurityException) {
-                uninstallMethod.invoke(
-                        installer,
-                        versionedPackage,
-                        "com.android.shell",
-                        flags,
-                        statusReceiver,
-                        targetUserId
-                );
-                return;
-            }
-            throw e;
+            installer.uninstall(versionedPackage, null, flags, statusReceiver, targetUserId);
+        } catch (IllegalArgumentException | SecurityException e) {
+            installer.uninstall(
+                    versionedPackage,
+                    SHELL_CALLER_PACKAGE,
+                    flags,
+                    statusReceiver,
+                    targetUserId
+            );
         }
     }
 
-    private static UninstallOutcome mapIntentOutcome(Intent result, int userId) {
+    private static UninstallOutcome mapIntentOutcome(Intent result) {
         int status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, Integer.MIN_VALUE);
         if (status == PackageInstaller.STATUS_SUCCESS) {
             return UninstallOutcome.success("Success");
@@ -207,50 +197,21 @@ public final class SystemPackageUninstaller {
         }
     }
 
-    private static Object getIPackageManager() throws Exception {
-        Class<?> serviceManager = Class.forName("android.os.ServiceManager");
-        Method getService = serviceManager.getMethod("getService", String.class);
-        IBinder binder = (IBinder) getService.invoke(null, "package");
-        if (binder == null) {
-            return null;
-        }
-        Class<?> stubClass = Class.forName("android.content.pm.IPackageManager$Stub");
-        Method asInterface = stubClass.getMethod("asInterface", IBinder.class);
-        return asInterface.invoke(null, binder);
+    private static IPackageManager getIPackageManager() {
+        IBinder binder = ServiceManager.getService("package");
+        return binder != null ? IPackageManager.Stub.asInterface(binder) : null;
     }
 
     private static PackageInfo queryPackageInfo(
-            Object iPackageManager,
+            IPackageManager packageManager,
             String packageName,
             int userId
-    ) throws Exception {
+    ) throws RemoteException {
         int queryUserId = userId == USER_ALL ? 0 : userId;
         if (Build.VERSION.SDK_INT >= 33) {
-            Method method = iPackageManager.getClass().getMethod(
-                    "getPackageInfo",
-                    String.class,
-                    long.class,
-                    int.class
-            );
-            return (PackageInfo) method.invoke(
-                    iPackageManager,
-                    packageName,
-                    (long) MATCH_UNINSTALLED_PACKAGES,
-                    queryUserId
-            );
+            return packageManager.getPackageInfo(packageName, (long) MATCH_UNINSTALLED_PACKAGES, queryUserId);
         }
-        Method method = iPackageManager.getClass().getMethod(
-                "getPackageInfo",
-                String.class,
-                int.class,
-                int.class
-        );
-        return (PackageInfo) method.invoke(
-                iPackageManager,
-                packageName,
-                MATCH_UNINSTALLED_PACKAGES,
-                queryUserId
-        );
+        return packageManager.getPackageInfo(packageName, MATCH_UNINSTALLED_PACKAGES, queryUserId);
     }
 
     private static IntentSender createCallbackIntentSender(final CallbackResult result) {
@@ -276,17 +237,10 @@ public final class SystemPackageUninstaller {
         try {
             parcel.writeStrongBinder(callbackBinder);
             parcel.setDataPosition(0);
-            return IntentSender.CREATOR.createFromParcel(parcel);
+            return IntentSender.readIntentSenderOrNullFromParcel(parcel);
         } finally {
             parcel.recycle();
         }
-    }
-
-    private static Throwable unwrap(Throwable t) {
-        if (t instanceof InvocationTargetException && t.getCause() != null) {
-            return unwrap(t.getCause());
-        }
-        return t;
     }
 
     private static final class CallbackResult {

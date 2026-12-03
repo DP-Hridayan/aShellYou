@@ -46,6 +46,7 @@ include(":libadb")
 include(":scrcpyserver")
 include(":pmhelper")
 include(":core:pmhelper")
+include(":core:pmhelper-stubs")
 
 include(":core:common")
 include(":core:navigation")

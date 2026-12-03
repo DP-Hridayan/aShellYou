@@ -33,7 +33,7 @@ public final class PackageUninstallerMain {
         }
     }
 
-    private static ParsedArgs parseArgs(String[] args) {
+    static ParsedArgs parseArgs(String[] args) {
         if (args == null || args.length == 0) {
             return null;
         }
@@ -93,7 +93,7 @@ public final class PackageUninstallerMain {
         }
     }
 
-    private static final class ParsedArgs {
+    static final class ParsedArgs {
         int userId = SystemPackageUninstaller.USER_ALL;
         boolean keepData;
         long versionCode = SystemPackageUninstaller.VERSION_CODE_HIGHEST;

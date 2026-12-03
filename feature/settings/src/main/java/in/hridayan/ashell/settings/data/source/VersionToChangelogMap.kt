@@ -8,6 +8,7 @@ data class VersionToChangelogs(
 )
 
 val versionToChangelogsMap = listOf(
+    VersionToChangelogs("v8.1.1", R.string.changelog_v8_1_1),
     VersionToChangelogs("v8.1.0", R.string.changelog_v8_1_0),
     VersionToChangelogs("v8.0.0", R.string.changelog_v8_0_0),
     VersionToChangelogs("v7.4.0", R.string.changelog_v7_4_0),

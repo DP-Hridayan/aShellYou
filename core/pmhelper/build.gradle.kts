@@ -15,3 +15,9 @@ configurations.configureEach {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 }
+
+dependencies {
+    compileOnly(project(":core:pmhelper-stubs"))
+
+    testImplementation(libs.junit)
+}
