@@ -1,0 +1,100 @@
+name: VirusTotal Release APK Scan
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'fastlane/**'
+      - 'graphify-out/**'
+  workflow_dispatch:
+    inputs:
+      force_rescan:
+        description: 'Force a fresh VirusTotal analysis even if SHA-256 is already cached'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: virustotal-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Build & Scan Release APK
+    if: ${{ github.event_name == 'workflow_dispatch' || (!endsWith(github.actor, '[bot]') && github.actor != 'dependabot[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Grant execute permission to Gradle
+        run: chmod +x ./gradlew
+
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is missing."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
+
+      - name: Set Signing Environment Variables
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "KEYSTORE_PATH=$PWD/keystore.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build Release APK
+        run: ./gradlew assembleGithubRelease --no-daemon
+
+      - name: Scan Release APK on VirusTotal
+        env:
+          API_KEY_VIRUSTOTAL: ${{ secrets.API_KEY_VIRUSTOTAL }}
+          FORCE_RESCAN: ${{ inputs.force_rescan || 'false' }}
+          VT_REPORT_PATH: build/virustotal-report.json
+        run: python3 .github/scripts/virustotal_scan.py
+
+      - name: Upload VirusTotal JSON Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: virustotal-report-${{ github.sha }}
+          path: build/virustotal-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Clean up Keystore
+        if: always()
+        run: rm -f keystore.jks
