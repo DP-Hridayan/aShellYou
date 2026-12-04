@@ -51,7 +51,7 @@ nayukiQR = "1.8.0"
 playServicesAuth = "22.0.0"
 room = "2.8.5"
 #noinspection UnusedVersionCatalogEntry
-scrcpyServer = "4.1"
+scrcpyServer = "5.0.1"
 securityCrypto = "1.1.0"
 serialization = "1.13.0"
 shapeindicators = "2.2.0"
@@ -79,10 +79,11 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-release-lint-baseline = { id = "release.lint.baseline" }
-scrcpy-server-assets = { id = "scrcpy.server.assets" }
 pm-helper-assets = { id = "pm.helper.assets" }
 pm-helper-packager = { id = "pm.helper.packager" }
+release-lint-baseline = { id = "release.lint.baseline" }
+scrcpy-server-assets = { id = "scrcpy.server.assets" }
+scrcpy-server-packager = { id = "scrcpy.server.packager" }
 
 [libraries]
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }

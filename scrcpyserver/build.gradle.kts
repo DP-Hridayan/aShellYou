@@ -1,12 +1,18 @@
-import com.android.build.api.artifact.SingleArtifact
-
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.scrcpy.server.packager)
 }
 
 private val scrcpyVersion = libs.versions.scrcpyServer.get()
 private val upstreamServer = rootProject.layout.projectDirectory.dir("third_party/scrcpy/server/src/main")
-private val serverJarName = "scrcpy-server-v$scrcpyVersion.jar"
+
+private fun parseScrcpyVersionCode(version: String): Int {
+    val parts = version.substringBefore('-').split('.').map { it.toInt() }
+    val major = parts.getOrElse(0) { 0 }
+    val minor = parts.getOrElse(1) { 0 }
+    val patch = parts.getOrElse(2) { 0 }
+    return major * 10_000 + minor * 100 + patch
+}
 
 android {
     namespace = "com.genymobile.scrcpy"
@@ -21,7 +27,7 @@ android {
         applicationId = "com.genymobile.scrcpy"
         minSdk = 21
         targetSdk = 37
-        versionCode = 40100
+        versionCode = parseScrcpyVersionCode(scrcpyVersion)
         versionName = scrcpyVersion
     }
 
@@ -66,28 +72,4 @@ tasks.withType<Zip>().configureEach {
 // the upstream 4.x release from about 90 KB to about 730 KB without adding behaviour.
 configurations.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
-}
-
-@Suppress("UnstableApiUsage")
-val scrcpyServerJar = configurations.consumable("scrcpyServerJar") {
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, "scrcpy-server-jar"))
-    }
-}
-
-androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        val jarName = serverJarName
-        val packageJar = tasks.register<Sync>("packageScrcpyServerJar") {
-            from(variant.artifacts.get(SingleArtifact.APK)) {
-                include("*.apk")
-                rename { jarName }
-            }
-            into(layout.buildDirectory.dir("scrcpy"))
-        }
-
-        artifacts.add(scrcpyServerJar.name, layout.buildDirectory.dir("scrcpy")) {
-            builtBy(packageJar)
-        }
-    }
 }

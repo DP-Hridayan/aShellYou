@@ -18,7 +18,7 @@ private const val LOW_WORD_MASK = 0xffff_ffffL
 private const val MAX_PACKET_SIZE = 64 * 1024 * 1024
 
 /**
- * Turns the bytes of a scrcpy v4 video socket into [VideoStreamEvent]s, whatever sizes the reads
+ * Turns the bytes of a scrcpy v5 video socket into [VideoStreamEvent]s, whatever sizes the reads
  * arrive in.
  *
  * The first socket of a forward-tunnel session starts with a zero dummy byte and the 64-byte device

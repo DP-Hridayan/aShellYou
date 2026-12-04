@@ -23,7 +23,7 @@ private const val CLIPBOARD_TEXT_MAX_BYTES = (1 shl 18) - 14
 private const val SCROLL_RANGE = 16f
 
 /**
- * Serialises [ControlMessage]s exactly as the v4.1 server's `ControlMessageReader` expects: one type
+ * Serialises [ControlMessage]s exactly as the v5.0.1 server's `ControlMessageReader` expects: one type
  * byte, then big-endian fields. The layout is internal to scrcpy and changes between versions.
  */
 object ControlMessageEncoder {

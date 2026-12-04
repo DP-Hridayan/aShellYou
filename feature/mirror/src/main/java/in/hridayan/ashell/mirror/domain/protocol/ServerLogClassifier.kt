@@ -8,7 +8,7 @@ enum class ServerLogSignal {
     ENCODER_FAILED
 }
 
-/** Recognises the v4.1 server's log messages that the session reacts to. */
+/** Recognises the v5.0.1 server's log messages that the session reacts to. */
 object ServerLogClassifier {
 
     private const val INJECTION_MARKER = "INJECT_EVENTS"

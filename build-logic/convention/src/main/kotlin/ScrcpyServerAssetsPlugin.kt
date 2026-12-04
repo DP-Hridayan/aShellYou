@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.AndroidComponentsExtension
 import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
@@ -56,6 +57,31 @@ class ScrcpyServerAssetsPlugin : Plugin<Project> {
                 )
             }
         }
+    }
+}
+
+/**
+ * Packages `:scrcpyserver`'s release `classes.dex` into a dex-only `.jar` artifact for mirroring.
+ */
+class ScrcpyServerPackagePlugin : Plugin<Project> {
+
+    override fun apply(target: Project) {
+        target.registerDexOnlyJarPackager(
+            configurationName = "scrcpyServerJar",
+            usageName = SERVER_JAR_USAGE,
+            taskName = "packageScrcpyServerJar",
+            moduleLabel = SERVER_PROJECT_PATH,
+            outputRelativePath = {
+                target.provider {
+                    val versionName = target.extensions
+                        .getByType(ApplicationExtension::class.java)
+                        .defaultConfig
+                        .versionName
+                        ?: error("Missing versionName on $SERVER_PROJECT_PATH defaultConfig.")
+                    "scrcpy/scrcpy-server-v$versionName.jar"
+                }
+            }
+        )
     }
 }
 

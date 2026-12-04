@@ -8,7 +8,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Expected bytes are copied from upstream's `app/tests/test_control_msg_serialize.c` at v4.1. */
+/** Expected bytes are copied from upstream's `app/tests/test_control_msg_serialize.c` at v5.0.1. */
 class ControlMessageEncoderTest {
 
     private val screen = VideoSize(1080, 1920)

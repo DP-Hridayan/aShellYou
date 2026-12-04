@@ -16,7 +16,7 @@ class ServerLogClassifierTest {
 
     @Test
     fun `version mismatch is recognised`() {
-        val line = "[server] ERROR: The server version (4.0) does not match the client (4.1)"
+        val line = "[server] ERROR: The server version (4.1) does not match the client (5.0.1)"
 
         assertEquals(ServerLogSignal.VERSION_MISMATCH, ServerLogClassifier.classify(line))
     }

@@ -12,7 +12,7 @@ import org.junit.Test
 class ScrcpyServerDeployerTest {
 
     private val jar = ByteArray(1_000) { it.toByte() }
-    private val remotePath = "/data/local/tmp/ashellyou-scrcpy-server-v4.1.jar"
+    private val remotePath = "/data/local/tmp/ashellyou-scrcpy-server-v5.0.1.jar"
     private val channel = FakeExternalDeviceChannel()
 
     private fun deployer(dispatcher: TestDispatcher) = ScrcpyServerDeployer(

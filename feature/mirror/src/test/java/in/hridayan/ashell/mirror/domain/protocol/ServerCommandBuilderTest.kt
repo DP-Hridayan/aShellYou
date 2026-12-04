@@ -10,8 +10,8 @@ import org.junit.Test
 class ServerCommandBuilderTest {
 
     private val builder = ServerCommandBuilder(
-        serverPath = "/data/local/tmp/ashellyou-scrcpy-server-v4.1.jar",
-        serverVersion = "4.1"
+        serverPath = "/data/local/tmp/ashellyou-scrcpy-server-v5.0.1.jar",
+        serverVersion = "5.0.1"
     )
 
     private val options = MirrorOptions(maxSize = 1920, videoBitRate = 8_000_000, maxFps = 60)
@@ -22,8 +22,8 @@ class ServerCommandBuilderTest {
 
         assertEquals(
             "echo ASHELLYOU_SERVER_PID=$$; " +
-                "export CLASSPATH=/data/local/tmp/ashellyou-scrcpy-server-v4.1.jar; " +
-                "exec app_process / --nice-name=ashellyou-srv com.genymobile.scrcpy.Server 4.1 " +
+                "export CLASSPATH=/data/local/tmp/ashellyou-scrcpy-server-v5.0.1.jar; " +
+                "exec app_process / --nice-name=ashellyou-srv com.genymobile.scrcpy.Server 5.0.1 " +
                 "scid=001a2b3c log_level=info " +
                 "tunnel_forward=true audio=false control=true cleanup=false " +
                 "clipboard_autosync=false keep_active=true video_codec=h264 max_size=1920 " +
