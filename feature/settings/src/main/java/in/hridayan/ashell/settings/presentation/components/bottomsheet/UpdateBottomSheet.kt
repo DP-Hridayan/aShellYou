@@ -80,6 +80,47 @@ import `in`.hridayan.ashell.settings.domain.model.DownloadState
 import `in`.hridayan.ashell.settings.presentation.page.autoupdate.viewmodel.AutoUpdateViewModel
 import java.io.File
 
+private const val DEBUG_VERSION_SUFFIX = "-debug"
+private const val VERSION_RANGE_SEPARATOR = "..."
+
+internal data class UpdateCompareInfo(
+    val displayText: String,
+    val url: String
+)
+
+internal fun buildUpdateCompareInfo(
+    currentVersion: String?,
+    latestVersion: String
+): UpdateCompareInfo {
+    val sanitizedCurrent = currentVersion?.trim()?.removeSuffix(DEBUG_VERSION_SUFFIX).orEmpty()
+    val sanitizedLatest = latestVersion.trim()
+
+    return when {
+        sanitizedCurrent.isNotEmpty() && sanitizedLatest.isNotEmpty() -> {
+            val range = "$sanitizedCurrent$VERSION_RANGE_SEPARATOR$sanitizedLatest"
+            UpdateCompareInfo(
+                displayText = range,
+                url = "${UrlConst.URL_GITHUB_REPO}/compare/$range"
+            )
+        }
+
+        sanitizedLatest.isNotEmpty() -> UpdateCompareInfo(
+            displayText = sanitizedLatest,
+            url = "${UrlConst.URL_GITHUB_REPO}/releases/tag/$sanitizedLatest"
+        )
+
+        sanitizedCurrent.isNotEmpty() -> UpdateCompareInfo(
+            displayText = sanitizedCurrent,
+            url = "${UrlConst.URL_GITHUB_REPO}/releases/tag/$sanitizedCurrent"
+        )
+
+        else -> UpdateCompareInfo(
+            displayText = "",
+            url = UrlConst.URL_GITHUB_RELEASES
+        )
+    }
+}
+
 @Composable
 fun UpdateBottomSheet(
     modifier: Modifier = Modifier,
@@ -180,9 +221,15 @@ fun UpdateBottomSheet(
     )
 
     val latestChangelogText = remember(body) { parseChangelog(body) }
-    val versionRange = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        ?: ("".removeSuffix("-debug") + "..." + latestVersion)
-    val fullChangelogUrl = UrlConst.URL_GITHUB_REPO + "/compare/" + versionRange
+    val currentVersionName = remember(context) {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+    val compareInfo = remember(currentVersionName, latestVersion) {
+        buildUpdateCompareInfo(
+            currentVersion = currentVersionName,
+            latestVersion = latestVersion
+        )
+    }
 
     ModalBottomSheet(
         modifier = modifier,
@@ -211,12 +258,7 @@ fun UpdateBottomSheet(
             )
 
             InfoChip(
-                text = stringResource(R.string.current_version) + " : ${
-                    context.packageManager.getPackageInfo(
-                        context.packageName,
-                        0
-                    ).versionName ?: ""
-                }",
+                text = stringResource(R.string.current_version) + " : $currentVersionName",
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -348,19 +390,21 @@ fun UpdateBottomSheet(
             }
         }
 
-        InfoChip(
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
-            text = versionRange,
-            fontWeight = FontWeight.SemiBold,
-            textDecoration = TextDecoration.Underline,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            onClick = withHaptic {
-                openUrl(url = fullChangelogUrl, context = context)
-            },
-        )
+        if (compareInfo.displayText.isNotEmpty()) {
+            InfoChip(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+                text = compareInfo.displayText,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                onClick = withHaptic {
+                    openUrl(url = compareInfo.url, context = context)
+                },
+            )
+        }
 
         Box(
             modifier = Modifier
