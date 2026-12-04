@@ -4,6 +4,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import ashell.core.shizuku.IShellProcess
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -35,7 +36,7 @@ class ShizukuRemoteShellProcess(private val remote: IShellProcess) : Process() {
     }
 
     init {
-        runCatching { remote.asBinder().linkToDeath(deathRecipient, 0) }
+        runQuietly { remote.asBinder().linkToDeath(deathRecipient, 0) }
     }
 
     override fun getInputStream(): InputStream = input
@@ -66,8 +67,8 @@ class ShizukuRemoteShellProcess(private val remote: IShellProcess) : Process() {
     }
 
     override fun destroy() {
-        runCatching { remote.destroy() }
-        runCatching { remote.asBinder().unlinkToDeath(deathRecipient, 0) }
+        runQuietly { remote.destroy() }
+        runQuietly { remote.asBinder().unlinkToDeath(deathRecipient, 0) }
     }
 
     private fun descriptor(fetch: () -> ParcelFileDescriptor?): ParcelFileDescriptor {

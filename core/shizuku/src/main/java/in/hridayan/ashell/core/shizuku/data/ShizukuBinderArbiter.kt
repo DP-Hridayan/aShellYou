@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.core.shizuku.data
 
 import android.os.Bundle
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuBinderSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +49,6 @@ object ShizukuBinderArbiter {
     private fun ensureDeathListener() {
         if (deathListenerRegistered) return
         deathListenerRegistered = true
-        runCatching { Shizuku.addBinderDeadListener { onBinderLost() } }
+        runQuietly { Shizuku.addBinderDeadListener { onBinderLost() } }
     }
 }

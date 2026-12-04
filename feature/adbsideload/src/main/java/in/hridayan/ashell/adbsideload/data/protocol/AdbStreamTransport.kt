@@ -2,6 +2,7 @@ package `in`.hridayan.ashell.adbsideload.data.protocol
 
 import com.cgutman.adblib.AdbStream
 import `in`.hridayan.ashell.adbsideload.domain.protocol.SideloadTransport
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 
@@ -19,6 +20,6 @@ class AdbStreamTransport(
     override suspend fun write(data: ByteArray) = runInterruptible(Dispatchers.IO) { stream.write(data) }
 
     override fun close() {
-        runCatching { stream.close() }
+        runQuietly { stream.close() }
     }
 }

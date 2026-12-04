@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.shell.common.data.channel
 
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -34,8 +35,8 @@ class LibadbDuplexStream(
     }
 
     override fun close() {
-        runCatching { output.close() }
-        runCatching { input.close() }
-        runCatching { stream.close() }
+        runQuietly { output.close() }
+        runQuietly { input.close() }
+        runQuietly { stream.close() }
     }
 }

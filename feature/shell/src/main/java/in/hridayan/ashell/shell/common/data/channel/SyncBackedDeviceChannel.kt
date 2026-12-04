@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.shell.common.data.channel
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannel
 import `in`.hridayan.ashell.core.common.domain.model.RemoteFileStat
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncSession
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import kotlinx.coroutines.CancellationException
@@ -42,7 +43,7 @@ abstract class SyncBackedDeviceChannel : ExternalDeviceChannel {
         val transport = openSyncTransport(SYNC_SERVICE)
         val session = SyncSession(transport)
         return try {
-            block(session).also { runCatching { session.quit() } }
+            block(session).also { runQuietly { session.quit() } }
         } finally {
             transport.close()
         }

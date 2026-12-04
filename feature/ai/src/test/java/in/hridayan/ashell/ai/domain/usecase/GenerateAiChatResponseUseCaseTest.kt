@@ -133,7 +133,7 @@ class GenerateAiChatResponseUseCaseTest {
         assertEquals("Planning reply", liveTurn?.steps?.single()?.detail)
 
         val savedRaw = chatRepo.getMessagesForSessionSync(SESSION_ID).last().rawContent
-        val savedMessage = Json { ignoreUnknownKeys = true }.decodeFromString<LlmMessage>(savedRaw)
+        val savedMessage = json.decodeFromString<LlmMessage>(savedRaw)
         assertEquals("gemini-4-hydrogen", savedMessage.modelId)
         assertEquals(ThinkingLevel.HIGH.id, savedMessage.thinkingLevelId)
         assertTrue((savedMessage.thoughtDurationMillis ?: -1L) >= 0L)
@@ -340,5 +340,6 @@ class GenerateAiChatResponseUseCaseTest {
 
     private companion object {
         const val SESSION_ID = "session-1"
+        val json = Json { ignoreUnknownKeys = true }
     }
 }

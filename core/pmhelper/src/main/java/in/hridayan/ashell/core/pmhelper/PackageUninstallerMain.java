@@ -24,6 +24,7 @@ public final class PackageUninstallerMain {
         System.exit(outcome.succeeded ? 0 : 1);
     }
 
+    @SuppressWarnings("deprecation")
     private static void prepareMainLooperSafely() {
         try {
             if (Looper.getMainLooper() == null) {

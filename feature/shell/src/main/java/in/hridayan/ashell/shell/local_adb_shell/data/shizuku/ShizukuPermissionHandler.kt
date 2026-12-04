@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.shell.local_adb_shell.data.shizuku
 
 import android.content.pm.PackageManager
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import rikka.shizuku.Shizuku
@@ -23,7 +24,7 @@ class ShizukuPermissionHandler {
     }
 
     private fun observeBinderLifecycle() {
-        runCatching {
+        runQuietly {
             Shizuku.addBinderReceivedListener { refreshPermissionState() }
             Shizuku.addBinderDeadListener { _permissionGranted.value = false }
         }

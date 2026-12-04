@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.mirror.domain.model.MediaPacket
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 
@@ -60,8 +61,8 @@ internal class DecoderInstance(
             pending.clear()
             freeInputs.clear()
         }
-        runCatching { codec.stop() }
-        runCatching { codec.release() }
+        runQuietly { codec.stop() }
+        runQuietly { codec.release() }
         thread.quitSafely()
     }
 

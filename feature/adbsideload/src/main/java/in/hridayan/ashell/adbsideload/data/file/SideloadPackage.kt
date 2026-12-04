@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import `in`.hridayan.ashell.adbsideload.data.protocol.FileBlockReader
 import `in`.hridayan.ashell.adbsideload.domain.model.SideloadPackageInfo
 import `in`.hridayan.ashell.adbsideload.domain.protocol.SideloadBlockReader
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import java.io.Closeable
 import java.io.FileInputStream
 
@@ -24,8 +25,8 @@ class SideloadPackage private constructor(
     val reader: SideloadBlockReader = FileBlockReader(input.channel)
 
     override fun close() {
-        runCatching { input.close() }
-        runCatching { descriptor.close() }
+        runQuietly { input.close() }
+        runQuietly { descriptor.close() }
     }
 
     companion object {

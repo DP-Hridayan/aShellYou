@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.adbsideload.data.adb
 import android.content.Context
 import android.os.PowerManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,13 +24,13 @@ class SideloadWakeLock @Inject constructor(
         if (wakeLock?.isHeld == true) return
         val lock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG) ?: return
         lock.setReferenceCounted(false)
-        runCatching { lock.acquire(MAX_HOLD_MS) }
+        runQuietly { lock.acquire(MAX_HOLD_MS) }
         wakeLock = lock
     }
 
     @Synchronized
     fun release() {
-        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        runQuietly { wakeLock?.takeIf { it.isHeld }?.release() }
         wakeLock = null
     }
 

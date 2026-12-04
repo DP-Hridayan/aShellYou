@@ -53,8 +53,9 @@ class PmHelperDeployerTest {
     fun `replaces mismatched helper and cleans older helper jars`() = runTest {
         channel.remoteFiles[remotePath] = 10L
 
-        deployer(StandardTestDispatcher(testScheduler)).deploy(channel).getOrThrow()
+        val result = deployer(StandardTestDispatcher(testScheduler)).deploy(channel).getOrThrow()
 
+        assertFalse(result.skipped)
         assertEquals(listOf(remotePath), channel.pushedPaths)
         assertEquals(1, channel.openedServices.size)
         val cleanup = channel.openedServices.single()
@@ -104,7 +105,7 @@ class PmHelperDeployerTest {
         ): Result<Unit> = if (pushFails) {
             Result.failure(IOException("push failed"))
         } else {
-            source.readBytes()
+            val _ = source.readBytes()
             pushedPaths += remotePath
             Result.success(Unit)
         }

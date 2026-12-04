@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import `in`.hridayan.ashell.core.common.domain.model.FastbootState
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.fastboot.domain.model.FastbootCommandResult
 import `in`.hridayan.ashell.shell.fastboot.domain.model.FastbootConnection
@@ -320,7 +321,7 @@ class FastbootRepositoryImpl(private val context: Context) : FastbootRepository 
         val ctx = deviceContext ?: return
         deviceContext = null
         ctx.abort()
-        runCatching { ctx.close() }
+        runQuietly { ctx.close() }
     }
 
     override fun disconnect() {

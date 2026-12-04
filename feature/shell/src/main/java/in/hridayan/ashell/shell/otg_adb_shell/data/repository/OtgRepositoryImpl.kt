@@ -30,6 +30,7 @@ import `in`.hridayan.ashell.core.common.domain.shell.ShellCompatConstants
 import `in`.hridayan.ashell.core.common.domain.shell.ShellOutputClassifier
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandSpec
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
 import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
@@ -353,7 +354,7 @@ class OtgRepositoryImpl(
             OtgConnection.updateState(OtgState.Error(context.getString(R.string.connection_failed)))
             Log.e(TAG, "ADB connection error", e)
         } finally {
-            if (!established) runCatching { connection.close() }
+            if (!established) runQuietly { connection.close() }
         }
         return established
     }
@@ -382,7 +383,7 @@ class OtgRepositoryImpl(
     private fun closeConnection() {
         val connection = adbConnection ?: return
         adbConnection = null
-        runCatching { connection.close() }
+        runQuietly { connection.close() }
     }
 
     private fun findAdbInterface(device: UsbDevice): UsbInterface? =

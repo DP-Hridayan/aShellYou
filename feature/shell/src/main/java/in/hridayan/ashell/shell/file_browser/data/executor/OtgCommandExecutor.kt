@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.shell.file_browser.data.executor
 import android.util.Log
 import com.cgutman.adblib.AdbStream
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.AdblibSyncTransport
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncSession
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncStat
@@ -56,7 +57,7 @@ class OtgCommandExecutor @Inject constructor(
             }
             return output.toString().substringBefore(marker)
         } finally {
-            runCatching { stream.close() }
+            runQuietly { stream.close() }
         }
     }
 
@@ -107,7 +108,7 @@ class OtgCommandExecutor @Inject constructor(
         val transport = openSyncTransport()
         val session = SyncSession(transport)
         return try {
-            block(session).also { runCatching { session.quit() } }
+            block(session).also { runQuietly { session.quit() } }
         } finally {
             transport.close()
         }

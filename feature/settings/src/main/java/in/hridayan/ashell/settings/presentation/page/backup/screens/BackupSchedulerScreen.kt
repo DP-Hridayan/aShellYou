@@ -46,6 +46,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.core.common.LocalDialogManager
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
@@ -93,7 +94,7 @@ fun BackupSchedulerScreen(
 
             // Release the old grant before taking the new one (Android caps persisted grants per app)
             if (autoBackupFolderUri.isNotEmpty()) {
-                runCatching {
+                runQuietly {
                     context.contentResolver.releasePersistableUriPermission(
                         autoBackupFolderUri.toUri(),
                         flags

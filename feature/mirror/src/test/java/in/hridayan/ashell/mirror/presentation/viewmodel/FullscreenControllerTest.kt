@@ -7,6 +7,7 @@ import `in`.hridayan.ashell.mirror.domain.model.InputAction
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 import `in`.hridayan.ashell.mirror.presentation.model.FullscreenChrome
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -81,6 +82,7 @@ class FullscreenControllerTest {
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `the hint is remembered once shown`() = runTest {
         controller().onFullscreenHintShown()

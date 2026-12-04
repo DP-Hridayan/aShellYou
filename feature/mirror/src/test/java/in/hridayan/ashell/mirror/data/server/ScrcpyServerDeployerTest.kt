@@ -44,8 +44,9 @@ class ScrcpyServerDeployerTest {
     fun `replaces a server of a different size and removes other versions`() = runTest {
         channel.remoteFiles[remotePath] = 3
 
-        deployer(StandardTestDispatcher(testScheduler)).deploy(channel).getOrThrow()
+        val result = deployer(StandardTestDispatcher(testScheduler)).deploy(channel).getOrThrow()
 
+        assertFalse(result.skipped)
         assertEquals(listOf(remotePath), channel.pushedPaths)
         val cleanup = channel.openedServices.single { it.startsWith("shell:") }
         assertTrue(cleanup.contains("/data/local/tmp/ashellyou-scrcpy-server-v*.jar"))

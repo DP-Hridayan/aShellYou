@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.shell.file_browser.data.executor
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.LibadbSyncTransport
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncSession
@@ -63,13 +64,13 @@ class WifiAdbCommandExecutor @Inject constructor(
                 if (output.contains(marker)) break
             }
 
-            runCatching { inputStream.close() }
+            runQuietly { inputStream.close() }
             output.toString().substringBefore(marker)
         } catch (e: Exception) {
             Log.e(TAG, "executeCommand failed: $command - ${e.message}")
             null
         } finally {
-            runCatching { stream?.close() }
+            runQuietly { stream?.close() }
         }
     }
 
@@ -112,7 +113,7 @@ class WifiAdbCommandExecutor @Inject constructor(
         val transport = openSyncTransport()
         val session = SyncSession(transport)
         return try {
-            block(session).also { runCatching { session.quit() } }
+            block(session).also { runQuietly { session.quit() } }
         } finally {
             transport.close()
         }

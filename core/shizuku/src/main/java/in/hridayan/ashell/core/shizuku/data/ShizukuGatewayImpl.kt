@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import ashell.core.shizuku.IShellUserService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.shizuku.service.ShellUserService
 import rikka.shizuku.Shizuku
 import java.util.Objects
@@ -48,7 +49,7 @@ class ShizukuGatewayImpl @Inject constructor(
     override fun unbind() {
         val binding = activeBinding ?: return
         activeBinding = null
-        runCatching { Shizuku.unbindUserService(binding.args, binding.connection, true) }
+        runQuietly { Shizuku.unbindUserService(binding.args, binding.connection, true) }
     }
 
     override fun addBinderDeadListener(listener: () -> Unit) {

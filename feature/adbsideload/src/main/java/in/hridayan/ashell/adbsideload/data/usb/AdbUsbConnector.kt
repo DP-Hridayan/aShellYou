@@ -6,6 +6,7 @@ import com.cgutman.adblib.AdbCrypto
 import com.cgutman.adblib.UsbChannel
 import `in`.hridayan.ashell.adbsideload.data.adb.AdbKeyStore
 import `in`.hridayan.ashell.adbsideload.domain.model.SideloadError
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runInterruptible
@@ -73,7 +74,7 @@ class AdbUsbConnector @Inject constructor(
         } catch (e: IOException) {
             return ConnectResult.Failure(SideloadError.CONNECTION_FAILED, e.message)
         } finally {
-            if (!established) runCatching { connection.close() }
+            if (!established) runQuietly { connection.close() }
         }
     }
 

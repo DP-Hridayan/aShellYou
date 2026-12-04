@@ -4,6 +4,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import ashell.core.shizuku.IShellProcess
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import java.io.IOException
 import java.io.InputStream
 
@@ -73,7 +74,7 @@ class ShellProcessBinder(
     }
 
     private fun finish() {
-        runCatching { clientToken?.unlinkToDeath(clientDeath, 0) }
+        runQuietly { clientToken?.unlinkToDeath(clientDeath, 0) }
         onFinished(this)
     }
 

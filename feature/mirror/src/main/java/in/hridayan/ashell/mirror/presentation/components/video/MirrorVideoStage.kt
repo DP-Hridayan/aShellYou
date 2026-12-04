@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.mirror.domain.geometry.VideoViewport
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 import `in`.hridayan.ashell.mirror.presentation.input.TouchTranslator
@@ -97,5 +98,5 @@ fun MirrorVideoStage(
 /** A released surface throws, and only the next surface matters by then. */
 @RequiresApi(Build.VERSION_CODES.R)
 private fun Surface.requestFrameRate(fps: Int?) {
-    runCatching { setFrameRate(fps?.toFloat() ?: 0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+    runQuietly { setFrameRate(fps?.toFloat() ?: 0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
 }

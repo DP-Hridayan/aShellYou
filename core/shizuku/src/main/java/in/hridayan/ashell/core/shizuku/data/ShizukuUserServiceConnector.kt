@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.core.shizuku.data
 import android.os.IBinder
 import ashell.core.shizuku.IShellUserService
 import `in`.hridayan.ashell.core.common.data.provider.DispatcherProvider
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuHelperPolicy
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuServiceError
 import `in`.hridayan.ashell.core.shizuku.domain.ShizukuServiceState
@@ -197,7 +198,7 @@ class ShizukuUserServiceConnector @Inject constructor(
         boundService = null
         pendingBind?.completeExceptionally(ShizukuServiceError.BinderDied)
         pendingBind = null
-        previous?.let { runCatching { it.destroy() } }
+        previous?.let { runQuietly { it.destroy() } }
         gateway.unbind()
         _state.value = ShizukuServiceState.Idle
     }

@@ -31,15 +31,17 @@ class EchoServer : Closeable {
         }
     }
 
-    private fun echo(client: Socket) = client.use {
-        val buffer = ByteArray(BUFFER_BYTES)
-        try {
-            while (true) {
-                val count = it.getInputStream().read(buffer)
-                if (count < 0) return
-                it.getOutputStream().write(buffer, 0, count)
+    private fun echo(client: Socket) {
+        client.use {
+            val buffer = ByteArray(BUFFER_BYTES)
+            try {
+                while (true) {
+                    val count = it.getInputStream().read(buffer)
+                    if (count < 0) return
+                    it.getOutputStream().write(buffer, 0, count)
+                }
+            } catch (_: IOException) {
             }
-        } catch (_: IOException) {
         }
     }
 

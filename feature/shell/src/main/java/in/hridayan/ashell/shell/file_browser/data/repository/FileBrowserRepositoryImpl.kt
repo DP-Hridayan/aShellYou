@@ -9,6 +9,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.file_browser.data.executor.AdbCommandExecutor
 import `in`.hridayan.ashell.shell.file_browser.data.executor.WifiAdbCommandExecutor
@@ -220,7 +221,7 @@ class FileBrowserRepositoryImpl @Inject constructor(
             emit(FileOperationResult.Success(context.getString(R.string.file_downloaded)))
         } catch (e: Exception) {
             Log.e(TAG, "Error pulling file $remotePath", e)
-            runCatching { unfinished?.discard() }
+            runQuietly { unfinished?.discard() }
             emit(transferError(e, R.string.failed_to_download_file))
         }
     }.buffer(PROGRESS_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -267,7 +268,7 @@ class FileBrowserRepositoryImpl @Inject constructor(
         resolver.openOutputStream(uri)
             ?: throw IOException(context.getString(R.string.failed_to_download_file))
     } catch (e: Exception) {
-        runCatching { resolver.delete(uri, null, null) }
+        runQuietly { resolver.delete(uri, null, null) }
         throw e
     }
 

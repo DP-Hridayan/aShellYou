@@ -14,6 +14,7 @@ import `in`.hridayan.ashell.adbsideload.domain.model.SideloadStatus
 import `in`.hridayan.ashell.adbsideload.domain.protocol.SideloadReadiness
 import `in`.hridayan.ashell.adbsideload.domain.repository.SideloadRepository
 import `in`.hridayan.ashell.adbsideload.domain.session.SideloadForegroundSession
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -211,6 +212,6 @@ class SideloadRepositoryImpl @Inject constructor(
         val connection = adbConnection ?: return
         adbConnection = null
         streamer.cancel()
-        runCatching { connection.close() }
+        runQuietly { connection.close() }
     }
 }

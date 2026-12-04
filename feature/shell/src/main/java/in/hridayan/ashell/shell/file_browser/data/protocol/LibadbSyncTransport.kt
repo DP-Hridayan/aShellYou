@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.shell.file_browser.data.protocol
 
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +34,8 @@ class LibadbSyncTransport(private val stream: AdbStream) : SyncTransport {
     }
 
     override fun close() {
-        runCatching { output.close() }
-        runCatching { input.close() }
-        runCatching { stream.close() }
+        runQuietly { output.close() }
+        runQuietly { input.close() }
+        runQuietly { stream.close() }
     }
 }
