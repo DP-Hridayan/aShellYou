@@ -7,7 +7,8 @@ data class MirrorUiState(
     val transport: ExternalDeviceTransport,
     val session: MirrorState = MirrorState.Idle,
     val chrome: FullscreenChrome = FullscreenChrome(),
-    val quality: QualityUiState = QualityUiState()
+    val quality: QualityUiState = QualityUiState(),
+    val audio: AudioUiState = AudioUiState()
 ) {
     /**
      * Fullscreen applies while streaming, and through a restart the user asked for; every other

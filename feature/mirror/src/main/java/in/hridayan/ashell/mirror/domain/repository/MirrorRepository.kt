@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.repository
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
@@ -18,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface MirrorRepository {
 
     val state: StateFlow<MirrorState>
+
+    /** Current state of audio forwarding during the session. */
+    val audioStatus: StateFlow<AudioStatus>
 
     /** The last second of the stream, or null while nothing is streaming. */
     val stats: StateFlow<StreamStats?>

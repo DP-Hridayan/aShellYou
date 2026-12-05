@@ -5,5 +5,6 @@ data class MirrorContentActions(
     val mirror: MirrorActions,
     val fullscreen: FullscreenActions,
     val quality: QualityActions,
+    val audio: AudioActions,
     val onLeave: () -> Unit
 )

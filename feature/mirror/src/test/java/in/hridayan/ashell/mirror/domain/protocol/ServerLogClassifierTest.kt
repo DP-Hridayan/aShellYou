@@ -43,6 +43,24 @@ class ServerLogClassifierTest {
     }
 
     @Test
+    fun `audio encoder and capture failures are recognised`() {
+        assertEquals(
+            ServerLogSignal.AUDIO_ENCODER_FAILED,
+            ServerLogClassifier.classify("[server] ERROR: Could not create default audio encoder for opus")
+        )
+        assertEquals(
+            ServerLogSignal.AUDIO_DEVICE_LOCKED,
+            ServerLogClassifier.classify(
+                "[server] ERROR: On Android 11, audio capture must be started in the foreground"
+            )
+        )
+        assertEquals(
+            ServerLogSignal.AUDIO_UNSUPPORTED_ANDROID_VERSION,
+            ServerLogClassifier.classify("[server] WARN: Audio disabled: it is not supported before Android 11")
+        )
+    }
+
+    @Test
     fun `ordinary output is ignored`() {
         assertNull(ServerLogClassifier.classify("[server] INFO: Device: [Google] google Pixel 7"))
     }

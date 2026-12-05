@@ -1,5 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.model
 
+const val DEFAULT_AUDIO_BIT_RATE = 128_000
+
 /**
  * The capture settings a session starts the server with. The server fixes them for its lifetime, so
  * changing any of them means starting a new session.
@@ -9,11 +11,17 @@ package `in`.hridayan.ashell.mirror.domain.model
  * @property maxFps an upper bound on frames per second. The stream is variable rate, so a still
  * screen sends far fewer.
  * @property videoEncoder a specific device encoder to use, or null for the device's default.
+ * @property audioEnabled whether the server opens an audio stream (`REMOTE_SUBMIX` output capture).
+ * @property audioCodec the audio codec requested when [audioEnabled] is true.
+ * @property audioBitRate target compressed audio bitrate in bits per second.
  */
 data class MirrorOptions(
     val maxSize: Int,
     val videoBitRate: Int,
     val maxFps: Int,
     val videoCodec: VideoCodec = VideoCodec.H264,
-    val videoEncoder: String? = null
+    val videoEncoder: String? = null,
+    val audioEnabled: Boolean = false,
+    val audioCodec: AudioCodec = AudioCodec.OPUS,
+    val audioBitRate: Int = DEFAULT_AUDIO_BIT_RATE
 )

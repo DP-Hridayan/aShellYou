@@ -41,6 +41,7 @@ fun MirrorScreen(viewModel: MirrorViewModel = hiltViewModel()) {
             mirror = viewModel,
             fullscreen = viewModel.fullscreen,
             quality = viewModel.quality,
+            audio = viewModel.audio,
             onLeave = { navController.navigateBack() }
         )
     }

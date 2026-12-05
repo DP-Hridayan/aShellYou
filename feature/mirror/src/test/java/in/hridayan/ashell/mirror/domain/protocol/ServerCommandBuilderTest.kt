@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.mirror.domain.protocol
 
+import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import org.junit.Assert.assertEquals
@@ -43,6 +44,27 @@ class ServerCommandBuilderTest {
             "video_encoder=c2.qti.hevc.encoder"
 
         assertTrue(command.endsWith(expectedTail))
+    }
+
+    @Test
+    fun `includes audio options when audio forwarding is enabled`() {
+        val command = builder.build(
+            scid = 1,
+            options = options.copy(audioEnabled = true, audioCodec = AudioCodec.OPUS, audioBitRate = 128_000)
+        ).getOrThrow()
+
+        assertTrue(command.contains("audio=true "))
+        assertTrue(command.endsWith("audio_source=output audio_codec=opus audio_bit_rate=128000"))
+    }
+
+    @Test
+    fun `omits audio bitrate for raw pcm audio`() {
+        val command = builder.build(
+            scid = 1,
+            options = options.copy(audioEnabled = true, audioCodec = AudioCodec.RAW)
+        ).getOrThrow()
+
+        assertTrue(command.endsWith("audio_source=output audio_codec=raw"))
     }
 
     @Test

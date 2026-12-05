@@ -13,12 +13,15 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ChangeHistory
 import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SwipeDown
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,7 +73,10 @@ fun DeviceKeyBar(
     onExpandQuickSettings: () -> Unit,
     onOpenQuality: () -> Unit,
     modifier: Modifier = Modifier,
-    contained: Boolean = true
+    contained: Boolean = true,
+    audioEnabled: Boolean = false,
+    canToggleAudio: Boolean = false,
+    onToggleAudio: () -> Unit = {}
 ) {
     val description = stringResource(R.string.device_keys)
     val barModifier = modifier.semantics { contentDescription = description }
@@ -80,7 +86,13 @@ fun DeviceKeyBar(
             KeyGroup(vertical = true, contained = contained) { NavigationKeys(enabled, onKey) }
             KeyGroup(vertical = true, contained = contained) {
                 ActionKeys(enabled, onKey, onExpandQuickSettings)
-                QualityKey(vertical = true, onClick = onOpenQuality)
+                ViewerKeys(
+                    vertical = true,
+                    audioEnabled = audioEnabled,
+                    canToggleAudio = canToggleAudio,
+                    onToggleAudio = onToggleAudio,
+                    onOpenQuality = onOpenQuality
+                )
             }
         }
     } else {
@@ -92,7 +104,13 @@ fun DeviceKeyBar(
             KeyGroup(vertical = false, contained = contained) { NavigationKeys(enabled, onKey) }
             KeyGroup(vertical = false, contained = contained) {
                 ActionKeys(enabled, onKey, onExpandQuickSettings)
-                QualityKey(vertical = false, onClick = onOpenQuality)
+                ViewerKeys(
+                    vertical = false,
+                    audioEnabled = audioEnabled,
+                    canToggleAudio = canToggleAudio,
+                    onToggleAudio = onToggleAudio,
+                    onOpenQuality = onOpenQuality
+                )
             }
         }
     }
@@ -189,18 +207,66 @@ private fun ActionKeys(enabled: Boolean, onKey: (DeviceKey) -> Unit, onExpandQui
 }
 
 @Composable
-private fun QualityKey(vertical: Boolean, onClick: () -> Unit) {
+private fun ViewerKeys(
+    vertical: Boolean,
+    audioEnabled: Boolean,
+    canToggleAudio: Boolean,
+    onToggleAudio: () -> Unit,
+    onOpenQuality: () -> Unit
+) {
     if (vertical) {
         HorizontalDivider(modifier = Modifier.width(DividerLength))
     } else {
         VerticalDivider(modifier = Modifier.height(DividerLength))
     }
+    AudioToggleButton(
+        audioEnabled = audioEnabled,
+        enabled = canToggleAudio,
+        onClick = onToggleAudio
+    )
     KeyButton(
         icon = Icons.Rounded.HighQuality,
         label = stringResource(R.string.video_quality),
         enabled = true,
-        onClick = onClick
+        onClick = onOpenQuality
     )
+}
+
+@Composable
+private fun AudioToggleButton(audioEnabled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (audioEnabled) R.string.audio_routing_on else R.string.audio_routing_off)
+    val icon = if (audioEnabled) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff
+    val hapticType = if (audioEnabled) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+
+    TooltipContent(text = label) {
+        if (audioEnabled) {
+            FilledTonalIconButton(
+                onClick = withHaptic(hapticType, onClick),
+                enabled = enabled,
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize())
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
+                )
+            }
+        } else {
+            IconButton(
+                onClick = withHaptic(hapticType, onClick),
+                enabled = enabled,
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize())
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
+                )
+            }
+        }
+    }
 }
 
 @Composable

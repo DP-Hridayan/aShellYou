@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.mirror.domain.protocol
 
+import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 
 private const val SERVER_CLASS = "com.genymobile.scrcpy.Server"
@@ -55,8 +56,10 @@ class ServerCommandBuilder(
      */
     private val fixedOptions = listOf(
         "log_level=info",
-        "tunnel_forward=true",
-        "audio=false",
+        "tunnel_forward=true"
+    )
+
+    private val trailingOptions = listOf(
         "control=true",
         "cleanup=false",
         "clipboard_autosync=false",
@@ -74,11 +77,20 @@ class ServerCommandBuilder(
         val arguments = buildList {
             add("scid=${SCID_FORMAT.format(scid)}")
             addAll(fixedOptions)
+            add("audio=${options.audioEnabled}")
+            addAll(trailingOptions)
             add("video_codec=${options.videoCodec.serverName}")
             add("max_size=${options.maxSize}")
             add("video_bit_rate=${options.videoBitRate}")
             add("max_fps=${options.maxFps}")
             encoder?.let { add("video_encoder=$it") }
+            if (options.audioEnabled) {
+                add("audio_source=output")
+                add("audio_codec=${options.audioCodec.serverName}")
+                if (options.audioCodec != AudioCodec.RAW) {
+                    add("audio_bit_rate=${options.audioBitRate}")
+                }
+            }
         }
 
         val command = "echo $PID_ANNOUNCEMENT\$\$; export CLASSPATH=$serverPath; " +

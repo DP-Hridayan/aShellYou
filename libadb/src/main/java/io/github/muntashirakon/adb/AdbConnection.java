@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
+import java.io.BufferedInputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +19,7 @@ import java.io.UnsupportedEncodingException;
 import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
@@ -70,7 +72,7 @@ public class AdbConnection implements Closeable {
      */
     @GuardedBy("lock")
     @NonNull
-    private final InputStream mPlainInputStream;
+    private InputStream mPlainInputStream;
 
     /**
      * The output stream that this class uses to read from the socket.
@@ -220,6 +222,9 @@ public class AdbConnection implements Closeable {
      * How long to wait for the TCP handshake before giving up.
      */
     private static final int CONNECT_TIMEOUT_MS = 10_000;
+    private static final int SOCKET_RECEIVE_BUFFER_BYTES = 256 * 1024;
+    private static final int INPUT_BUFFER_BYTES = 64 * 1024;
+    private static final int IPTOS_LOWDELAY = 0x10;
 
     /**
      * Internal constructor to initialize some internal state
@@ -238,6 +243,14 @@ public class AdbConnection implements Closeable {
             // thread also carries the timeouts meant to rescue the attempt, so the caller hangs
             // instead of failing. Bounding the connect turns that into an ordinary IOException.
             this.mSocket = new Socket();
+            try {
+                this.mSocket.setReceiveBufferSize(SOCKET_RECEIVE_BUFFER_BYTES);
+            } catch (SocketException ignored) {
+            }
+            try {
+                this.mSocket.setTrafficClass(IPTOS_LOWDELAY);
+            } catch (SocketException ignored) {
+            }
             this.mSocket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
         } catch (Throwable th) {
             //noinspection UnnecessaryInitCause
@@ -332,7 +345,8 @@ public class AdbConnection implements Closeable {
                                 Log.d(TAG, "Handshake succeeded.");
 
                                 synchronized (AdbConnection.this) {
-                                    mTlsInputStream = tlsSocket.getInputStream();
+                                    mTlsInputStream = new BufferedInputStream(
+                                            tlsSocket.getInputStream(), INPUT_BUFFER_BYTES);
                                     mTlsOutputStream = tlsSocket.getOutputStream();
                                     mIsTls = true;
                                 }
@@ -370,6 +384,10 @@ public class AdbConnection implements Closeable {
                         }
                         case AdbProtocol.A_CNXN: {
                             synchronized (AdbConnection.this) {
+                                if (!mIsTls && !(mPlainInputStream instanceof BufferedInputStream)) {
+                                    mPlainInputStream = new BufferedInputStream(
+                                            mPlainInputStream, INPUT_BUFFER_BYTES);
+                                }
                                 mProtocolVersion = msg.arg0;
                                 mMaxData = msg.arg1;
                                 mBanner = parseBanner(msg.payload);

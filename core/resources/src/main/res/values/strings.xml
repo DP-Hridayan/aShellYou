@@ -117,6 +117,8 @@
     <string name="apply">Apply</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">Apply to all (%1$d remaining)</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">Artifact ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">Turn on device audio</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">Turn off device audio</string>
     <string name="authenticate" comment="Group header for authentication settings">Authenticate</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">Authentication timeout</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">Auto</string>
@@ -855,6 +857,11 @@
     <string name="message">Message</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">Message ADB Agent</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">Minimize</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">This phone can\'t decode audio from the other device.</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">The other device couldn\'t encode audio, so video continues without sound.</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">Audio routing requires Android 11 or higher on the other device.</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">Audio routing isn\'t available from the other device.</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">Unlock the other device and tap audio again to forward sound.</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">Mirror controls</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">The device disconnected.</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">The device stopped mirroring.</string>

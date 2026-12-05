@@ -14,6 +14,8 @@ sealed interface MirrorError {
 
     data class EncoderFailed(val serverLog: List<String>) : MirrorError
 
+    data class AudioEncoderFailed(val serverLog: List<String>) : MirrorError
+
     data class ServerExited(val serverLog: List<String>) : MirrorError
 
     data class ConnectTimeout(val serverLog: List<String>) : MirrorError

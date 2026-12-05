@@ -4,6 +4,8 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.view.Display
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.mirror.data.decoder.DecoderSupport
+import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 import `in`.hridayan.ashell.mirror.domain.quality.DecoderCapability
@@ -25,12 +27,17 @@ class ViewerProfileReader @Inject constructor(@param:ApplicationContext private 
         val decoders = VideoCodec.entries.mapNotNull { codec ->
             PlatformDecoder.forMimeType(codec.mimeType)?.let { codec to it }
         }.toMap()
+        val audioCodecs = AudioCodec.entries.filter { codec ->
+            val mimeType = codec.mimeType
+            mimeType == null || DecoderSupport.isSupported(mimeType)
+        }.toSet()
 
         return ViewerProfile(
             screen = VideoSize(mode.physicalWidth, mode.physicalHeight),
             refreshRate = highestRefreshRate(display, mode).roundToInt(),
             decoder = DecoderCapability { codec, size, fps -> decoders[codec]?.canDecode(size, fps) == true },
-            supportedCodecs = decoders.keys
+            supportedCodecs = decoders.keys,
+            supportedAudioCodecs = audioCodecs
         )
     }
 

@@ -161,6 +161,7 @@ private fun MirrorError.message(): String = when (this) {
     MirrorError.DeployFailed -> stringResource(R.string.mirror_error_deploy_failed)
     MirrorError.ServerVersionMismatch -> stringResource(R.string.mirror_error_version)
     is MirrorError.EncoderFailed -> stringResource(R.string.mirror_error_encoder)
+    is MirrorError.AudioEncoderFailed -> stringResource(R.string.mirror_audio_encoder_failed)
     is MirrorError.ServerExited -> stringResource(R.string.mirror_error_server_exited)
     is MirrorError.ConnectTimeout -> stringResource(R.string.mirror_error_connect_timeout)
     is MirrorError.DecoderUnavailable -> stringResource(R.string.mirror_error_decoder, codec.name)
@@ -170,6 +171,7 @@ private fun MirrorError.message(): String = when (this) {
 
 private fun MirrorError.serverLog(): List<String> = when (this) {
     is MirrorError.EncoderFailed -> serverLog
+    is MirrorError.AudioEncoderFailed -> serverLog
     is MirrorError.ServerExited -> serverLog
     is MirrorError.ConnectTimeout -> serverLog
     else -> emptyList()

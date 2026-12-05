@@ -73,7 +73,9 @@ private data class ChromeState(
     val isFullscreen: Boolean,
     val canEnterFullscreen: Boolean,
     val isViewOnly: Boolean,
-    val keysEnabled: Boolean
+    val keysEnabled: Boolean,
+    val audioEnabled: Boolean,
+    val canToggleAudio: Boolean
 )
 
 /** The screen's actions plus the dialogs and sheets this content opens itself. */
@@ -107,7 +109,9 @@ fun MirrorContent(
         isFullscreen = uiState.isFullscreen,
         canEnterFullscreen = isFullscreenAllowed && streaming?.videoSize != null,
         isViewOnly = streaming?.isControlAvailable == false,
-        keysEnabled = streaming?.isControlAvailable == true
+        keysEnabled = streaming?.isControlAvailable == true,
+        audioEnabled = uiState.audio.isEnabled,
+        canToggleAudio = streaming != null
     )
 
     val callbacks = LayoutCallbacks(
@@ -122,6 +126,7 @@ fun MirrorContent(
     FullscreenBackHandler(uiState, actions.fullscreen)
     FullscreenHint(chrome.isFullscreen, snackbarHostState, actions.fullscreen::onFullscreenHintShown)
     QualityHints(uiState.quality, snackbarHostState, actions.quality)
+    AudioHints(uiState.audio, snackbarHostState, actions.audio)
 
     BoxWithConstraints(
         modifier = modifier
@@ -152,6 +157,9 @@ fun MirrorContent(
                     onKey = actions.mirror::onDeviceKey,
                     onExpandQuickSettings = actions.mirror::onExpandQuickSettings,
                     onOpenQuality = callbacks.onOpenQuality,
+                    onToggleAudio = actions.audio::onToggleAudio,
+                    audioEnabled = chrome.audioEnabled,
+                    canToggleAudio = chrome.canToggleAudio,
                     onExitFullscreen = actions.fullscreen::onExitFullscreen,
                     onLeave = actions.onLeave
                 )
@@ -205,7 +213,10 @@ private fun WideLayout(
                     enabled = chrome.keysEnabled,
                     onKey = actions::onDeviceKey,
                     onExpandQuickSettings = actions::onExpandQuickSettings,
-                    onOpenQuality = callbacks.onOpenQuality
+                    onOpenQuality = callbacks.onOpenQuality,
+                    audioEnabled = chrome.audioEnabled,
+                    canToggleAudio = chrome.canToggleAudio,
+                    onToggleAudio = callbacks.actions.audio::onToggleAudio
                 )
                 Spacer(Modifier.weight(1f))
             }
@@ -264,6 +275,9 @@ private fun TallLayout(
                 onKey = actions::onDeviceKey,
                 onExpandQuickSettings = actions::onExpandQuickSettings,
                 onOpenQuality = callbacks.onOpenQuality,
+                audioEnabled = chrome.audioEnabled,
+                canToggleAudio = chrome.canToggleAudio,
+                onToggleAudio = callbacks.actions.audio::onToggleAudio,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(KeyBarPadding)

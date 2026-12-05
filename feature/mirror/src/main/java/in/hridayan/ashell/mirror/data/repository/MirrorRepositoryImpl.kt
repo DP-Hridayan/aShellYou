@@ -7,6 +7,8 @@ import `in`.hridayan.ashell.core.common.data.provider.DispatcherProvider
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannel
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannelNames
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.logging.AppLogger
+import `in`.hridayan.ashell.mirror.data.audio.AudioOutputFactory
 import `in`.hridayan.ashell.mirror.data.connection.ScrcpySocketConnector
 import `in`.hridayan.ashell.mirror.data.connection.ScrcpySockets
 import `in`.hridayan.ashell.mirror.data.server.ScrcpyServerDeployer
@@ -15,6 +17,7 @@ import `in`.hridayan.ashell.mirror.data.server.awaitReconnect
 import `in`.hridayan.ashell.mirror.data.server.runQuietly
 import `in`.hridayan.ashell.mirror.data.session.LowLatencyWifiLock
 import `in`.hridayan.ashell.mirror.data.session.MirrorStreamer
+import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.EndReason
 import `in`.hridayan.ashell.mirror.domain.model.MirrorError
@@ -25,7 +28,6 @@ import `in`.hridayan.ashell.mirror.domain.model.StreamStats
 import `in`.hridayan.ashell.mirror.domain.model.VideoOutput
 import `in`.hridayan.ashell.mirror.domain.protocol.ScidGenerator
 import `in`.hridayan.ashell.mirror.domain.protocol.ServerCommandBuilder
-import `in`.hridayan.ashell.mirror.domain.protocol.ServerLogSignal
 import `in`.hridayan.ashell.mirror.domain.protocol.TargetProbeParser
 import `in`.hridayan.ashell.mirror.domain.quality.TargetDevice
 import `in`.hridayan.ashell.mirror.domain.repository.MirrorRepository
@@ -54,8 +56,15 @@ private const val STOP_TIMEOUT_MS = 5_000L
 private const val DEPLOY_TIMEOUT_MS = 20_000L
 private const val TAG = "MirrorSession"
 private const val ERROR_LOG_LINES = 4
-private const val SERVER_ERROR_MARKER = "ERROR:"
 private const val SWEEP_KILL_MARKER = "killed"
+
+private enum class SessionOutcome { FINISHED, TRANSPORT_LOST }
+
+/** A server that was started, or the outcome that prevented it. */
+private sealed interface ServerLaunch {
+    data class Started(val server: ServerProcess, val scid: Int, val includeAudio: Boolean) : ServerLaunch
+    data class Stopped(val outcome: SessionOutcome) : ServerLaunch
+}
 
 /**
  * Runs scrcpy sessions over an [ExternalDeviceChannel] and turns everything that happens into
@@ -74,31 +83,19 @@ class MirrorRepositoryImpl @Inject constructor(
     private val connector: ScrcpySocketConnector,
     private val scidGenerator: ScidGenerator,
     private val wifiLock: LowLatencyWifiLock,
+    audioOutputFactory: AudioOutputFactory,
+    appLogger: AppLogger,
     dispatchers: DispatcherProvider
 ) : MirrorRepository {
 
-    private enum class Outcome { FINISHED, TRANSPORT_LOST }
-
-    /** A server that was started, or the outcome that prevented it. */
-    private sealed interface Launch {
-        class Started(val server: ServerProcess, val scid: Int) : Launch
-        class Stopped(val outcome: Outcome) : Launch
-    }
-
-    /** Server log signals seen during one session; written by the log reader, read on exit. */
-    private class Signals {
-        @Volatile
-        var versionMismatch = false
-
-        @Volatile
-        var encoderFailed = false
-    }
-
     private val ioDispatcher = dispatchers.io
-    private val streamer = MirrorStreamer(ioDispatcher)
+    private val streamer = MirrorStreamer(ioDispatcher, audioOutputFactory, appLogger)
 
     private val _state = MutableStateFlow<MirrorState>(MirrorState.Idle)
     override val state: StateFlow<MirrorState> = _state.asStateFlow()
+
+    private val _audioStatus = MutableStateFlow<AudioStatus>(AudioStatus.Off)
+    override val audioStatus: StateFlow<AudioStatus> = _audioStatus.asStateFlow()
 
     private val _stats = MutableStateFlow<StreamStats?>(null)
     override val stats: StateFlow<StreamStats?> = _stats.asStateFlow()
@@ -110,9 +107,9 @@ class MirrorRepositoryImpl @Inject constructor(
     override suspend fun run(transport: ExternalDeviceTransport, options: suspend (TargetDevice) -> MirrorOptions) {
         try {
             when (transport) {
-                ExternalDeviceTransport.OTG -> runWithReconnects(otgChannel, options)
+                ExternalDeviceTransport.OTG -> runWithReconnects(transport, otgChannel, options)
                 ExternalDeviceTransport.WIFI_ADB -> wifiLock.holdWhile {
-                    runWithReconnects(wifiAdbChannel, options)
+                    runWithReconnects(transport, wifiAdbChannel, options)
                 }
             }
         } catch (e: CancellationException) {
@@ -127,19 +124,23 @@ class MirrorRepositoryImpl @Inject constructor(
      */
     private suspend fun endOnCancellation(e: CancellationException) {
         if (currentCoroutineContext().isActive) {
+            _audioStatus.value = AudioStatus.Off
             _state.value = MirrorState.Failed(MirrorError.DeviceNotResponding)
             return
         }
+        _audioStatus.value = AudioStatus.Off
         _state.value = MirrorState.Idle
         throw e
     }
 
     private suspend fun runWithReconnects(
+        transport: ExternalDeviceTransport,
         channel: ExternalDeviceChannel,
         options: suspend (TargetDevice) -> MirrorOptions
     ) {
         var reconnects = 0
-        while (runSession(channel, options) == Outcome.TRANSPORT_LOST) {
+        while (runSession(transport, channel, options) == SessionOutcome.TRANSPORT_LOST) {
+            _audioStatus.value = AudioStatus.Off
             _state.value = MirrorState.Reconnecting
             val gaveUp = reconnects++ >= MAX_RECONNECT_ATTEMPTS
             if (gaveUp || !channel.awaitReconnect(RECONNECT_POLLS, RECONNECT_POLL_INTERVAL_MS)) {
@@ -150,13 +151,14 @@ class MirrorRepositoryImpl @Inject constructor(
     }
 
     private suspend fun runSession(
+        transport: ExternalDeviceTransport,
         channel: ExternalDeviceChannel,
         options: suspend (TargetDevice) -> MirrorOptions
-    ): Outcome =
+    ): SessionOutcome =
         when (val launch = launchServer(channel, options)) {
-            is Launch.Stopped -> launch.outcome
-            is Launch.Started -> try {
-                superviseServer(channel, launch.server, launch.scid)
+            is ServerLaunch.Stopped -> launch.outcome
+            is ServerLaunch.Started -> try {
+                superviseServer(transport, channel, launch)
             } finally {
                 val stoppingAt = SystemClock.elapsedRealtime()
                 launch.server.stop()
@@ -172,14 +174,14 @@ class MirrorRepositoryImpl @Inject constructor(
     private suspend fun launchServer(
         channel: ExternalDeviceChannel,
         options: suspend (TargetDevice) -> MirrorOptions
-    ): Launch {
-        if (!channel.isConnected) return Launch.Stopped(fail(channel, MirrorError.NotConnected))
+    ): ServerLaunch {
+        if (!channel.isConnected) return ServerLaunch.Stopped(fail(channel, MirrorError.NotConnected))
 
         _state.value = MirrorState.Starting(StartStep.PREPARING)
         val deployStartedAt = SystemClock.elapsedRealtime()
         val deployed = withTimeoutOrNull(DEPLOY_TIMEOUT_MS) {
             deployer.deploy(channel).onFailure { Log.w(TAG, "Deploying the server failed", it) }.getOrNull()
-        } ?: return Launch.Stopped(fail(channel, MirrorError.DeployFailed))
+        } ?: return ServerLaunch.Stopped(fail(channel, MirrorError.DeployFailed))
         Log.i(TAG, "Deploy took ${SystemClock.elapsedRealtime() - deployStartedAt} ms, skipped=${deployed.skipped}")
 
         _state.value = MirrorState.Starting(StartStep.STARTING_SERVER, deployed.skipped)
@@ -197,36 +199,47 @@ class MirrorRepositoryImpl @Inject constructor(
         channel: ExternalDeviceChannel,
         options: MirrorOptions,
         serverAlreadyDeployed: Boolean
-    ): Launch {
+    ): ServerLaunch {
         val scid = scidGenerator.next()
         val command = commandBuilder.build(scid, options).getOrNull()
-            ?: return Launch.Stopped(fail(channel, MirrorError.StreamError))
+            ?: return ServerLaunch.Stopped(fail(channel, MirrorError.StreamError))
         val server = channel.openStream(SHELL_SERVICE + command).getOrNull()
-            ?: return Launch.Stopped(fail(channel, MirrorError.ServerExited(emptyList())))
+            ?: return ServerLaunch.Stopped(fail(channel, MirrorError.ServerExited(emptyList())))
 
         _state.value = MirrorState.Starting(StartStep.CONNECTING, serverAlreadyDeployed)
-        return Launch.Started(ServerProcess(server), scid)
+        _audioStatus.value = if (options.audioEnabled) AudioStatus.Starting else AudioStatus.Off
+        return ServerLaunch.Started(ServerProcess(server), scid, includeAudio = options.audioEnabled)
     }
 
     /** Reads the server's log for the whole session while connecting to it and streaming. */
     private suspend fun superviseServer(
+        transport: ExternalDeviceTransport,
         channel: ExternalDeviceChannel,
-        server: ServerProcess,
-        scid: Int
-    ): Outcome = coroutineScope {
-        val signals = Signals()
+        launch: ServerLaunch.Started
+    ): SessionOutcome = coroutineScope {
+        val signals = SessionSignalTracker(
+            onInjectionDenied = {
+                streamer.disableInput()
+                updateStreaming { it.copy(isControlAvailable = false) }
+            },
+            onAudioReasonRefined = { reason ->
+                _audioStatus.update { current ->
+                    if (current is AudioStatus.Unavailable) AudioStatus.Unavailable(reason) else current
+                }
+            }
+        )
         val serverExited = CompletableDeferred<Unit>()
         val logReader = launch(ioDispatcher) {
-            server.pumpLogs { signal -> onServerSignal(signal, signals) }
+            launch.server.pumpLogs(signals::onSignal)
             serverExited.complete(Unit)
         }
 
         try {
-            val sockets = connector.connectUnless(serverExited, channel, scid)
+            val sockets = connector.connectUnless(serverExited, channel, launch.scid, launch.includeAudio)
             if (sockets == null) {
-                endFromServer(channel, server, signals, connecting = true)
+                endFromServer(channel, launch.server, signals, connecting = true)
             } else {
-                streamThenEnd(channel, sockets, server, signals, serverExited)
+                streamThenEnd(transport, channel, sockets, launch.server, signals, serverExited)
             }
         } finally {
             logReader.cancel()
@@ -234,19 +247,22 @@ class MirrorRepositoryImpl @Inject constructor(
     }
 
     private suspend fun streamThenEnd(
+        transport: ExternalDeviceTransport,
         channel: ExternalDeviceChannel,
         sockets: ScrcpySockets,
         server: ServerProcess,
-        signals: Signals,
+        signals: SessionSignalTracker,
         serverExited: CompletableDeferred<Unit>
-    ): Outcome {
+    ): SessionOutcome {
         val error = try {
             streamer.stream(
+                transport = transport,
                 sockets = sockets,
                 onDeviceName = { name ->
                     _state.value = MirrorState.Streaming(name, videoSize = null, isControlAvailable = true)
                 },
                 onSession = { size -> updateStreaming { it.copy(videoSize = size) } },
+                onAudioStatus = { status -> _audioStatus.value = signals.resolveAudioStatus(status) },
                 onStats = { _stats.value = it }
             )
         } finally {
@@ -259,42 +275,25 @@ class MirrorRepositoryImpl @Inject constructor(
         return endFromServer(channel, server, signals, connecting = false)
     }
 
-    private fun onServerSignal(signal: ServerLogSignal, signals: Signals) {
-        when (signal) {
-            ServerLogSignal.INJECTION_DENIED -> {
-                streamer.disableInput()
-                updateStreaming { it.copy(isControlAvailable = false) }
-            }
-
-            ServerLogSignal.VERSION_MISMATCH -> signals.versionMismatch = true
-            ServerLogSignal.ENCODER_FAILED -> signals.encoderFailed = true
-        }
-    }
-
     private fun endFromServer(
         channel: ExternalDeviceChannel,
         server: ServerProcess,
-        signals: Signals,
+        signals: SessionSignalTracker,
         connecting: Boolean
-    ): Outcome {
-        if (!channel.isConnected) return Outcome.TRANSPORT_LOST
+    ): SessionOutcome {
+        if (!channel.isConnected) return SessionOutcome.TRANSPORT_LOST
 
-        val log = server.diagnosticLines(ERROR_LOG_LINES)
-        val error = when {
-            signals.versionMismatch -> MirrorError.ServerVersionMismatch
-            signals.encoderFailed -> MirrorError.EncoderFailed(log)
-            connecting -> MirrorError.ConnectTimeout(log)
-            log.any { SERVER_ERROR_MARKER in it } -> MirrorError.ServerExited(log)
-            else -> null
-        }
+        val error = signals.resolveEndError(server.diagnosticLines(ERROR_LOG_LINES), connecting)
+        _audioStatus.value = AudioStatus.Off
         _state.value = error?.let { MirrorState.Failed(it) } ?: MirrorState.Ended(EndReason.SERVER_STOPPED)
-        return Outcome.FINISHED
+        return SessionOutcome.FINISHED
     }
 
-    private fun fail(channel: ExternalDeviceChannel, error: MirrorError): Outcome {
-        if (!channel.isConnected && error != MirrorError.NotConnected) return Outcome.TRANSPORT_LOST
+    private fun fail(channel: ExternalDeviceChannel, error: MirrorError): SessionOutcome {
+        if (!channel.isConnected && error != MirrorError.NotConnected) return SessionOutcome.TRANSPORT_LOST
+        _audioStatus.value = AudioStatus.Off
         _state.value = MirrorState.Failed(error)
-        return Outcome.FINISHED
+        return SessionOutcome.FINISHED
     }
 
     private fun updateStreaming(transform: (MirrorState.Streaming) -> MirrorState.Streaming) {

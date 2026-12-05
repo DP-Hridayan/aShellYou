@@ -12,7 +12,9 @@ import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.mirror.data.decoder.SurfaceVideoOutput
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.DeviceKey
+import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.quality.QualityResolver
+import `in`.hridayan.ashell.mirror.domain.quality.TargetDevice
 import `in`.hridayan.ashell.mirror.domain.repository.MirrorRepository
 import `in`.hridayan.ashell.mirror.domain.repository.QualityRepository
 import `in`.hridayan.ashell.mirror.presentation.model.MirrorActions
@@ -40,7 +42,7 @@ class MirrorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: MirrorRepository,
     settingsRepository: SettingsRepository,
-    qualityRepository: QualityRepository,
+    private val qualityRepository: QualityRepository,
     qualityResolver: QualityResolver
 ) : ViewModel(), MirrorActions {
 
@@ -57,16 +59,26 @@ class MirrorViewModel @Inject constructor(
         restartSession = ::restartKeepingFullscreen
     )
 
+    val audio = AudioController(
+        transport = transport,
+        repository = repository,
+        qualityRepository = qualityRepository,
+        scope = viewModelScope,
+        restartSession = ::restartKeepingFullscreen
+    )
+
     val uiState: StateFlow<MirrorUiState> = combine(
         repository.state.onEach { Log.i(TAG, "$transport session: $it") },
         fullscreen.chrome,
-        quality.state
-    ) { session, chrome, quality ->
+        quality.state,
+        audio.state
+    ) { session, chrome, quality, audio ->
         MirrorUiState(
             transport = transport,
             session = session,
             chrome = chrome.reconciledWith(session),
-            quality = quality
+            quality = quality,
+            audio = audio
         )
     }
         .stateIn(
@@ -84,6 +96,7 @@ class MirrorViewModel @Inject constructor(
             repository.state.collect { session ->
                 fullscreen.onSession(session)
                 quality.onSession(session)
+                audio.onSession(session)
             }
         }
     }
@@ -122,8 +135,14 @@ class MirrorViewModel @Inject constructor(
         val previous = session
         session = viewModelScope.launch {
             previous?.cancelAndJoin()
-            repository.run(transport, quality::optionsForNextSession)
+            repository.run(transport, ::optionsForNextSession)
         }
+    }
+
+    private suspend fun optionsForNextSession(reported: TargetDevice): MirrorOptions {
+        val videoOptions = quality.optionsForNextSession(reported)
+        val viewerProfile = qualityRepository.viewerProfile()
+        return audio.applyToOptions(videoOptions, reported, viewerProfile)
     }
 
     private fun restartKeepingFullscreen() {

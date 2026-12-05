@@ -3,6 +3,5 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>EmptyWhileBlock:ControlLink.kt$ControlLink${}</ID>
-    <ID>EmptyWhileBlock:VideoStreamParser.kt$VideoStreamParser${}</ID>
   </CurrentIssues>
 </SmellBaseline>

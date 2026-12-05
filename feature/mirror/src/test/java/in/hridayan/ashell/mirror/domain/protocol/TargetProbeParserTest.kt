@@ -67,6 +67,13 @@ class TargetProbeParserTest {
     }
 
     @Test
+    fun `reads android sdk version when present`() {
+        val lines = android14 + "SDK=35"
+
+        assertEquals(35, TargetProbeParser.parse(lines).sdkVersion)
+    }
+
+    @Test
     fun `missing or empty values are left unknown`() {
         assertEquals(TargetDevice.UNKNOWN, TargetProbeParser.parse(listOf("PEAK=", "SERIAL=", "garbage")))
     }

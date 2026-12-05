@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.mirror.domain.quality
 
+import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 
@@ -12,11 +13,13 @@ import `in`.hridayan.ashell.mirror.domain.model.VideoSize
  * orientation. It is the override size when one is set.
  * @property refreshRate the highest rate the display runs at, after any cap the user set on the
  * device. Capture cannot produce frames faster than this.
+ * @property sdkVersion the device's Android API level (`ro.build.version.sdk`), if reported.
  */
 data class TargetDevice(
     val serial: String? = null,
     val screen: VideoSize? = null,
-    val refreshRate: Int? = null
+    val refreshRate: Int? = null,
+    val sdkVersion: Int? = null
 ) {
     companion object {
         val UNKNOWN = TargetDevice()
@@ -24,17 +27,19 @@ data class TargetDevice(
 }
 
 /**
- * This phone, as the place the video is shown.
+ * This phone, as the place the video is shown and audio is played.
  *
  * @property screen the display's size in pixels.
  * @property refreshRate the display's highest refresh rate at its current resolution.
- * @property supportedCodecs the codecs this phone has any decoder for.
+ * @property supportedCodecs the video codecs this phone has any decoder for.
+ * @property supportedAudioCodecs the audio codecs this phone can play back.
  */
 data class ViewerProfile(
     val screen: VideoSize,
     val refreshRate: Int,
     val decoder: DecoderCapability,
-    val supportedCodecs: Set<VideoCodec>
+    val supportedCodecs: Set<VideoCodec>,
+    val supportedAudioCodecs: Set<AudioCodec> = setOf(AudioCodec.OPUS, AudioCodec.AAC, AudioCodec.RAW)
 )
 
 /**

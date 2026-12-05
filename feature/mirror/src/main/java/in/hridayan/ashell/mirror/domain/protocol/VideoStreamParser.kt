@@ -1,21 +1,13 @@
 package `in`.hridayan.ashell.mirror.domain.protocol
 
-import `in`.hridayan.ashell.mirror.domain.model.MediaPacket
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
-import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 import `in`.hridayan.ashell.mirror.domain.model.VideoStreamEvent
 import java.io.IOException
 
 private const val DEVICE_NAME_FIELD_LENGTH = 64
 private const val CODEC_ID_LENGTH = 4
-private const val HEADER_LENGTH = 12
 private const val STREAM_DISABLED = 0
 private const val STREAM_CONFIG_ERROR = 1
-private const val CONFIG_FLAG = 1L shl 62
-private const val KEY_FRAME_FLAG = 1L shl 61
-private const val PTS_MASK = KEY_FRAME_FLAG - 1
-private const val LOW_WORD_MASK = 0xffff_ffffL
-private const val MAX_PACKET_SIZE = 64 * 1024 * 1024
 
 /**
  * Turns the bytes of a scrcpy v5 video socket into [VideoStreamEvent]s, whatever sizes the reads
@@ -34,14 +26,15 @@ class VideoStreamParser(expectsHandshake: Boolean) {
 
     private val input = ByteAccumulator()
     private var expect = if (expectsHandshake) Expect.DUMMY_BYTE else Expect.CODEC_ID
-    private var pendingPtsAndFlags = 0L
-    private var pendingPayloadSize = 0
+    private var pendingHeader: ScrcpyFrameHeader.Packet? = null
 
     @Throws(ProtocolException::class)
     fun feed(chunk: ByteArray): List<VideoStreamEvent> {
         input.append(chunk)
         val events = mutableListOf<VideoStreamEvent>()
-        while (step(events)) {}
+        do {
+            val advanced = step(events)
+        } while (advanced)
         return events
     }
 
@@ -85,33 +78,29 @@ class VideoStreamParser(expectsHandshake: Boolean) {
         return codec != null
     }
 
-    private fun readHeader(events: MutableList<VideoStreamEvent>): Boolean {
-        if (input.available < HEADER_LENGTH) return false
-        val first = input.readLong()
-        val second = input.readInt()
+    private fun readHeader(events: MutableList<VideoStreamEvent>): Boolean =
+        when (val header = MediaFrameFramer.readHeader(input)) {
+            null -> false
+            is ScrcpyFrameHeader.Session -> {
+                events += VideoStreamEvent.Session(header.size)
+                true
+            }
 
-        if (first < 0) {
-            val width = (first and LOW_WORD_MASK).toInt()
-            events += VideoStreamEvent.Session(VideoSize(width = width, height = second))
-            return true
+            is ScrcpyFrameHeader.InvalidPacketSize ->
+                throw ProtocolException("Invalid packet size ${header.payloadSize}")
+
+            is ScrcpyFrameHeader.Packet -> {
+                pendingHeader = header
+                expect = Expect.PAYLOAD
+                true
+            }
         }
 
-        if (second !in 0..MAX_PACKET_SIZE) throw ProtocolException("Invalid packet size $second")
-        pendingPtsAndFlags = first
-        pendingPayloadSize = second
-        expect = Expect.PAYLOAD
-        return true
-    }
-
     private fun readPayload(events: MutableList<VideoStreamEvent>): Boolean {
-        if (input.available < pendingPayloadSize) return false
-        val packet = MediaPacket(
-            ptsMicros = pendingPtsAndFlags and PTS_MASK,
-            isConfig = pendingPtsAndFlags and CONFIG_FLAG != 0L,
-            isKeyFrame = pendingPtsAndFlags and KEY_FRAME_FLAG != 0L,
-            data = input.readBytes(pendingPayloadSize)
-        )
+        val header = pendingHeader ?: return false
+        val packet = MediaFrameFramer.readPacket(input, header) ?: return false
         events += VideoStreamEvent.Packet(packet)
+        pendingHeader = null
         expect = Expect.HEADER
         return true
     }

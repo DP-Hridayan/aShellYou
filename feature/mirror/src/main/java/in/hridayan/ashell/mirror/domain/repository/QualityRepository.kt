@@ -16,6 +16,10 @@ interface QualityRepository {
 
     suspend fun setStatsOverlayOn(isOn: Boolean)
 
+    fun isAudioEnabled(transport: ExternalDeviceTransport): Flow<Boolean>
+
+    suspend fun setAudioEnabled(transport: ExternalDeviceTransport, isEnabled: Boolean)
+
     /** The long edge a device's encoder last fell back to, kept until the app process ends. */
     fun encoderLimit(serial: String): Int?
 

@@ -112,6 +112,8 @@ sealed class SettingsKeys<out T>(
         SettingsKeys<Boolean>("IS_CUSTOM_COLOR_SCHEME_DARK_THEMED", false)
 
     data object KeepShizukuHelperAlive : SettingsKeys<Boolean>("KEEP_SHIZUKU_HELPER_ALIVE", false)
+    data object MirrorAudioUsb : SettingsKeys<Boolean>("MIRROR_AUDIO_USB", false)
+    data object MirrorAudioWifi : SettingsKeys<Boolean>("MIRROR_AUDIO_WIFI", false)
     data object MirrorFullscreenHintShown : SettingsKeys<Boolean>("MIRROR_FULLSCREEN_HINT_SHOWN", false)
     data object MirrorStatsOverlay : SettingsKeys<Boolean>("MIRROR_STATS_OVERLAY", false)
     data object NewCommandsAvailable : SettingsKeys<Boolean>("NEW_COMMANDS_AVAILABLE", true)

@@ -58,6 +58,17 @@ class QualityRepositoryImpl @Inject constructor(
 
     override suspend fun setStatsOverlayOn(isOn: Boolean) = settings.setBoolean(SettingsKeys.MirrorStatsOverlay, isOn)
 
+    override fun isAudioEnabled(transport: ExternalDeviceTransport): Flow<Boolean> =
+        settings.getBoolean(audioKey(transport))
+
+    override suspend fun setAudioEnabled(transport: ExternalDeviceTransport, isEnabled: Boolean) =
+        settings.setBoolean(audioKey(transport), isEnabled)
+
+    private fun audioKey(transport: ExternalDeviceTransport): SettingsKeys<Boolean> = when (transport) {
+        ExternalDeviceTransport.OTG -> SettingsKeys.MirrorAudioUsb
+        ExternalDeviceTransport.WIFI_ADB -> SettingsKeys.MirrorAudioWifi
+    }
+
     override fun encoderLimit(serial: String): Int? = encoderLimits[serial]
 
     override fun rememberEncoderLimit(serial: String, longEdge: Int) {

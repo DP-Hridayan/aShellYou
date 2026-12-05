@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.presentation.viewmodel
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
@@ -17,6 +18,7 @@ internal class FakeMirrorRepository : MirrorRepository {
     val sent = mutableListOf<ControlMessage>()
 
     override val state = MutableStateFlow<MirrorState>(MirrorState.Idle)
+    override val audioStatus = MutableStateFlow<AudioStatus>(AudioStatus.Off)
     override val stats = MutableStateFlow<StreamStats?>(null)
 
     override suspend fun run(transport: ExternalDeviceTransport, options: suspend (TargetDevice) -> MirrorOptions) =
@@ -31,6 +33,7 @@ internal class FakeMirrorRepository : MirrorRepository {
 
 internal class FakeQualityRepository(private val viewer: ViewerProfile) : QualityRepository {
     val selections = MutableStateFlow(QualitySelection())
+    val audioEnabled = MutableStateFlow(false)
     val limits = mutableMapOf<String, Int>()
 
     override fun selection(transport: ExternalDeviceTransport) = selections
@@ -43,6 +46,12 @@ internal class FakeQualityRepository(private val viewer: ViewerProfile) : Qualit
 
     override suspend fun setStatsOverlayOn(isOn: Boolean) {
         isStatsOverlayOn.value = isOn
+    }
+
+    override fun isAudioEnabled(transport: ExternalDeviceTransport) = audioEnabled
+
+    override suspend fun setAudioEnabled(transport: ExternalDeviceTransport, isEnabled: Boolean) {
+        audioEnabled.value = isEnabled
     }
 
     override fun encoderLimit(serial: String): Int? = limits[serial]

@@ -103,6 +103,9 @@ data class FullscreenControlActions(
     val onKey: (DeviceKey) -> Unit,
     val onExpandQuickSettings: () -> Unit,
     val onOpenQuality: () -> Unit,
+    val onToggleAudio: () -> Unit = {},
+    val audioEnabled: Boolean = false,
+    val canToggleAudio: Boolean = false,
     val onExitFullscreen: () -> Unit,
     val onLeave: () -> Unit
 )
@@ -346,7 +349,13 @@ private fun ControlPanel(
                     actions.onExpandQuickSettings()
                 },
                 onOpenQuality = actions.onOpenQuality,
-                contained = false
+                contained = false,
+                audioEnabled = actions.audioEnabled,
+                canToggleAudio = actions.canToggleAudio,
+                onToggleAudio = {
+                    onUse()
+                    actions.onToggleAudio()
+                }
             )
         }
     }

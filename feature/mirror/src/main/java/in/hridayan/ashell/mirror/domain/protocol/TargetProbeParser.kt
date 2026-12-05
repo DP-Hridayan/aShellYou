@@ -8,6 +8,7 @@ private const val PHYSICAL = "Physical"
 private const val OVERRIDE = "Override"
 private const val PEAK_PREFIX = "PEAK="
 private const val SERIAL_PREFIX = "SERIAL="
+private const val SDK_PREFIX = "SDK="
 private const val UNSET = "null"
 
 /**
@@ -17,12 +18,14 @@ private const val UNSET = "null"
 object TargetProbeParser {
 
     /**
-     * One shell command for the device's screen size, display modes, the user's refresh-rate cap and
-     * serial. Each part prints on its own and may fail on its own; plain `grep` keeps it working on
-     * old toolbox shells.
+     * One shell command for the device's screen size, display modes, the user's refresh-rate cap,
+     * serial, and Android SDK level. Each part prints on its own and may fail on its own; plain
+     * `grep` keeps it working on old toolbox shells.
      */
     const val COMMAND = "wm size; dumpsys display | grep DisplayModeRecord; " +
-        "echo $PEAK_PREFIX\$(settings get system peak_refresh_rate); echo $SERIAL_PREFIX\$(getprop ro.serialno)"
+        "echo $PEAK_PREFIX\$(settings get system peak_refresh_rate); " +
+        "echo $SERIAL_PREFIX\$(getprop ro.serialno); " +
+        "echo $SDK_PREFIX\$(getprop ro.build.version.sdk)"
 
     private val SIZE = Regex("""(\w+) size: (\d+)x(\d+)""")
     private val MODE = Regex("""width=(\d+), height=(\d+), fps=([\d.]+)""")
@@ -33,7 +36,8 @@ object TargetProbeParser {
         return TargetDevice(
             serial = valueAfter(trimmed, SERIAL_PREFIX),
             screen = sizeOf(trimmed, OVERRIDE) ?: physical,
-            refreshRate = refreshRate(trimmed, physical)
+            refreshRate = refreshRate(trimmed, physical),
+            sdkVersion = valueAfter(trimmed, SDK_PREFIX)?.toIntOrNull()?.takeIf { it > 0 }
         )
     }
 

@@ -16,10 +16,15 @@ private const val RETRY_INTERVAL_MS = 100L
 private const val ATTEMPT_TIMEOUT_MS = 5_000L
 private const val TOTAL_TIMEOUT_MS = 10_000L
 
-/** The two server sockets a control-enabled, audio-less session uses. */
-class ScrcpySockets(val video: AdbDuplexStream, val control: AdbDuplexStream) {
+/** The server sockets used by a scrcpy session (`audio` is null when audio forwarding is off). */
+class ScrcpySockets(
+    val video: AdbDuplexStream,
+    val control: AdbDuplexStream,
+    val audio: AdbDuplexStream? = null
+) {
     fun close() {
         video.close()
+        audio?.close()
         control.close()
     }
 }
@@ -28,24 +33,35 @@ class ScrcpySockets(val video: AdbDuplexStream, val control: AdbDuplexStream) {
  * Connects to the server's abstract socket through the device's adbd, the forward-tunnel mode that
  * needs no adb server on this side.
  *
- * The server accepts its sockets in a fixed order, so video is opened before control. It only
+ * The server accepts its sockets in a fixed order: video, optional audio, then control. It only
  * listens once `app_process` has started, so the first socket is retried until it is accepted.
  */
 class ScrcpySocketConnector @Inject constructor() {
 
-    suspend fun connect(channel: ExternalDeviceChannel, scid: Int): Result<ScrcpySockets> {
+    suspend fun connect(
+        channel: ExternalDeviceChannel,
+        scid: Int,
+        includeAudio: Boolean = false
+    ): Result<ScrcpySockets> {
         val service = ServerCommandBuilder.socketService(scid)
 
         val video = openWithRetry(channel, service)
             ?: return Result.failure(TimeoutException("The server never accepted a connection"))
 
-        val control = openOnce(channel, service)
-        if (control == null) {
-            video.close()
-            return Result.failure(TimeoutException("The server did not accept the control socket"))
+        val audio = if (includeAudio) openOnce(channel, service) else null
+        val sockets = if (!includeAudio || audio != null) {
+            openOnce(channel, service)?.let { control ->
+                ScrcpySockets(video = video, control = control, audio = audio)
+            }
+        } else {
+            null
         }
+        if (sockets != null) return Result.success(sockets)
 
-        return Result.success(ScrcpySockets(video, control))
+        audio?.close()
+        video.close()
+        val missing = if (includeAudio && audio == null) "audio" else "control"
+        return Result.failure(TimeoutException("The server did not accept the $missing socket"))
     }
 
     /**
@@ -55,9 +71,10 @@ class ScrcpySocketConnector @Inject constructor() {
     suspend fun connectUnless(
         serverExited: Deferred<Unit>,
         channel: ExternalDeviceChannel,
-        scid: Int
+        scid: Int,
+        includeAudio: Boolean = false
     ): ScrcpySockets? = coroutineScope {
-        val connecting = async { connect(channel, scid).getOrNull() }
+        val connecting = async { connect(channel, scid, includeAudio).getOrNull() }
         val sockets = select {
             connecting.onAwait { it }
             serverExited.onAwait { null }
