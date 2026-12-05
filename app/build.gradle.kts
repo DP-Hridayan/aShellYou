@@ -30,8 +30,8 @@ android {
         applicationId = "in.hridayan.ashell"
         minSdk = 28
         targetSdk = 37
-        versionCode = 65
-        versionName = "v8.1.1"
+        versionCode = 66
+        versionName = "v8.2.0-alpha01"
 
         buildConfigField("String", "DIST_FLAVOR_GITHUB", "\"$flavorGitHub\"")
         buildConfigField("String", "DIST_FLAVOR_FDROID", "\"$flavorFDroid\"")
