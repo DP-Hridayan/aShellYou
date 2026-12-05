@@ -114,6 +114,8 @@
     <string name="apply">套用</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">套用至全部（剩餘 %1$d 項）</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">成品 ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">開啟裝置音訊</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">關閉裝置音訊</string>
     <string name="authenticate" comment="Group header for authentication settings">驗證</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">驗證逾時</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">自動</string>
@@ -818,6 +820,11 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="message">訊息</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">傳送訊息給 ADB Agent</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">最小化</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">此手機無法解碼來自另一部裝置的音訊。</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">另一部裝置無法編碼音訊，因此視訊將在無聲音的情況下繼續。</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">音訊轉發需要另一部裝置搭載 Android 11 或更高版本。</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">無法從另一部裝置轉發音訊。</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">請解鎖另一部裝置並再次輕觸音訊以轉發聲音。</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">鏡像控制項</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">裝置已中斷連線。</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">裝置已停止螢幕鏡像。</string>
@@ -1565,6 +1572,7 @@ adb tcpip 5555
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">與此裝置的連線中斷時，%1$d 個通道將停止。</item>
     </plurals>
+    <string name="changelog_v8_1_1">\nFixed false-positive security scanner warnings triggered by the Android 17 package uninstall helper\nReplaced runtime reflection with compile-time framework stubs and repackaged the helper as a minimal DEX-only archive with tightened R8 shrinking</string>
     <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">
 GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、管理應用程式資料庫，以及使用快速設定磚等功能。
