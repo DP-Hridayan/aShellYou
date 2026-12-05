@@ -3,6 +3,8 @@ package `in`.hridayan.ashell.mirror.presentation.screens
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.Display
+import android.view.Window
+import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,7 +29,9 @@ internal fun ImmersiveSystemBars(enabled: Boolean) {
     val activity = LocalActivity.current ?: return
     val view = LocalView.current
     DisposableEffect(enabled, activity, view) {
-        val controller = WindowCompat.getInsetsController(activity.window, view)
+        val window = activity.window
+        enforceCutoutLayout(window)
+        val controller = WindowCompat.getInsetsController(window, view)
         if (enabled) {
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -37,6 +41,19 @@ internal fun ImmersiveSystemBars(enabled: Boolean) {
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
         }
+    }
+}
+
+private fun enforceCutoutLayout(window: Window) {
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+    val targetMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+    } else {
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    }
+    if (window.attributes.layoutInDisplayCutoutMode != targetMode) {
+        window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = targetMode }
     }
 }
 

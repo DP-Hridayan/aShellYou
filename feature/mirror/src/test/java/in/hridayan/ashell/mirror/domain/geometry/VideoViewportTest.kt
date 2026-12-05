@@ -57,4 +57,28 @@ class VideoViewportTest {
 
         assertEquals(DevicePosition(1079, 0, portraitVideo), viewport.mapContinuation(990f, -50f))
     }
+
+    @Test
+    fun `explicit asymmetric content bounds map vertical cutout offsets accurately`() {
+        val viewport = VideoViewport.fromContentBounds(
+            contentLeft = 40f,
+            contentTop = 96f,
+            contentWidth = 900f,
+            contentHeight = 2000f,
+            video = portraitVideo,
+            edgeClampPx = 24f
+        )
+
+        assertEquals(DevicePosition(540, 0, portraitVideo), viewport.mapStart(490f, 96f))
+        assertEquals(DevicePosition(540, 1200, portraitVideo), viewport.mapStart(490f, 1096f))
+        assertEquals(DevicePosition(540, 0, portraitVideo), viewport.mapStart(490f, 80f))
+        assertNull(viewport.mapStart(490f, 50f))
+    }
+
+    @Test
+    fun `empty content bounds ignore starts cleanly`() {
+        val viewport = VideoViewport.fromContentBounds(0f, 0f, 0f, 0f, portraitVideo, edgeClampPx = 24f)
+
+        assertNull(viewport.mapStart(0f, 0f))
+    }
 }

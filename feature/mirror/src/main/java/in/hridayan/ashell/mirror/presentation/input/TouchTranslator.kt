@@ -1,76 +1,104 @@
 package `in`.hridayan.ashell.mirror.presentation.input
 
-import android.view.MotionEvent
 import `in`.hridayan.ashell.mirror.domain.geometry.VideoViewport
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.DevicePosition
 import `in`.hridayan.ashell.mirror.domain.model.InputAction
 
+/** Stage-local snapshot of one Compose pointer change. */
+data class PointerSample(
+    val id: Long,
+    val x: Float,
+    val y: Float,
+    val pressure: Float,
+    val pressed: Boolean,
+    val wasPressed: Boolean
+)
+
 /**
- * Turns the mirror view's [MotionEvent]s into per-pointer touch messages for the device.
+ * Turns Compose pointer snapshots into per-pointer touch messages for the device.
  *
  * A pointer is only forwarded if it went down on the video or within its edge clamp zone; the
- * pointers being forwarded are tracked so their moves and lifts follow even after they slide off the
- * video. Android batches moves to at most one event per frame, so no further coalescing is needed.
+ * pointers being forwarded stay tracked so their moves and lifts follow even after sliding outside
+ * the video bounds.
  */
 class TouchTranslator {
 
-    private val tracked = mutableSetOf<Int>()
+    private val tracked = mutableMapOf<Long, PointerSample>()
 
-    fun translate(event: MotionEvent, viewport: VideoViewport): List<ControlMessage> =
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                tracked.clear()
-                listOfNotNull(start(event, event.actionIndex, viewport))
-            }
+    val hasActivePointers: Boolean
+        get() = tracked.isNotEmpty()
 
-            MotionEvent.ACTION_POINTER_DOWN -> listOfNotNull(start(event, event.actionIndex, viewport))
-
-            MotionEvent.ACTION_MOVE -> (0 until event.pointerCount).mapNotNull { index ->
-                continuation(event, index, viewport, InputAction.MOVE)
-            }
-
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP ->
-                listOfNotNull(lift(event, event.actionIndex, viewport))
-
-            MotionEvent.ACTION_CANCEL -> (0 until event.pointerCount).mapNotNull { index ->
-                lift(event, index, viewport)
-            }
-
-            else -> emptyList()
-        }
-
-    private fun start(event: MotionEvent, index: Int, viewport: VideoViewport): ControlMessage? {
-        val position = viewport.mapStart(event.getX(index), event.getY(index)) ?: return null
-        val pointerId = event.getPointerId(index)
-        tracked += pointerId
-        return touch(InputAction.DOWN, pointerId, position, event.getPressure(index))
+    /** Maps the current batch of pointer samples into device control messages. */
+    fun translate(
+        samples: List<PointerSample>,
+        isMoveEvent: Boolean,
+        viewport: VideoViewport
+    ): List<ControlMessage> {
+        if (samples.isEmpty()) return emptyList()
+        if (samples.none { it.wasPressed }) tracked.clear()
+        return samples.mapNotNull { translateSample(it, isMoveEvent, viewport) }
     }
 
-    private fun lift(event: MotionEvent, index: Int, viewport: VideoViewport): ControlMessage? =
-        continuation(event, index, viewport, InputAction.UP)
-            .also { tracked -= event.getPointerId(index) }
+    /** Emits `UP` events for any pointers still held down when a gesture is interrupted. */
+    fun cancelAll(viewport: VideoViewport): List<ControlMessage> {
+        if (tracked.isEmpty()) return emptyList()
+        val releases = tracked.values.map { sample ->
+            touch(InputAction.UP, sample.id, viewport.mapContinuation(sample.x, sample.y), sample.pressure)
+        }
+        tracked.clear()
+        return releases
+    }
 
-    private fun continuation(
-        event: MotionEvent,
-        index: Int,
-        viewport: VideoViewport,
-        action: Int
+    /** Clears active pointer tracking without emitting events. */
+    fun reset() {
+        tracked.clear()
+    }
+
+    private fun translateSample(
+        sample: PointerSample,
+        isMoveEvent: Boolean,
+        viewport: VideoViewport
+    ): ControlMessage? = when {
+        !sample.wasPressed && sample.pressed -> start(sample, viewport)
+        sample.wasPressed && !sample.pressed -> lift(sample, viewport)
+        sample.wasPressed && sample.pressed -> moveIfNeeded(sample, isMoveEvent, viewport)
+        else -> null
+    }
+
+    private fun start(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
+        val position = viewport.mapStart(sample.x, sample.y) ?: return null
+        tracked[sample.id] = sample
+        return touch(InputAction.DOWN, sample.id, position, sample.pressure)
+    }
+
+    private fun lift(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
+        tracked.remove(sample.id) ?: return null
+        val position = viewport.mapContinuation(sample.x, sample.y)
+        return touch(InputAction.UP, sample.id, position, sample.pressure)
+    }
+
+    private fun moveIfNeeded(
+        sample: PointerSample,
+        isMoveEvent: Boolean,
+        viewport: VideoViewport
     ): ControlMessage? {
-        val pointerId = event.getPointerId(index)
-        if (pointerId !in tracked) return null
-        val position = viewport.mapContinuation(event.getX(index), event.getY(index))
-        return touch(action, pointerId, position, event.getPressure(index))
+        val previous = tracked[sample.id] ?: return null
+        val moved = sample.x != previous.x || sample.y != previous.y
+        if (!isMoveEvent && !moved) return null
+        tracked[sample.id] = sample
+        val position = viewport.mapContinuation(sample.x, sample.y)
+        return touch(InputAction.MOVE, sample.id, position, sample.pressure)
     }
 
     private fun touch(
         action: Int,
-        pointerId: Int,
+        pointerId: Long,
         position: DevicePosition,
         pressure: Float
     ) = ControlMessage.InjectTouch(
         action = action,
-        pointerId = pointerId.toLong(),
+        pointerId = pointerId,
         position = position,
         pressure = pressure.coerceIn(0f, 1f)
     )
