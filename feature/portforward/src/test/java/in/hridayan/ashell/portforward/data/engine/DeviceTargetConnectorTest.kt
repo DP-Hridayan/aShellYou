@@ -27,7 +27,11 @@ class DeviceTargetConnectorTest {
 
     private val otg = ScriptedChannel()
     private val wifi = ScriptedChannel()
-    private val connector = DeviceTargetConnector(DeviceChannels(otg, wifi), Dispatchers.IO)
+    private val internetAdb = ScriptedChannel()
+    private val connector = DeviceTargetConnector(
+        DeviceChannels(otg, wifi, internetAdb),
+        Dispatchers.IO
+    )
 
     private val target = TunnelTarget.Device(
         transport = ExternalDeviceTransport.OTG,

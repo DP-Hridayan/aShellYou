@@ -5,6 +5,8 @@ import `in`.hridayan.ashell.mirror.domain.audio.AudioCodecSelector
 import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.AudioUnavailableReason
+import `in`.hridayan.ashell.mirror.domain.model.DEFAULT_AUDIO_BIT_RATE
+import `in`.hridayan.ashell.mirror.domain.model.INTERNET_AUDIO_BIT_RATE
 import `in`.hridayan.ashell.mirror.domain.model.MirrorError
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
@@ -63,7 +65,16 @@ class AudioController(
 
         val codec = selectAudioCodec(device, viewerProfile)
         currentCodec = codec
-        return videoOptions.copy(audioEnabled = codec != null, audioCodec = codec ?: AudioCodec.OPUS)
+        val audioBitRate = if (transport == ExternalDeviceTransport.INTERNET_ADB) {
+            INTERNET_AUDIO_BIT_RATE
+        } else {
+            DEFAULT_AUDIO_BIT_RATE
+        }
+        return videoOptions.copy(
+            audioEnabled = codec != null,
+            audioCodec = codec ?: AudioCodec.OPUS,
+            audioBitRate = audioBitRate
+        )
     }
 
     private suspend fun selectAudioCodec(device: TargetDevice, viewerProfile: ViewerProfile): AudioCodec? {

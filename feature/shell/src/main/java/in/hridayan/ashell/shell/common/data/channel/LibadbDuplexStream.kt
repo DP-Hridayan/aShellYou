@@ -23,6 +23,9 @@ class LibadbDuplexStream(
     private val output = stream.openOutputStream()
     private val buffer = ByteArray(READ_BUFFER_SIZE)
 
+    override val isClosed: Boolean
+        get() = stream.isClosed
+
     override suspend fun read(): ByteArray = runInterruptible(ioDispatcher) {
         val bytesRead = input.read(buffer, 0, buffer.size)
         if (bytesRead < 0) throw IOException("Stream closed by peer")

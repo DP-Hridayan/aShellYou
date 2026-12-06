@@ -79,4 +79,5 @@ fun MirrorTopBar(
 private fun ExternalDeviceTransport.labelRes(): Int = when (this) {
     ExternalDeviceTransport.OTG -> R.string.otg
     ExternalDeviceTransport.WIFI_ADB -> R.string.wifi_adb
+    ExternalDeviceTransport.INTERNET_ADB -> R.string.internet_adb
 }

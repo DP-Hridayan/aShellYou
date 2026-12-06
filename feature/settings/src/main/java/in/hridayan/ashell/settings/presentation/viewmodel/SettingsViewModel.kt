@@ -52,7 +52,7 @@ class SettingsViewModel @Inject constructor(
      * Replaces the old pre-warming pattern (21 coroutines at startup).
      */
     val preferences: StateFlow<Preferences> = settingsRepository.preferences
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyPreferences())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyPreferences())
 
 
     init {

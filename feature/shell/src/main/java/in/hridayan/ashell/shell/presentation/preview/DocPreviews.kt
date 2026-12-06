@@ -90,6 +90,7 @@ import `in`.hridayan.ashell.core.common.settings.SettingsState
 import `in`.hridayan.ashell.core.presentation.components.buttongroup.OverflowButtonGroup
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.IconWithTextCard
+import `in`.hridayan.ashell.core.presentation.components.dialog.TcpIpUnavailableDialog
 import `in`.hridayan.ashell.core.presentation.components.navigation.FloatingNavPill
 import `in`.hridayan.ashell.core.presentation.components.navigation.FloatingNavPillDefaults
 import `in`.hridayan.ashell.core.presentation.components.navigation.FloatingNavPillItem
@@ -119,7 +120,6 @@ import `in`.hridayan.ashell.shell.fastboot.presentation.components.section.Activ
 import `in`.hridayan.ashell.shell.fastboot.presentation.components.section.ConnectedDeviceCard
 import `in`.hridayan.ashell.shell.fastboot.presentation.components.section.FastbootQuickToolsCard
 import `in`.hridayan.ashell.shell.fastboot.presentation.components.section.UnlockStatusCard
-import `in`.hridayan.ashell.shell.local_adb_shell.presentation.components.dialog.TcpIpUnavailableDialog
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.CodePairingStage
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.card.DiscoveredDeviceCard

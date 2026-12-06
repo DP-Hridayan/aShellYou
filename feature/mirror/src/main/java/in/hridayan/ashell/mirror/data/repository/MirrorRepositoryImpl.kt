@@ -6,6 +6,7 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import `in`.hridayan.ashell.core.common.data.provider.DispatcherProvider
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannel
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannelNames
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.core.common.logging.AppLogger
 import `in`.hridayan.ashell.mirror.data.audio.AudioOutputFactory
@@ -33,15 +34,19 @@ import `in`.hridayan.ashell.mirror.domain.quality.TargetDevice
 import `in`.hridayan.ashell.mirror.domain.repository.MirrorRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -78,6 +83,7 @@ private sealed interface ServerLaunch {
 class MirrorRepositoryImpl @Inject constructor(
     @param:Named(ExternalDeviceChannelNames.OTG) private val otgChannel: ExternalDeviceChannel,
     @param:Named(ExternalDeviceChannelNames.WIFI_ADB) private val wifiAdbChannel: ExternalDeviceChannel,
+    @param:Named(ExternalDeviceChannelNames.INTERNET_ADB) private val internetAdbChannel: ExternalDeviceChannel,
     private val deployer: ScrcpyServerDeployer,
     private val commandBuilder: ServerCommandBuilder,
     private val connector: ScrcpySocketConnector,
@@ -111,6 +117,7 @@ class MirrorRepositoryImpl @Inject constructor(
                 ExternalDeviceTransport.WIFI_ADB -> wifiLock.holdWhile {
                     runWithReconnects(transport, wifiAdbChannel, options)
                 }
+                ExternalDeviceTransport.INTERNET_ADB -> runWithReconnects(transport, internetAdbChannel, options)
             }
         } catch (e: CancellationException) {
             endOnCancellation(e)
@@ -139,14 +146,11 @@ class MirrorRepositoryImpl @Inject constructor(
         options: suspend (TargetDevice) -> MirrorOptions
     ) {
         var reconnects = 0
-        while (runSession(transport, channel, options) == SessionOutcome.TRANSPORT_LOST) {
+        while (runSessionWatchingDisconnect(transport, channel) { runSession(transport, channel, options) } ==
+            SessionOutcome.TRANSPORT_LOST
+        ) {
             _audioStatus.value = AudioStatus.Off
-            _state.value = MirrorState.Reconnecting
-            val gaveUp = reconnects++ >= MAX_RECONNECT_ATTEMPTS
-            if (gaveUp || !channel.awaitReconnect(RECONNECT_POLLS, RECONNECT_POLL_INTERVAL_MS)) {
-                _state.value = MirrorState.Ended(EndReason.DEVICE_DISCONNECTED)
-                return
-            }
+            if (!awaitChannelReconnect(transport, channel, reconnects++, _state)) return
         }
     }
 
@@ -160,14 +164,7 @@ class MirrorRepositoryImpl @Inject constructor(
             is ServerLaunch.Started -> try {
                 superviseServer(transport, channel, launch)
             } finally {
-                val stoppingAt = SystemClock.elapsedRealtime()
-                launch.server.stop()
-                launch.server.pid?.let { pid ->
-                    withContext(NonCancellable) {
-                        channel.runQuietly(ServerCommandBuilder.stopCommand(pid), STOP_TIMEOUT_MS)
-                    }
-                }
-                Log.i(TAG, "Teardown took ${SystemClock.elapsedRealtime() - stoppingAt} ms, pid=${launch.server.pid}")
+                stopLaunchedServer(channel, launch, ioDispatcher)
             }
         }
 
@@ -235,7 +232,7 @@ class MirrorRepositoryImpl @Inject constructor(
         }
 
         try {
-            val sockets = connector.connectUnless(serverExited, channel, launch.scid, launch.includeAudio)
+            val sockets = connectMirrorSockets(connector, channel, launch, serverExited, ioDispatcher)
             if (sockets == null) {
                 endFromServer(channel, launch.server, signals, connecting = true)
             } else {
@@ -267,11 +264,11 @@ class MirrorRepositoryImpl @Inject constructor(
             )
         } finally {
             _stats.value = null
-            sockets.close()
+            withContext(NonCancellable + ioDispatcher) { sockets.close() }
         }
 
         if (error != null) return fail(channel, error)
-        withTimeoutOrNull(SERVER_EXIT_GRACE_MS) { serverExited.await() }
+        if (channel.isConnected) withTimeoutOrNull(SERVER_EXIT_GRACE_MS) { serverExited.await() }
         return endFromServer(channel, server, signals, connecting = false)
     }
 
@@ -298,5 +295,73 @@ class MirrorRepositoryImpl @Inject constructor(
 
     private fun updateStreaming(transform: (MirrorState.Streaming) -> MirrorState.Streaming) {
         _state.update { current -> if (current is MirrorState.Streaming) transform(current) else current }
+    }
+}
+
+private suspend fun connectMirrorSockets(
+    connector: ScrcpySocketConnector,
+    channel: ExternalDeviceChannel,
+    launch: ServerLaunch.Started,
+    serverExited: CompletableDeferred<Unit>,
+    ioDispatcher: CoroutineDispatcher
+): ScrcpySockets? = withContext(ioDispatcher) {
+    connector.connectUnless(serverExited, channel, launch.scid, launch.includeAudio)
+}
+
+private suspend fun stopLaunchedServer(
+    channel: ExternalDeviceChannel,
+    launch: ServerLaunch.Started,
+    ioDispatcher: CoroutineDispatcher
+) {
+    val stoppingAt = SystemClock.elapsedRealtime()
+    withContext(NonCancellable + ioDispatcher) {
+        launch.server.stop()
+        if (channel.isConnected) {
+            launch.server.pid?.let { pid ->
+                channel.runQuietly(ServerCommandBuilder.stopCommand(pid), STOP_TIMEOUT_MS, ioDispatcher)
+            }
+        }
+    }
+    Log.i(TAG, "Teardown took ${SystemClock.elapsedRealtime() - stoppingAt} ms, pid=${launch.server.pid}")
+}
+
+private suspend fun awaitChannelReconnect(
+    transport: ExternalDeviceTransport,
+    channel: ExternalDeviceChannel,
+    attempt: Int,
+    state: MutableStateFlow<MirrorState>
+): Boolean {
+    if (transport == ExternalDeviceTransport.INTERNET_ADB && !channel.isConnected) {
+        state.value = MirrorState.Ended(EndReason.DEVICE_DISCONNECTED)
+        return false
+    }
+    state.value = MirrorState.Reconnecting
+    val gaveUp = attempt >= MAX_RECONNECT_ATTEMPTS
+    if (gaveUp || !channel.awaitReconnect(RECONNECT_POLLS, RECONNECT_POLL_INTERVAL_MS)) {
+        state.value = MirrorState.Ended(EndReason.DEVICE_DISCONNECTED)
+        return false
+    }
+    return true
+}
+
+private suspend fun runSessionWatchingDisconnect(
+    transport: ExternalDeviceTransport,
+    channel: ExternalDeviceChannel,
+    runSession: suspend () -> SessionOutcome
+): SessionOutcome {
+    if (transport != ExternalDeviceTransport.INTERNET_ADB || !channel.isConnected) return runSession()
+    return coroutineScope {
+        val sessionJob = async { runSession() }
+        val disconnectJob = async {
+            channel.connectionState.first { it is ExternalDeviceState.Disconnected }
+            SessionOutcome.TRANSPORT_LOST
+        }
+        val outcome = select {
+            sessionJob.onAwait { it }
+            disconnectJob.onAwait { it }
+        }
+        sessionJob.cancel()
+        disconnectJob.cancel()
+        outcome
     }
 }

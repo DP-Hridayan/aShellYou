@@ -99,6 +99,7 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.utils.WirelessDebuggingUtils
 fun PairingOwnDeviceScreen(
     modifier: Modifier = Modifier,
     enableTcpIpAfterPairing: Boolean = false,
+    returnToHost: Boolean = false,
     viewModel: WifiAdbViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -463,6 +464,9 @@ fun PairingOwnDeviceScreen(
     if (enableTcpIpAfterPairing && openedTcpIp != null) {
         TcpIpEnabledDialog(
             port = openedTcpIp.port,
+            confirmButtonText = stringResource(
+                if (returnToHost) R.string.internet_adb_go_to_host else R.string.go_to_terminal
+            ),
             onDismiss = { navController.navigateBack() }
         )
     }

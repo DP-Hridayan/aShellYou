@@ -119,6 +119,7 @@ class ArchitectureTest {
             "crashreporter",
             "guides",
             "home",
+            "internetadb",
             "logcat",
             "mirror",
             "onboarding",

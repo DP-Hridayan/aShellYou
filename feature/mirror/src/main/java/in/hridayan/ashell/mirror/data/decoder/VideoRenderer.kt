@@ -6,7 +6,8 @@ import `in`.hridayan.ashell.mirror.domain.model.MediaPacket
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 
-private const val KEY_FRAME_REQUEST_INTERVAL_MS = 1_000L
+private const val DEFAULT_KEY_FRAME_REQUEST_INTERVAL_MS = 1_000L
+private const val DEFAULT_MAX_PENDING_PACKETS = 8
 
 /**
  * Decides which packets reach a decoder, across surface changes, rotations and dropped frames.
@@ -19,7 +20,9 @@ private const val KEY_FRAME_REQUEST_INTERVAL_MS = 1_000L
 class VideoRenderer(
     private val onKeyFrameNeeded: () -> Unit,
     private val onDecoderError: (Throwable) -> Unit,
-    private val counters: StreamCounters
+    private val counters: StreamCounters,
+    private val maxPendingPackets: Int = DEFAULT_MAX_PENDING_PACKETS,
+    private val keyFrameRequestIntervalMs: Long = DEFAULT_KEY_FRAME_REQUEST_INTERVAL_MS
 ) {
 
     private val lock = Any()
@@ -37,6 +40,7 @@ class VideoRenderer(
         releaseDecoderLocked()
         surface = newSurface
         awaitingConfig = true
+        lastKeyFrameRequestAt = 0L
         if (newSurface != null && codec != null) requestKeyFrameLocked()
     }
 
@@ -88,12 +92,20 @@ class VideoRenderer(
         val videoSize = size ?: return
         releaseDecoderLocked()
         decoder = runCatching {
-            DecoderInstance(mimeType, videoSize, target, onDecoderError, counters::onRendered).also {
+            DecoderInstance(
+                mimeType = mimeType,
+                size = videoSize,
+                surface = target,
+                onError = onDecoderError,
+                onFrameRendered = counters::onRendered,
+                maxPendingPackets = maxPendingPackets
+            ).also {
                 it.queue(config)
             }
         }.onFailure(onDecoderError).getOrNull()
         awaitingConfig = decoder == null
         awaitingKeyFrame = false
+        lastKeyFrameRequestAt = SystemClock.elapsedRealtime()
     }
 
     private fun releaseDecoderLocked() {
@@ -109,7 +121,7 @@ class VideoRenderer(
      */
     private fun requestKeyFrameLocked() {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastKeyFrameRequestAt < KEY_FRAME_REQUEST_INTERVAL_MS) return
+        if (now - lastKeyFrameRequestAt < keyFrameRequestIntervalMs) return
         lastKeyFrameRequestAt = now
         onKeyFrameNeeded()
     }

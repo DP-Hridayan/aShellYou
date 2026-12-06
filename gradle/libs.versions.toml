@@ -7,6 +7,7 @@ annotation = "1.11.0"
 appcompat = "1.8.0"
 bcprovJdk15to18 = "1.87"
 biometric = "1.4.0"
+camerax = "1.7.0"
 coil = "3.6.3"
 composeAnimation = "1.13.1"
 composeBom = "2026.12.00"
@@ -62,6 +63,7 @@ splashscreen = "1.2.0"
 sunSecurityAndroid = "1.1"
 tink = "1.24.0"
 work = "2.12.0"
+zxingCore = "3.5.4"
 
 [plugins]
 aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }
@@ -91,6 +93,10 @@ activity-compose = { group = "androidx.activity", name = "activity-compose", ver
 agp-gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "composeAnimation" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
@@ -145,6 +151,7 @@ ksp-gradle = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 lazyselectioncontainer = { group = "io.github.dp-hridayan", name = "lazyselectioncontainer", version.ref = "lazyselectioncontainer" }
 libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
@@ -174,3 +181,4 @@ spake2-android = { module = "com.github.Mahmud0808.spake2-java:spake2-android", 
 studio-leakcanary = { group = "com.android.tools.studio.leakcanary", name = "leakcanary", version.ref = "leakcanary" }
 sun-security-android = { module = "com.github.MuntashirAkon:sun-security-android", version.ref = "sunSecurityAndroid" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxingCore" }

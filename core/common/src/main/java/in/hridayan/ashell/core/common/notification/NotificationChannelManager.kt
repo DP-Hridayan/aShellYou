@@ -23,6 +23,7 @@ object NotificationChannelManager {
     const val CHANNEL_TILE_ERRORS = "tile_execution_errors"
     const val CHANNEL_PORT_FORWARDING = "port_forwarding"
     const val CHANNEL_PORT_FORWARDING_ALERTS = "port_forwarding_alerts"
+    const val CHANNEL_INTERNET_ADB = "internet_adb_channel"
 
     private const val GROUP_CONNECTION = "connection_group"
     private const val GROUP_TASKS = "tasks_group"
@@ -125,9 +126,21 @@ object NotificationChannelManager {
                 backupChannel,
                 logcatChannel,
                 tileChannel
-            ) + portForwardingChannels(context)
+            ) + portForwardingChannels(context) + internetAdbChannels(context)
         )
     }
+
+    private fun internetAdbChannels(context: Context): List<NotificationChannel> = listOf(
+        NotificationChannel(
+            CHANNEL_INTERNET_ADB,
+            context.getString(R.string.internet_adb_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = context.getString(R.string.internet_adb_channel_description)
+            setShowBadge(false)
+            group = GROUP_CONNECTION
+        }
+    )
 
     private fun portForwardingChannels(context: Context): List<NotificationChannel> = listOf(
         NotificationChannel(

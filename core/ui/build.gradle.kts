@@ -12,6 +12,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.nayuki.qrcode)
     implementation(project(":core:resources"))
     implementation(project(":core:common"))
     implementation(project(":core:navigation"))

@@ -6,9 +6,11 @@ import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
+import `in`.hridayan.ashell.core.common.domain.shell.ShellProtocolV2
+import `in`.hridayan.ashell.core.common.domain.sync.SyncBackedDeviceChannel
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.LibadbSyncTransport
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,12 @@ class WifiAdbDeviceChannel @Inject constructor(
 
     override val isConnected: Boolean
         get() = isManagerConnected() && WifiAdbConnection.currentDevice.value?.isOwnDevice == false
+
+    override val supportsShellV2: Boolean
+        get() = runCatching {
+            val manager = AdbConnectionManager.getInstance(context)
+            manager.isConnected && ShellProtocolV2.supportedBy(manager.adbConnection?.banner.orEmpty())
+        }.getOrDefault(false)
 
     override val connectionState: StateFlow<ExternalDeviceState> = WifiAdbConnection.currentDevice
         .map { it.toExternalDeviceState() }

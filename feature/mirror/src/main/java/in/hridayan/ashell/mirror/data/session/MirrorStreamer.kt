@@ -28,6 +28,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 private const val STATS_INTERVAL_MS = 1_000L
+private const val LOCAL_MAX_PENDING_PACKETS = 8
+private const val INTERNET_MAX_PENDING_PACKETS = 24
+private const val LOCAL_KEYFRAME_INTERVAL_MS = 1_000L
+private const val INTERNET_KEYFRAME_INTERVAL_MS = 2_500L
 
 /**
  * Moves video and optional audio from the device and input from the screen to the device, for one
@@ -78,11 +82,7 @@ class MirrorStreamer(
     ): MirrorError? = coroutineScope {
         val decoderError = AtomicReference<Throwable?>(null)
         val counters = StreamCounters()
-        val activeRenderer = VideoRenderer(
-            onKeyFrameNeeded = { send(ControlMessage.ResetVideo) },
-            onDecoderError = decoderError::set,
-            counters = counters
-        )
+        val activeRenderer = createRenderer(transport, decoderError, counters)
         val reader = VideoStreamReader(activeRenderer, decoderError, onDeviceName, onSession)
 
         renderer = activeRenderer
@@ -124,6 +124,21 @@ class MirrorStreamer(
                 onStats(counters.drain())
             }
         }
+
+    private fun createRenderer(
+        transport: ExternalDeviceTransport,
+        decoderError: AtomicReference<Throwable?>,
+        counters: StreamCounters
+    ): VideoRenderer {
+        val isInternet = transport == ExternalDeviceTransport.INTERNET_ADB
+        return VideoRenderer(
+            onKeyFrameNeeded = { send(ControlMessage.ResetVideo) },
+            onDecoderError = decoderError::set,
+            counters = counters,
+            maxPendingPackets = if (isInternet) INTERNET_MAX_PENDING_PACKETS else LOCAL_MAX_PENDING_PACKETS,
+            keyFrameRequestIntervalMs = if (isInternet) INTERNET_KEYFRAME_INTERVAL_MS else LOCAL_KEYFRAME_INTERVAL_MS
+        )
+    }
 
     private fun VideoOutput?.surfaceOrNull() = (this as? SurfaceVideoOutput)?.surface
 }

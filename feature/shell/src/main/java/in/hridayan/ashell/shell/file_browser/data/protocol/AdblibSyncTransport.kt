@@ -1,8 +1,8 @@
 package `in`.hridayan.ashell.shell.file_browser.data.protocol
 
 import com.cgutman.adblib.AdbStream
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.core.common.result.runQuietly
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.IOException

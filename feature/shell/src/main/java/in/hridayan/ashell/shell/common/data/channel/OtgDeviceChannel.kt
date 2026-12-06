@@ -6,8 +6,10 @@ import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
+import `in`.hridayan.ashell.core.common.domain.shell.ShellProtocolV2
+import `in`.hridayan.ashell.core.common.domain.sync.SyncBackedDeviceChannel
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.AdblibSyncTransport
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,9 @@ class OtgDeviceChannel @Inject constructor(
 
     override val isConnected: Boolean
         get() = otgRepository.isConnected()
+
+    override val supportsShellV2: Boolean
+        get() = otgRepository.getAdbConnection()?.banner?.let(ShellProtocolV2::supportedBy) == true
 
     override val connectionState: StateFlow<ExternalDeviceState> = OtgConnection.state
         .map { it.toExternalDeviceState() }

@@ -1,7 +1,26 @@
 package `in`.hridayan.ashell.shell.file_browser.presentation.viewmodel
 
+import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannel
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
+import `in`.hridayan.ashell.core.common.domain.model.RemoteFileStat
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbCommandOutput
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbInvite
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbRelayHealth
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
+import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
+import `in`.hridayan.ashell.core.common.logging.AppLogger
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.file_browser.data.executor.OtgCommandExecutor
+import `in`.hridayan.ashell.shell.internetadbshell.data.executor.InternetAdbCommandExecutor
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import java.io.InputStream
 import `in`.hridayan.ashell.shell.file_browser.domain.model.ConflictResolution
 import `in`.hridayan.ashell.shell.file_browser.domain.usecase.PasteFilesUseCase
 import `in`.hridayan.ashell.shell.file_browser.presentation.model.FileBrowserEvent
@@ -30,6 +49,46 @@ import org.junit.Test
 
 private const val HOME = "/storage/emulated/0"
 
+private class DisconnectedInternetAdbRepo : InternetAdbRepository {
+    override val state: StateFlow<InternetAdbState> = MutableStateFlow(InternetAdbState.Idle)
+    override val currentDevice: StateFlow<InternetAdbDevice?> = MutableStateFlow(null)
+    override suspend fun startHostSession(relayUrl: String, preferDirectP2p: Boolean) =
+        Result.failure<InternetAdbState.HostingWaiting>(UnsupportedOperationException())
+    override suspend fun rotateHostPin() =
+        Result.failure<InternetAdbState.HostingWaiting>(UnsupportedOperationException())
+    override suspend fun stopHostSession() = Unit
+    override suspend fun connectWithSessionAndPin(
+        sessionId: String,
+        pinCode: String,
+        relayUrl: String,
+        transportPreference: InternetAdbTransportMode,
+        saveAsTrusted: Boolean
+    ) = Result.failure<InternetAdbDevice>(UnsupportedOperationException())
+    override suspend fun connectWithInvite(
+        invite: InternetAdbInvite,
+        transportPreference: InternetAdbTransportMode,
+        saveAsTrusted: Boolean
+    ) = Result.failure<InternetAdbDevice>(UnsupportedOperationException())
+    override suspend fun reconnectTrustedDevice(peerId: String) =
+        Result.failure<InternetAdbDevice>(UnsupportedOperationException())
+    override suspend fun disconnectClient() = Unit
+    override suspend fun checkRelayHealth(relayUrl: String) =
+        Result.failure<InternetAdbRelayHealth>(UnsupportedOperationException())
+    override fun executeCommand(command: String): Flow<InternetAdbCommandOutput> = emptyFlow()
+    override fun resetErrorState() = Unit
+}
+
+private class DisconnectedInternetChannel : ExternalDeviceChannel {
+    override val isConnected: Boolean = false
+    override val connectionState: StateFlow<ExternalDeviceState> = MutableStateFlow(ExternalDeviceState.Disconnected)
+    override suspend fun openStream(service: String, ioDispatcher: CoroutineDispatcher) =
+        Result.failure<AdbDuplexStream>(UnsupportedOperationException())
+    override suspend fun stat(remotePath: String) =
+        Result.failure<RemoteFileStat>(UnsupportedOperationException())
+    override suspend fun push(source: InputStream, remotePath: String, mode: Int) =
+        Result.failure<Unit>(UnsupportedOperationException())
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileBrowserViewModelPasteTest {
 
@@ -45,7 +104,16 @@ class FileBrowserViewModelPasteTest {
             repository = fs,
             wifiAdbRepository = DisconnectedWifiAdbRepository(),
             otgRepository = DisconnectedOtgRepository(),
+            internetAdbRepository = DisconnectedInternetAdbRepo(),
             otgExecutor = OtgCommandExecutor(DisconnectedOtgRepository()),
+            internetAdbExecutor = InternetAdbCommandExecutor(
+                channel = DisconnectedInternetChannel(),
+                appLogger = object : AppLogger {
+                    override fun d(tag: String, message: String) = Unit
+                    override fun w(tag: String, message: String, throwable: Throwable?) = Unit
+                    override fun e(tag: String, message: String, throwable: Throwable?) = Unit
+                }
+            ),
             pasteFiles = PasteFilesUseCase(fs)
         )
     }

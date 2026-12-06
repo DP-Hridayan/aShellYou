@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.adbsideload.presentation.viewmodel.SideloadViewModel
 import `in`.hridayan.ashell.core.common.domain.model.FastbootState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.common.settings.LocalSettings
@@ -18,6 +20,8 @@ import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.presentation.components.dialog.OtgDeviceWaitingDialog
 import `in`.hridayan.ashell.core.ui.otg.OtgViewModel
+import `in`.hridayan.ashell.home.presentation.model.DeviceLinkStatus
+import `in`.hridayan.ashell.home.presentation.model.InternetAdbCardStatus
 import `in`.hridayan.ashell.home.presentation.model.PortForwardCardStatus
 import `in`.hridayan.ashell.home.presentation.screens.HomeScreen
 import `in`.hridayan.ashell.home.presentation.viewmodel.HomeViewModel
@@ -51,6 +55,7 @@ fun HomeRoute(
     val hideA17AdbNotice = settings[SettingsKeys.HideAndroid17AdbNotice]
     val isLogcatRunning by navDeepLinkViewModel.sessionHolder.isRunning.collectAsState()
     val tunnelStatus by homeViewModel.tunnelStatus.collectAsState()
+    val internetAdbState by homeViewModel.internetAdbState.collectAsState()
 
     var showSavedDevicesBottomSheet by remember { mutableStateOf(false) }
     var showPairModeChooseDialog by remember { mutableStateOf(false) }
@@ -71,6 +76,7 @@ fun HomeRoute(
         ),
         otgStatus = otgState.toLinkStatus(),
         wifiAdbStatus = toWifiAdbCardStatus(wifiAdbState, wifiAdbDevice),
+        internetAdbStatus = toInternetAdbCardStatus(internetAdbState),
         fastbootStatus = fastbootState.toLinkStatus(),
         sideloadStatus = sideloadState.toLinkStatus(),
         onOtgClick = {
@@ -94,6 +100,15 @@ fun HomeRoute(
         },
         onWifiAdbPairClick = {
             showPairModeChooseDialog = true
+        },
+        onInternetAdbSetupClick = {
+            navController.navigate(NavRoutes.InternetAdbSetupScreen())
+        },
+        onInternetAdbHostClick = {
+            navController.navigate(NavRoutes.InternetAdbSetupScreen(initialTab = "HOST"))
+        },
+        onInternetAdbShellClick = {
+            navController.navigate(NavRoutes.InternetAdbShellScreen)
         },
         onSettingsClick = {
             navController.navigate(NavRoutes.SettingsScreen)
@@ -186,4 +201,36 @@ fun HomeRoute(
             }
         )
     }
+}
+
+private fun toInternetAdbCardStatus(state: InternetAdbState): InternetAdbCardStatus = when (state) {
+    is InternetAdbState.Connected -> InternetAdbCardStatus(
+        link = DeviceLinkStatus.Connected(state.device.deviceName),
+        isHosting = false,
+        transportLabel = state.transportMode.shortHomeLabel()
+    )
+
+    is InternetAdbState.Connecting,
+    is InternetAdbState.Reconnecting -> InternetAdbCardStatus(link = DeviceLinkStatus.Connecting)
+
+    is InternetAdbState.HostingWaiting -> InternetAdbCardStatus(
+        link = DeviceLinkStatus.Idle,
+        isHosting = true,
+        hostSessionId = state.sessionId
+    )
+
+    is InternetAdbState.HostConnected -> InternetAdbCardStatus(
+        link = DeviceLinkStatus.Idle,
+        isHosting = true,
+        hostSessionId = state.sessionId,
+        hostControllerName = state.controllerName,
+        transportLabel = state.transportMode.shortHomeLabel()
+    )
+
+    else -> InternetAdbCardStatus()
+}
+
+private fun InternetAdbTransportMode.shortHomeLabel(): String = when (this) {
+    InternetAdbTransportMode.DIRECT_P2P_KCP -> "P2P"
+    else -> "Relay"
 }

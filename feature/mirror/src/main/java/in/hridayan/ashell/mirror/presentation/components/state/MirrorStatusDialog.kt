@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.core.presentation.components.dialog.DialogContainer
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
@@ -42,16 +43,25 @@ fun MirrorFailedDialog(error: MirrorError, onRetry: () -> Unit, onLeave: () -> U
 }
 
 @Composable
-fun MirrorEndedDialog(reason: EndReason, onRetry: () -> Unit, onLeave: () -> Unit) {
+fun MirrorEndedDialog(
+    reason: EndReason,
+    transport: ExternalDeviceTransport = ExternalDeviceTransport.WIFI_ADB,
+    onRetry: () -> Unit,
+    onLeave: () -> Unit
+) {
+    val isInternetDisconnect = transport == ExternalDeviceTransport.INTERNET_ADB &&
+        reason == EndReason.DEVICE_DISCONNECTED
+    val titleRes = if (isInternetDisconnect) R.string.internet_adb_disconnected_title else R.string.mirror_ended_title
+    val messageRes = when {
+        isInternetDisconnect -> R.string.mirror_ended_internet_adb_disconnected
+        reason == EndReason.DEVICE_DISCONNECTED -> R.string.mirror_ended_disconnected
+        else -> R.string.mirror_ended_server_stopped
+    }
     MirrorStatusDialog(
-        title = stringResource(R.string.mirror_ended_title),
-        message = stringResource(
-            when (reason) {
-                EndReason.DEVICE_DISCONNECTED -> R.string.mirror_ended_disconnected
-                EndReason.SERVER_STOPPED -> R.string.mirror_ended_server_stopped
-            }
-        ),
+        title = stringResource(titleRes),
+        message = stringResource(messageRes),
         serverLog = emptyList(),
+        showRetry = !isInternetDisconnect,
         onRetry = onRetry,
         onLeave = onLeave
     )
@@ -66,6 +76,7 @@ private fun MirrorStatusDialog(
     title: String,
     message: String,
     serverLog: List<String>,
+    showRetry: Boolean = true,
     onRetry: () -> Unit,
     onLeave: () -> Unit
 ) {
@@ -99,17 +110,30 @@ private fun MirrorStatusDialog(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        StatusActions(onRetry = onRetry, onLeave = onLeave)
+        StatusActions(showRetry = showRetry, onRetry = onRetry, onLeave = onLeave)
     }
 }
 
 @Composable
-private fun StatusActions(onRetry: () -> Unit, onLeave: () -> Unit) {
+private fun StatusActions(showRetry: Boolean, onRetry: () -> Unit, onLeave: () -> Unit) {
     val interactionSources = remember { List(2) { MutableInteractionSource() } }
     val leaveLabel = stringResource(R.string.back_to_shell)
     val retryLabel = stringResource(R.string.retry)
     val leave = withHaptic(HapticFeedbackType.Reject, onLeave)
     val retry = withHaptic(HapticFeedbackType.Confirm, onRetry)
+
+    if (!showRetry) {
+        Button(
+            onClick = leave,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Dimens.paddingLarge)
+        ) {
+            AutoResizeableText(text = leaveLabel, style = MaterialTheme.typography.labelLarge)
+        }
+        return
+    }
 
     ButtonGroup(
         modifier = Modifier

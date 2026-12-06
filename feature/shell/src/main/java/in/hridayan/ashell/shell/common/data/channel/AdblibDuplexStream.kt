@@ -16,6 +16,9 @@ class AdblibDuplexStream(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AdbDuplexStream {
 
+    override val isClosed: Boolean
+        get() = stream.isClosed
+
     override suspend fun read(): ByteArray = runInterruptible(ioDispatcher) { stream.read() }
 
     override suspend fun write(data: ByteArray) = runInterruptible(ioDispatcher) {

@@ -2,8 +2,15 @@ package `in`.hridayan.ashell.home.presentation.viewmodel
 
 import androidx.datastore.preferences.core.Preferences
 import `in`.hridayan.ashell.core.common.domain.model.OutputLine
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbCommandOutput
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbInvite
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbRelayHealth
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.provider.TunnelStatusProvider
 import `in`.hridayan.ashell.core.common.domain.provider.TunnelStatusSummary
+import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
@@ -38,7 +45,8 @@ class HomeViewModelTest {
         viewModel = HomeViewModel(
             shellRepository = FakeShellRepository(),
             settingsRepository = fakeSettingsRepository,
-            tunnelStatusProvider = FakeTunnelStatusProvider()
+            tunnelStatusProvider = FakeTunnelStatusProvider(),
+            internetAdbRepository = IdleInternetAdbRepository()
         )
     }
 
@@ -62,6 +70,37 @@ class HomeViewModelTest {
 
     private class FakeTunnelStatusProvider : TunnelStatusProvider {
         override val summary: StateFlow<TunnelStatusSummary> = MutableStateFlow(TunnelStatusSummary())
+    }
+
+    private class IdleInternetAdbRepository : InternetAdbRepository {
+        override val state: StateFlow<InternetAdbState> = MutableStateFlow(InternetAdbState.Idle)
+        override val currentDevice: StateFlow<InternetAdbDevice?> = MutableStateFlow(null)
+        override suspend fun startHostSession(
+            relayUrl: String,
+            preferDirectP2p: Boolean
+        ): Result<InternetAdbState.HostingWaiting> = Result.failure(UnsupportedOperationException())
+        override suspend fun rotateHostPin(): Result<InternetAdbState.HostingWaiting> =
+            Result.failure(UnsupportedOperationException())
+        override suspend fun stopHostSession() = Unit
+        override suspend fun connectWithSessionAndPin(
+            sessionId: String,
+            pinCode: String,
+            relayUrl: String,
+            transportPreference: InternetAdbTransportMode,
+            saveAsTrusted: Boolean
+        ): Result<InternetAdbDevice> = Result.failure(UnsupportedOperationException())
+        override suspend fun connectWithInvite(
+            invite: InternetAdbInvite,
+            transportPreference: InternetAdbTransportMode,
+            saveAsTrusted: Boolean
+        ): Result<InternetAdbDevice> = Result.failure(UnsupportedOperationException())
+        override suspend fun reconnectTrustedDevice(peerId: String): Result<InternetAdbDevice> =
+            Result.failure(UnsupportedOperationException())
+        override suspend fun disconnectClient() = Unit
+        override suspend fun checkRelayHealth(relayUrl: String): Result<InternetAdbRelayHealth> =
+            Result.failure(UnsupportedOperationException())
+        override fun executeCommand(command: String): Flow<InternetAdbCommandOutput> = emptyFlow()
+        override fun resetErrorState() = Unit
     }
 
     private class FakeShellRepository : ShellRepository {

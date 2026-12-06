@@ -2,7 +2,11 @@ package `in`.hridayan.ashell.mirror.data.server
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceChannel
 import `in`.hridayan.ashell.mirror.domain.protocol.LineSplitter
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
@@ -16,9 +20,10 @@ private const val SHELL_SERVICE = "shell:"
 internal suspend fun ExternalDeviceChannel.runQuietly(
     command: String,
     timeoutMs: Long,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     onLine: (String) -> Unit = {}
 ) {
-    val stream = openStream(SHELL_SERVICE + command).getOrNull() ?: return
+    val stream = openStream(SHELL_SERVICE + command, ioDispatcher).getOrNull() ?: return
     val splitter = LineSplitter()
     try {
         withTimeoutOrNull(timeoutMs) {
@@ -26,7 +31,7 @@ internal suspend fun ExternalDeviceChannel.runQuietly(
         }
     } catch (_: IOException) {
     } finally {
-        stream.close()
+        withContext(NonCancellable + ioDispatcher) { stream.close() }
     }
 }
 

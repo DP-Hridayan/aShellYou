@@ -11,6 +11,10 @@ import java.io.IOException
  */
 interface AdbDuplexStream {
 
+    /** True once either endpoint has closed this stream. */
+    val isClosed: Boolean
+        get() = false
+
     @Throws(IOException::class)
     suspend fun read(): ByteArray
 

@@ -1,0 +1,7 @@
+-keep class in.hridayan.ashell.internetadb.domain.model.** { *; }
+-keep @kotlinx.serialization.Serializable class in.hridayan.ashell.internetadb.** { *; }
+-keep @kotlinx.serialization.Serializable interface in.hridayan.ashell.internetadb.** { *; }
+-keep class in.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMessage** { *; }
+-keepclassmembers class in.hridayan.ashell.internetadb.data.transport.relay.** { *; }
+-keep class android.sun.security.x509.** { *; }
+-keep class android.sun.security.util.** { *; }

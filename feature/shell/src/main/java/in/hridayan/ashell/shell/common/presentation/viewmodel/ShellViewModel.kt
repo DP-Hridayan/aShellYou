@@ -16,16 +16,10 @@ import `in`.hridayan.ashell.core.common.domain.model.OutputLine
 import `in`.hridayan.ashell.core.common.domain.model.SortType
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.repository.CommandRepository
-import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
-import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
 import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
-import `in`.hridayan.ashell.core.common.domain.tools.FindAppPackageTool
 import `in`.hridayan.ashell.core.common.domain.usecase.ai.ActiveProviderKeyStatus
-import `in`.hridayan.ashell.core.common.domain.usecase.ai.AnalyzeCommandUseCase
-import `in`.hridayan.ashell.core.common.domain.usecase.ai.QueryCommandUseCase
-import `in`.hridayan.ashell.core.common.domain.usecase.ai.RequireActiveProviderKeyUseCase
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.presentation.model.AiAnalysisUiState
 import `in`.hridayan.ashell.core.resources.R
@@ -49,6 +43,7 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.AdbCommandCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,25 +72,20 @@ private const val PERMISSION_SUGGESTION_LIMIT = 50
 
 @HiltViewModel
 class ShellViewModel @Inject constructor(
-    private val shellRepository: ShellRepository,
+    private val backends: ShellAdbBackends,
+    private val aiTools: ShellAiTools,
     private val commandExamplesRepository: CommandRepository,
     private val observeShellPackagesUseCase: ObserveShellPackagesUseCase,
     private val detectSuggestionTypeUseCase: DetectSuggestionTypeUseCase,
-    private val analyzeCommandUseCase: AnalyzeCommandUseCase,
-    private val queryCommandUseCase: QueryCommandUseCase,
-    private val findAppPackageTool: FindAppPackageTool,
     private val extractLastCommandOutputUseCase: ExtractLastCommandOutputUseCase,
     private val getSaveOutputFileNameUseCase: GetSaveOutputFileNameUseCase,
-    private val otgRepository: OtgRepository,
-    private val wifiAdbRepository: TcpIpAdbRepository,
     private val settingsRepository: SettingsRepository,
-    @param:ApplicationContext private val appContext: Context,
-    private val requireActiveProviderKey: RequireActiveProviderKeyUseCase
+    @param:ApplicationContext private val appContext: Context
 ) : ViewModel() {
     private val _aiAccessPrompt = MutableStateFlow<ActiveProviderKeyStatus?>(null)
     val aiAccessPrompt: StateFlow<ActiveProviderKeyStatus?> = _aiAccessPrompt.asStateFlow()
 
-    val hasActiveAiProviderKey: StateFlow<Boolean> = requireActiveProviderKey.hasActiveProviderKey()
+    val hasActiveAiProviderKey: StateFlow<Boolean> = aiTools.requireActiveProviderKey.hasActiveProviderKey()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -111,6 +101,7 @@ class ShellViewModel @Inject constructor(
 
     private val _states = MutableStateFlow(ShellScreenState())
     val states: StateFlow<ShellScreenState> = _states
+    private var activeCommandJob: Job? = null
 
     fun setLastSavedFileUri(uri: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -133,7 +124,7 @@ class ShellViewModel @Inject constructor(
     private val _saveProgress = MutableStateFlow<SaveProgress>(SaveProgress.Idle)
     val saveProgress: StateFlow<SaveProgress> = _saveProgress
 
-    val shizukuPermissionState: StateFlow<Boolean> = shellRepository.shizukuPermissionState()
+    val shizukuPermissionState: StateFlow<Boolean> = backends.shell.shizukuPermissionState()
 
     private val allCommands: Flow<List<CommandEntity>> =
         commandExamplesRepository.getSortedCommands(SortType.AZ).stateIn(
@@ -361,17 +352,19 @@ class ShellViewModel @Inject constructor(
     }
 
     fun runBasicCommand() =
-        runCommand { shellRepository.executeBasicCommand(it.removeAdbShellPrefix()) }
+        runCommand { backends.shell.executeBasicCommand(it.removeAdbShellPrefix()) }
 
     fun runRootCommand() =
-        runCommand { shellRepository.executeRootCommand(it.removeAdbShellPrefix()) }
+        runCommand { backends.shell.executeRootCommand(it.removeAdbShellPrefix()) }
 
     fun runShizukuCommand() =
-        runCommand { shellRepository.executeShizukuCommand(it.removeAdbShellPrefix()) }
+        runCommand { backends.shell.executeShizukuCommand(it.removeAdbShellPrefix()) }
 
-    fun runOtgCommand() = runCommand { otgRepository.runOtgCommand(it.removeAdbShellPrefix()) }
+    fun runOtgCommand() = runCommand { backends.otg.runOtgCommand(it.removeAdbShellPrefix()) }
 
-    fun runWifiAdbCommand() = runCommand { wifiAdbRepository.execute(it) }
+    fun runWifiAdbCommand() = runCommand { backends.wifiAdb.execute(it) }
+
+    fun runInternetAdbCommand() = runCommand { backends.internetAdb.execute(it) }
 
     fun runTcpIpCommand() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -390,13 +383,13 @@ class ShellViewModel @Inject constructor(
     private suspend fun connectAndRunTcpIpCommand() {
         val port = TcpIpUtils.getAdbTcpPort()
 
-        if (wifiAdbRepository.isConnected()) {
+        if (backends.wifiAdb.isConnected()) {
             runWifiAdbCommand()
             return
         }
 
         val connected = suspendCancellableCoroutine { continuation ->
-            wifiAdbRepository.connect(
+            backends.wifiAdb.connect(
                 ip = LOOPBACK_HOST,
                 port = port,
                 callback = object : TcpIpAdbRepository.TcpIpConnectionListener {
@@ -456,7 +449,7 @@ class ShellViewModel @Inject constructor(
             )
         }
 
-        viewModelScope.launch {
+        activeCommandJob = viewModelScope.launch {
             collectCommandOutput(executor(commandText), outputFlow)
             _states.update {
                 it.copy(shellState = ShellState.forInput(it.commandField.fieldValue.text))
@@ -520,27 +513,30 @@ class ShellViewModel @Inject constructor(
     fun clearOutput() = _states.update { it.copy(output = emptyList()) }
 
     fun stopCommand() {
-        shellRepository.stopCommand()
-        otgRepository.stopCommand()
-        wifiAdbRepository.abortShell()
+        backends.shell.stopCommand()
+        backends.otg.stopCommand()
+        backends.wifiAdb.abortShell()
+        backends.internetAdb.abortShell()
+        activeCommandJob?.cancel()
+        activeCommandJob = null
         _states.update {
             it.copy(shellState = ShellState.forInput(it.commandField.fieldValue.text))
         }
     }
 
     fun requestShizukuPermission() {
-        shellRepository.requestShizukuPermission()
+        backends.shell.requestShizukuPermission()
     }
 
     fun refreshShizukuPermission() {
-        shellRepository.refreshShizukuPermission()
+        backends.shell.refreshShizukuPermission()
     }
 
     fun hasShizukuPermission(): Boolean {
-        return shellRepository.hasShizukuPermission()
+        return backends.shell.hasShizukuPermission()
     }
 
-    fun hasRootAccess(): Boolean = shellRepository.hasRootAccess()
+    fun hasRootAccess(): Boolean = backends.shell.hasRootAccess()
 
     /**
      * Generates a sequence of formatted output lines for streaming save.
@@ -624,7 +620,7 @@ class ShellViewModel @Inject constructor(
             _aiAnalysisState.value = AiAnalysisUiState.Loading
             try {
                 onAnalyseStart()
-                val result = analyzeCommandUseCase(command)
+                val result = aiTools.analyzeCommand(command)
                 _aiAnalysisState.value = AiAnalysisUiState.Success(result)
             } catch (e: Exception) {
                 if (e is CloudNetworkException.ProviderNotConfigured) {
@@ -675,7 +671,7 @@ class ShellViewModel @Inject constructor(
             _askAiState.value = AiAnalysisUiState.Loading
             try {
                 // Pass available tools to the query use case
-                val result = queryCommandUseCase(query, listOf(findAppPackageTool))
+                val result = aiTools.queryCommand(query, listOf(aiTools.findAppPackage))
                 _askAiState.value = AiAnalysisUiState.Success(result)
             } catch (e: Exception) {
                 if (e is CloudNetworkException.ProviderNotConfigured) {
@@ -690,7 +686,7 @@ class ShellViewModel @Inject constructor(
     }
 
     private suspend fun hasUsableProvider(): Boolean {
-        val status = requireActiveProviderKey()
+        val status = aiTools.requireActiveProviderKey()
         if (status !is ActiveProviderKeyStatus.Allowed) _aiAccessPrompt.value = status
         return status is ActiveProviderKeyStatus.Allowed
     }

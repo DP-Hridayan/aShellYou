@@ -28,7 +28,10 @@ import `in`.hridayan.ashell.core.common.settings.LocalSettings
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
+import `in`.hridayan.ashell.core.presentation.components.dialog.DeveloperOptionsOffDialog
 import `in`.hridayan.ashell.core.presentation.components.dialog.ShizukuUnavailableDialog
+import `in`.hridayan.ashell.core.presentation.components.dialog.TcpIpUnavailableDialog
+import `in`.hridayan.ashell.core.presentation.components.dialog.UsbDebuggingOffDialog
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.ClipboardUtils
 import `in`.hridayan.ashell.core.utils.DeviceUtils
@@ -40,9 +43,6 @@ import `in`.hridayan.ashell.shell.common.presentation.model.LocalAdbTcpIpDialogA
 import `in`.hridayan.ashell.shell.common.presentation.model.toLocalAdbTcpIpAction
 import `in`.hridayan.ashell.shell.common.presentation.screens.BaseShellScreen
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.ShellViewModel
-import `in`.hridayan.ashell.shell.local_adb_shell.presentation.components.dialog.DeveloperOptionsOffDialog
-import `in`.hridayan.ashell.shell.local_adb_shell.presentation.components.dialog.TcpIpUnavailableDialog
-import `in`.hridayan.ashell.shell.local_adb_shell.presentation.components.dialog.UsbDebuggingOffDialog
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.EnableAdbTcpIpUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

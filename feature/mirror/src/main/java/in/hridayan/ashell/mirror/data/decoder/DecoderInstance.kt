@@ -11,7 +11,7 @@ import `in`.hridayan.ashell.mirror.domain.model.MediaPacket
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 
 private const val DECODER_THREAD_NAME = "MirrorDecoder"
-private const val MAX_PENDING_PACKETS = 3
+private const val DEFAULT_MAX_PENDING_PACKETS = 8
 private const val REALTIME_PRIORITY = 0
 private const val LOW_LATENCY_ON = 1
 private const val YUV420_NUMERATOR = 3
@@ -29,7 +29,8 @@ internal class DecoderInstance(
     size: VideoSize,
     surface: Surface,
     private val onError: (Throwable) -> Unit,
-    private val onFrameRendered: () -> Unit
+    private val onFrameRendered: () -> Unit,
+    private val maxPendingPackets: Int = DEFAULT_MAX_PENDING_PACKETS
 ) {
 
     private val thread = HandlerThread(DECODER_THREAD_NAME).apply { start() }
@@ -50,7 +51,7 @@ internal class DecoderInstance(
     /** @return false when the packet was refused because the decoder is behind or it does not fit. */
     fun queue(packet: MediaPacket): Boolean = synchronized(lock) {
         val isDroppable = !packet.isConfig && !packet.isKeyFrame
-        if (isDroppable && pending.size >= MAX_PENDING_PACKETS) return false
+        if (isDroppable && pending.size >= maxPendingPackets) return false
         pending.addLast(packet)
         drainLocked()
     }

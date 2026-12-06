@@ -1,6 +1,8 @@
 package `in`.hridayan.ashell.shell.common.domain.usecase
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
@@ -23,15 +25,17 @@ class ObserveShellPackagesUseCase @Inject constructor(
         shellMode: Flow<ShellMode>,
         otgState: Flow<OtgState> = OtgConnection.state,
         wifiAdbState: Flow<WifiAdbState> = WifiAdbConnection.state,
-        wifiAdbCurrentDevice: Flow<WifiAdbDevice?> = WifiAdbConnection.currentDevice
+        wifiAdbCurrentDevice: Flow<WifiAdbDevice?> = WifiAdbConnection.currentDevice,
+        internetAdbState: Flow<InternetAdbState> = InternetAdbConnection.state
     ): Flow<List<PackageInfo>> =
         combine(
             shellMode,
             otgState,
             wifiAdbState,
-            wifiAdbCurrentDevice
-        ) { mode, otg, wifi, device ->
-            PackageFetchTarget(mode, otg, wifi, device)
+            wifiAdbCurrentDevice,
+            internetAdbState
+        ) { mode, otg, wifi, device, internet ->
+            PackageFetchTarget(mode, otg, wifi, device, internet)
         }.distinctUntilChanged().map { target ->
             resolvePackages(target)
         }
@@ -40,31 +44,36 @@ class ObserveShellPackagesUseCase @Inject constructor(
         when (target.mode) {
             ShellMode.LOCAL -> packageRepository.getInstalledPackages()
 
-            ShellMode.OTG -> {
-                if (target.otgState is OtgState.Connected) {
-                    packageRepository.getPackagesForTransport(ExternalDeviceTransport.OTG)
-                } else {
-                    emptyList()
-                }
+            ShellMode.OTG -> if (target.otgState is OtgState.Connected) {
+                packageRepository.getPackagesForTransport(ExternalDeviceTransport.OTG)
+            } else {
+                emptyList()
             }
 
-            ShellMode.WIFI -> {
-                if (target.wifiAdbState is WifiAdbState.Connected && target.device != null) {
-                    if (target.device.isOwnDevice) {
-                        packageRepository.getInstalledPackages()
-                    } else {
-                        packageRepository.getPackagesForTransport(ExternalDeviceTransport.WIFI_ADB)
-                    }
-                } else {
-                    emptyList()
-                }
+            ShellMode.WIFI -> resolveWifiPackages(target)
+
+            ShellMode.INTERNET -> if (target.internetAdbState is InternetAdbState.Connected) {
+                packageRepository.getPackagesForTransport(ExternalDeviceTransport.INTERNET_ADB)
+            } else {
+                emptyList()
             }
         }
+
+    private suspend fun resolveWifiPackages(target: PackageFetchTarget): List<PackageInfo> {
+        val device = target.device
+        if (target.wifiAdbState !is WifiAdbState.Connected || device == null) return emptyList()
+        return if (device.isOwnDevice) {
+            packageRepository.getInstalledPackages()
+        } else {
+            packageRepository.getPackagesForTransport(ExternalDeviceTransport.WIFI_ADB)
+        }
+    }
 
     private data class PackageFetchTarget(
         val mode: ShellMode,
         val otgState: OtgState,
         val wifiAdbState: WifiAdbState,
-        val device: WifiAdbDevice?
+        val device: WifiAdbDevice?,
+        val internetAdbState: InternetAdbState
     )
 }

@@ -107,4 +107,19 @@ class ServerCommandBuilderTest {
     fun `socket name matches the server format`() {
         assertEquals("localabstract:scrcpy_0000002a", ServerCommandBuilder.socketService(42))
     }
+
+    @Test
+    fun `includes validated video codec options and rejects shell injection`() {
+        val safe = builder.build(
+            scid = 1,
+            options = options.copy(videoCodecOptions = "i-frame-interval=2")
+        ).getOrThrow()
+        assertTrue(safe.contains("video_codec_options=i-frame-interval=2"))
+
+        val unsafe = builder.build(
+            scid = 1,
+            options = options.copy(videoCodecOptions = "i-frame-interval=2; id")
+        )
+        assertTrue(unsafe.isFailure)
+    }
 }

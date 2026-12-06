@@ -30,7 +30,8 @@ import `in`.hridayan.ashell.core.resources.R
 fun TcpIpEnabledDialog(
     port: Int,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    confirmButtonText: String = stringResource(R.string.go_to_terminal)
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -67,7 +68,7 @@ fun TcpIpEnabledDialog(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    AutoResizeableText(text = stringResource(R.string.go_to_terminal))
+                    AutoResizeableText(text = confirmButtonText)
                 }
             }
         }

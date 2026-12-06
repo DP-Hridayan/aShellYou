@@ -359,7 +359,12 @@ private fun MirrorStage(uiState: MirrorUiState, actions: MirrorContentActions, m
 
             is MirrorState.Ended -> {
                 EmptyStage()
-                MirrorEndedDialog(reason = session.reason, onRetry = actions.mirror::onRetry, onLeave = actions.onLeave)
+                MirrorEndedDialog(
+                    reason = session.reason,
+                    transport = uiState.transport,
+                    onRetry = actions.mirror::onRetry,
+                    onLeave = actions.onLeave
+                )
             }
 
             is MirrorState.Failed -> {

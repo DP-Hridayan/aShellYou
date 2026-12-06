@@ -15,9 +15,14 @@ private const val NATIVE_SIZE = 0
 private const val DEFAULT_REFRESH_RATE = 60
 private const val USB_FRAME_RATE_CAP = 120
 private const val WIFI_FRAME_RATE_CAP = 60
+private const val INTERNET_FRAME_RATE_CAP = 30
+private const val INTERNET_MAX_LONG_EDGE = 1024
 private const val USB_MEGABITS_CAP = 24
 private const val WIFI_MEGABITS_CAP = 8
+private const val INTERNET_MEGABITS_CAP = 1
 private const val MIN_MEGABITS = 2
+private const val INTERNET_MIN_MEGABITS = 1
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=2"
 private const val MEGABIT = 1_000_000
 private const val FULL_WEIGHT_FPS = 60
 private const val EXTRA_FRAME_WEIGHT = 0.5
@@ -71,7 +76,10 @@ class QualityResolver @Inject constructor() {
                 maxSize = pick.longEdge,
                 videoBitRate = bitRate.bits,
                 maxFps = pick.fps,
-                videoCodec = quality.codec
+                videoCodec = quality.codec,
+                videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS.takeIf {
+                    request.transport == ExternalDeviceTransport.INTERNET_ADB
+                }
             ),
             expectedSize = request.target.screen?.let { VideoScaling.scaled(it, pick.longEdge) },
             limit = limitOf(quality, request, bounds, pick, bitRate)
@@ -118,7 +126,8 @@ class QualityResolver @Inject constructor() {
         }
         val wanted = (size.width.toLong() * size.height * weightedFps * codec.bitsPerPixel()).roundToInt()
         val cap = transport.megabitsCap() * MEGABIT
-        return BitRate(wanted.coerceIn(MIN_MEGABITS * MEGABIT, cap), isCapped = wanted > cap)
+        val floor = transport.minMegabits() * MEGABIT
+        return BitRate(wanted.coerceIn(floor, cap), isCapped = wanted > cap)
     }
 
     private fun limitOf(
@@ -160,10 +169,15 @@ class QualityResolver @Inject constructor() {
             return fit == limit && (native == null || limit < native)
         }
 
-        fun isConnectionBound(quality: CustomQuality, request: QualityRequest): Boolean =
-            quality.frameRate == FrameRateChoice.Auto &&
+        fun isConnectionBound(quality: CustomQuality, request: QualityRequest): Boolean {
+            val fpsCapped = quality.frameRate == FrameRateChoice.Auto &&
                 frameRateCeiling == transportFrameRateCap &&
                 transportFrameRateCap < minOf(targetRefreshRate, request.viewer.refreshRate)
+            val resCapped = request.transport == ExternalDeviceTransport.INTERNET_ADB &&
+                quality.resolution == ResolutionChoice.Auto &&
+                fit == INTERNET_MAX_LONG_EDGE
+            return fpsCapped || resCapped
+        }
 
         fun isViewerBound(quality: CustomQuality, request: QualityRequest): Boolean {
             val viewer = request.viewer
@@ -195,9 +209,22 @@ class QualityResolver @Inject constructor() {
                 val native = request.target.screen?.longEdge
                 val viewer = request.viewer.screen.longEdge
                 return when (resolution) {
-                    ResolutionChoice.Auto -> minOf(native ?: viewer, viewer)
+                    ResolutionChoice.Auto -> fitAutoLongEdge(native, viewer, request.transport)
                     ResolutionChoice.Native -> native ?: NATIVE_SIZE
                     is ResolutionChoice.LongEdge -> native?.let { minOf(resolution.pixels, it) } ?: resolution.pixels
+                }
+            }
+
+            private fun fitAutoLongEdge(
+                native: Int?,
+                viewer: Int,
+                transport: ExternalDeviceTransport
+            ): Int {
+                val bounded = minOf(native ?: viewer, viewer)
+                return if (transport == ExternalDeviceTransport.INTERNET_ADB) {
+                    minOf(bounded, INTERNET_MAX_LONG_EDGE)
+                } else {
+                    bounded
                 }
             }
         }
@@ -216,11 +243,19 @@ private fun CustomQuality.hasFixedValue(): Boolean =
 private fun ExternalDeviceTransport.frameRateCap(): Int = when (this) {
     ExternalDeviceTransport.OTG -> USB_FRAME_RATE_CAP
     ExternalDeviceTransport.WIFI_ADB -> WIFI_FRAME_RATE_CAP
+    ExternalDeviceTransport.INTERNET_ADB -> INTERNET_FRAME_RATE_CAP
 }
 
 private fun ExternalDeviceTransport.megabitsCap(): Int = when (this) {
     ExternalDeviceTransport.OTG -> USB_MEGABITS_CAP
     ExternalDeviceTransport.WIFI_ADB -> WIFI_MEGABITS_CAP
+    ExternalDeviceTransport.INTERNET_ADB -> INTERNET_MEGABITS_CAP
+}
+
+private fun ExternalDeviceTransport.minMegabits(): Int = when (this) {
+    ExternalDeviceTransport.INTERNET_ADB -> INTERNET_MIN_MEGABITS
+    ExternalDeviceTransport.OTG,
+    ExternalDeviceTransport.WIFI_ADB -> MIN_MEGABITS
 }
 
 private fun VideoCodec.bitsPerPixel(): Double = when (this) {

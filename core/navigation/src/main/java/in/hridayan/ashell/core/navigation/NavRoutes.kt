@@ -93,7 +93,10 @@ sealed class NavRoutes {
      * is opened once pairing succeeds. Every other entry pairs and nothing more.
      */
     @Serializable
-    data class PairingOwnDeviceScreen(val enableTcpIpAfterPairing: Boolean = false) : NavRoutes()
+    data class PairingOwnDeviceScreen(
+        val enableTcpIpAfterPairing: Boolean = false,
+        val returnToHost: Boolean = false
+    ) : NavRoutes()
 
     @Serializable
     object SettingsScreen : NavRoutes()
@@ -161,6 +164,16 @@ sealed class NavRoutes {
 
     @Serializable
     object PortForwardSettingsScreen : NavRoutes()
+
+    @Serializable
+    data class InternetAdbSetupScreen(
+        val inviteFragment: String? = null,
+        val inviteEventId: Long = 0L,
+        val initialTab: String? = null
+    ) : NavRoutes()
+
+    @Serializable
+    object InternetAdbShellScreen : NavRoutes()
 }
 
 

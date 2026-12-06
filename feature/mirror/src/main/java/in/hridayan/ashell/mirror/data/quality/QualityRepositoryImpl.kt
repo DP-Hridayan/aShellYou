@@ -67,6 +67,7 @@ class QualityRepositoryImpl @Inject constructor(
     private fun audioKey(transport: ExternalDeviceTransport): SettingsKeys<Boolean> = when (transport) {
         ExternalDeviceTransport.OTG -> SettingsKeys.MirrorAudioUsb
         ExternalDeviceTransport.WIFI_ADB -> SettingsKeys.MirrorAudioWifi
+        ExternalDeviceTransport.INTERNET_ADB -> SettingsKeys.MirrorAudioInternet
     }
 
     override fun encoderLimit(serial: String): Int? = encoderLimits[serial]
@@ -108,10 +109,18 @@ class QualityRepositoryImpl @Inject constructor(
                 SettingsKeys.MirrorBitrateWifi,
                 SettingsKeys.MirrorCodecWifi
             )
+            private val internet = QualityKeys(
+                SettingsKeys.MirrorQualityInternet,
+                SettingsKeys.MirrorResolutionInternet,
+                SettingsKeys.MirrorFrameRateInternet,
+                SettingsKeys.MirrorBitrateInternet,
+                SettingsKeys.MirrorCodecInternet
+            )
 
             fun of(transport: ExternalDeviceTransport): QualityKeys = when (transport) {
                 ExternalDeviceTransport.OTG -> usb
                 ExternalDeviceTransport.WIFI_ADB -> wifi
+                ExternalDeviceTransport.INTERNET_ADB -> internet
             }
         }
     }

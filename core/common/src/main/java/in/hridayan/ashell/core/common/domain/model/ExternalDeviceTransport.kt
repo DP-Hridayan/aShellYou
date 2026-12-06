@@ -11,5 +11,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ExternalDeviceTransport {
     OTG,
-    WIFI_ADB
+    WIFI_ADB,
+    INTERNET_ADB
 }
