@@ -59,8 +59,8 @@
     <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Мислення…</string>
     <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Думка для &lt;1s</string>
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Думки про %1$ds</string>
-    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Думки про процес</string>
-    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Повний вигляд</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Процес мислення</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Переглянути повністю</string>
     <string name="ai_agent_shortcut">AI Агент</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Агент</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Тривалість кешу</string>
@@ -97,8 +97,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">Завжди дозволяти точні</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">Аналіз</string>
     <string name="analysis_failed">Аналіз не вдався</string>
-    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 обмежує пряме вилучення не root-прав для системних програм. aShell включає в себе вбудовані налаштування пакетів pm, видалення cmd, і вилучення adb продовжує працювати через Shizuku, TCP/IP, Wi-Fi ADB і OTG. Відновлювати всі вилучені системні додатки за допомогою установки cmd. Застарілі команди, такі як pm hide все ще вимагають root (замість цього використання pm disable-user --user 0).</string>
-    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 АБР повідомлення</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 обмежує пряме видалення системних програм без прав root. aShell You містить вбудований спосіб вирішення проблеми, завдяки якому видалення за допомогою pm, видалення пакетів cmd та видалення adb продовжують працювати в Shizuku, TCP/IP, Wi-Fi ADB та OTG. Відновіть будь-яку видалену системну програму будь-коли за допомогою cmd package install-existing. Застарілі команди, такі як pm hide, все ще потребують root. (замість цього використовуйте pm disable-user --user 0).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB повідомлення</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API ключ</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API ключ збережено</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">Потрібен API ключ</string>
@@ -114,6 +114,8 @@
     <string name="apply">Застосувати</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">Застосувати до усієї (%1$d решти)</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">Артефакт ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">Увімкнути аудіо пристрою</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">Вимкнути аудіо пристрою</string>
     <string name="authenticate" comment="Group header for authentication settings">Автентифікація</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">Тайм-аут аутентифікації</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">Авто</string>
@@ -457,11 +459,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">За бажанням зв\'яжіть свій обліковий запис Google для резервування в хмару</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">Вмикає плавне прокручування у виводі оболонки, при натисканні на верхню або нижню стрілку</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">Правила та рекомендації щодо використання aShell You</string>
-    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">За промовчанням моделі</string>
-    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Максимальна міркування про моделі позначки</string>
-    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Світло-міркування з швидкими відповідями</string>
-    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Глибокі аргументи на здатних моделях</string>
-    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Мінімальне мислення для найшвидших відповідей</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Відповідає моделі за замовчуванням</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Максимальне міркування щодо флагманських моделей</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Легкі міркування зі швидкими відповідями</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Глибші міркування на здатних моделях</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Мінімум міркування для найшвидших відповідей</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">Коли увімкнено, плитка перемикається між станами УВІМК та ВИМК при кожному натисканні, виконуючи різні команди для кожного стану</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">Люди, які допомогли перекласти aShellYou</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">Регулювання масштабу елементів UI та розмір шрифту</string>
@@ -765,8 +767,8 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">Локальне резервування</string>
     <string name="local_file" comment="Source option label for picking local backup file">Локальний файл</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">Локальний файл не існує</string>
-    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">Доступ заборонено. Відкрийте налаштування та дозвольте локальній мережі знаходити та підключатися до пристроїв через Wi-Fi ADB.</string>
-    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell Вам потрібен доступ до локальної мережі на Android 17+, щоб знайти сервіси бездротової налагодження та підключити через Wi-Fi ADB.</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">У доступі було відмовлено. Відкрийте \"Налаштування\" та дозвольте доступ до локальної мережі для виявлення пристроїв через Wi-Fi ADB та підключення до них.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You потрібен доступ до локальної мережі на Android 17+, щоб відкрити для себе служби бездротового налагодження та під\'єднатися через Wi-Fi ADB.</string>
     <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Дозволити доступ до локальної мережі</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">Заблоковано</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Розмір буфера журналу</string>
@@ -804,6 +806,11 @@
     <string name="message">Повідомлення</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">Повідомлення ADB Агенту</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">Мінімізувати</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">Цей телефон не може декодувати аудіо з іншого пристрою.</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">Інший пристрій не зміг встановити аудіо, тому відео продовжується без звуку.</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">Маршрутизація аудіо вимагає Android 11 або вище на іншому пристрої.</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">Маршрутизація аудіо недоступна з іншого пристрою.</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">Розблокуйте інший пристрій і знову натисніть на аудіо, щоб переслати звук.</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">Віддзеркалювати елементи керування</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">Пристрій відключено.</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">Пристрій припинив дзеркальне зображення.</string>
@@ -970,7 +977,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Будь ласка, виберіть файл із розширенням \".ashellyou\"</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Вибрати колір</string>
     <string name="pin_all">Закріпити обране</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] приховувати і приховувати pm неприховувати необхідні права MANAGE_USERS для без прав ROOT. Використовуйте pm disable-user --user 0 &lt;package&gt; замість цього або увімкніть режим Root.</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide і pm unhide потрібен дозвіл MANAGE_USERS на Android без root. Замість цього використовуйте pm disable-user --user 0 &lt;package&gt; або перейдіть у режим Root.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Порт</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s зупинено</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Дозволити спільний доступ через Wi-Fi</string>
@@ -1380,9 +1387,9 @@
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Рівень мислення</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Авто</string>
     <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">Високий</string>
-    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Низька</string>
-    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Медіум</string>
-    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Вимкнено</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Низький</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Середній</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Вимк.</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">Сторонні бібліотеки</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">Цей додаток</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">Цей пристрій</string>
@@ -1488,8 +1495,8 @@
     <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
         <item quantity="one">%1$d крок</item>
         <item quantity="few">%1$d кроки</item>
-        <item quantity="many">%1$d кроки</item>
-        <item quantity="other">%1$d кроки</item>
+        <item quantity="many">%1$d кроків</item>
+        <item quantity="other">%1$d кроків</item>
     </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">%1$d додаток</item>
@@ -1593,6 +1600,7 @@
         <item quantity="many">%1$d тунелі до цього пристрою буде зупинено.</item>
         <item quantity="other">%1$d тунелі до цього пристрою буде зупинено.</item>
     </plurals>
+    <string name="changelog_v8_1_1">\nВиправлено хибнопозитивні попередження сканера безпеки, що спрацьовували за допомогою помічника з видалення пакетів Android 17\nЗамінено відображення під час виконання на заглушки фреймворку під час компіляції та переупаковано допоміжну функцію як мінімальний архів лише для DEX зі збільшеним стисненням R8</string>
     <string name="changelog_v8_1_0">\nВиправлена ​​помилка сполучення QR-кодів Wi-Fi ADB, яка виникала у версії 8.0.0, та підвищена надійність сполучення за кодом\nВиправлена ​​помилка бездротового налагодження, сполучення та підключення на Android 17 (включаючи обробку дозволів локальної мережі та навігацію за налаштуваннями)\nДодано вбудоване рішення для забезпечення сумісності з Android 17, що дозволяє командам видалення пакетів працювати без root-прав у Shizuku, локальному TCP/IP, Wi-Fi ADB, OTG, користувальницьких плитках QS та AI\nВиправлено помилку, через яку локальний режим ADB TCP/IP помилково визначав «Параметри розробника» як відключені в Android 17, і додано інструкції з налаштування при відмові у з\'єднанні\nВиправлено помилку, через яку коренева оболонка працювала в ізольованому просторі імен монтування, що забезпечувало доступ до таких шляхів, як /data/data\nДля складання GitHub було оновлено ІІ-помічник: тепер він включає вбудовану тимчасову шкалу мислення, потокову передачу відповідей у ​​реальному часі, селектор рівня мислення та динамічне виявлення моделей Gemini/Groq\nДодана кнопка «Доступно оновлення» у верхній панелі «Головний екран» та повідомлення, що закривається, про оновлення Android 17 ADB\nВиправлено проблеми з розміром карток виведення командного рядка, динамічною зміною розміру смуги прокручування та компонуванням інтерфейсу \"Головна/Про застосунок\"\nЗавершено переклад на традиційну китайську мову (zh-TW) та оновлено інші переклади</string>
     <string name="changelog_v8_0_0">\nДля збірок GitHub додано чат-бота зі штучним інтелектом з можливостями виконання команд (потрібна згода користувача), керування базою даних програм та доступу до функцій програм, таких як плитки швидких налаштувань.\nДодано Fastboot, ADB Sideload та спеціальний переглядач Logcat\nДодано функцію переадресації портів\nДодано режим підключення ADB TCP/IP до локального ADB\nДодано функцію дублювання екрана Scrcpy в режимах бездротового налагодження та налагодження USB\nДодано можливість виконання певних команд adb, таких як adb tcpip, adb pair, adb connect, adb devices тощо, через оболонку бездротового налагодження (WiFi-ADB) та режим локального ADB TCP/IP\nДодано режим TCP для виконання плитки швидких налаштувань\nДодано планувальник резервного копіювання (лише для збірок Github)\nДодано можливість вибирати та копіювати текст безпосередньо з виводу оболонки\nПокращено перегляд закладок\nДодано налаштування UI застосунка та масштабу шрифту з функцією автоматичного масштабування\nДодано можливість змінювати шрифт типографіки програми з можливістю імпорту файлів шрифтів користувача\nДодано опцію запуску локального екрана ADB як робочого місця за замовчуванням\nДодано багато значків у функцію вибору значків плиток QS\nІконка застосунка тепер оформлена відповідно до колірної схеми Material You\nДодано перевірки на наявність недійсних або неіснуючих каталогів під час використання команд ADB, таких як cd\nДодано Політику конфіденційності щодо обробки даних користувачів\nБагато покращень UI та UX\nВиправлено купу помилок</string>
     <string name="changelog_v7_4_0">\nТепер ви можете шукати під налаштування на екранах налаштувань\nДодано стилі палітри для колірних схем\nДодано опцію встановлення мови додатка безпосередньо в додатку</string>
