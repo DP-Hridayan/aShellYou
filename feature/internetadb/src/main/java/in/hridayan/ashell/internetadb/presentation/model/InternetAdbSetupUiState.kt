@@ -18,7 +18,6 @@ enum class InternetAdbTab {
 
 sealed interface HostTcpIpDialogAction {
     data object ShowDeveloperOptionsOff : HostTcpIpDialogAction
-    data object ShowUsbDebuggingOff : HostTcpIpDialogAction
     data object ShowTcpIpUnavailable : HostTcpIpDialogAction
 }
 

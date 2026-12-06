@@ -114,6 +114,7 @@ fun HostTabContent(
                 } else {
                     StartHostingCard(
                         enabled = !uiState.isTogglingTcpIp,
+                        isTogglingTcpIp = uiState.isTogglingTcpIp,
                         isLocalTcpPortReady = uiState.isLocalTcpPortReady,
                         onStartHosting = { onAction(InternetAdbUiAction.StartHosting) }
                     )
@@ -136,6 +137,7 @@ private fun HostHintCards() {
 @Composable
 private fun StartHostingCard(
     enabled: Boolean,
+    isTogglingTcpIp: Boolean,
     isLocalTcpPortReady: Boolean,
     onStartHosting: () -> Unit
 ) {
@@ -196,6 +198,12 @@ private fun StartHostingCard(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
+                } else {
+                    HeroFeatureBadge(
+                        text = stringResource(R.string.internet_adb_host_tcpip_missing),
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
                 }
             }
             Button(
@@ -204,13 +212,22 @@ private fun StartHostingCard(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_pair),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.internet_adb_host_start))
+                if (isTogglingTcpIp) {
+                    LoadingIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.internet_adb_host_tcpip_updating))
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_pair),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.internet_adb_host_start))
+                }
             }
         }
     }
@@ -499,7 +516,7 @@ private fun HostConnectedCard(
             )
             if (connected.rttMs > 0L) {
                 Text(
-                    text = stringResource(R.string.internet_adb_relay_latency, connected.rttMs),
+                    text = stringResource(R.string.internet_adb_peer_latency, connected.rttMs),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )

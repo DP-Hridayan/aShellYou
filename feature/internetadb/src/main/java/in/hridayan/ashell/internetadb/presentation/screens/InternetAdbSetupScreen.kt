@@ -2,9 +2,7 @@
 
 package `in`.hridayan.ashell.internetadb.presentation.screens
 
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +74,6 @@ import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbStat
 import `in`.hridayan.ashell.core.presentation.components.button.BackButton
 import `in`.hridayan.ashell.core.presentation.components.dialog.DeveloperOptionsOffDialog
 import `in`.hridayan.ashell.core.presentation.components.dialog.TcpIpUnavailableDialog
-import `in`.hridayan.ashell.core.presentation.components.dialog.UsbDebuggingOffDialog
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.utils.isKeyboardVisible
 import `in`.hridayan.ashell.core.resources.R
@@ -269,6 +266,7 @@ fun InternetAdbSetupScreen(
 
     InternetAdbSetupOverlays(
         uiState = uiState,
+        sessionState = sessionState,
         viewModel = viewModel,
         onUseWirelessDebugging = onUseWirelessDebugging,
         onOpenRemoteShell = onOpenRemoteShell
@@ -525,6 +523,7 @@ private fun HostTabBody(
 @Composable
 private fun InternetAdbSetupOverlays(
     uiState: InternetAdbSetupUiState,
+    sessionState: InternetAdbState,
     viewModel: InternetAdbSetupViewModel,
     onUseWirelessDebugging: () -> Unit,
     onOpenRemoteShell: () -> Unit
@@ -548,6 +547,7 @@ private fun InternetAdbSetupOverlays(
         RelayHealthDialog(
             isChecking = uiState.isCheckingRelay,
             health = uiState.relayHealth,
+            sessionState = sessionState,
             onRetry = { viewModel.dispatch(InternetAdbUiAction.TestRelayHealth) },
             onDismiss = { viewModel.dispatch(InternetAdbUiAction.DismissRelayHealthDialog) }
         )
@@ -591,18 +591,6 @@ private fun HostDialogsOverlay(
     when (uiState.tcpIpDialogAction) {
         HostTcpIpDialogAction.ShowDeveloperOptionsOff -> DeveloperOptionsOffDialog(
             onDismiss = { viewModel.dispatch(InternetAdbUiAction.DismissTcpIpDialog) }
-        )
-
-        HostTcpIpDialogAction.ShowUsbDebuggingOff -> UsbDebuggingOffDialog(
-            onDismiss = { viewModel.dispatch(InternetAdbUiAction.DismissTcpIpDialog) },
-            onOpenSettings = {
-                viewModel.dispatch(InternetAdbUiAction.DismissTcpIpDialog)
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                )
-            }
         )
 
         HostTcpIpDialogAction.ShowTcpIpUnavailable -> {

@@ -92,13 +92,14 @@ internal object RelayTransportDiagnostics {
         reply: RelaySignalMessage?,
         closeReason: String,
         relayUrl: String,
-        startedMs: Long
+        startedMs: Long,
+        measuredLatencyMs: Long? = null
     ): Result<InternetAdbRelayHealth> = when (reply) {
         is RelaySignalMessage.PingHealth -> Result.success(
             InternetAdbRelayHealth(
                 relayUrl = relayUrl,
                 reachable = true,
-                latencyMs = (System.currentTimeMillis() - startedMs).coerceAtLeast(1L),
+                latencyMs = measuredLatencyMs ?: (System.currentTimeMillis() - startedMs).coerceAtLeast(1L),
                 protocolVersion = reply.protocolVersion,
                 serverNotice = reply.serverNotice
             )

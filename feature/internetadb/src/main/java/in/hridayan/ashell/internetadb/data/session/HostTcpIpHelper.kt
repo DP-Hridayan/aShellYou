@@ -2,9 +2,7 @@ package `in`.hridayan.ashell.internetadb.data.session
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import `in`.hridayan.ashell.core.common.constants.InternetAdbConst
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
-import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.repository.ShellRepository
 import `in`.hridayan.ashell.core.utils.TcpIpUtils
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
@@ -32,13 +30,15 @@ private const val CMD_REVERT_USB = "setprop service.adb.tcp.port -1 && stop adbd
 class HostTcpIpHelper @Inject constructor(
     @ApplicationContext private val context: Context,
     private val shellRepository: ShellRepository
-) {
+) : HostTcpIpController {
 
-    fun isDebuggingRestrictedByPolicy(): Boolean = TcpIpUtils.isDebuggingRestrictedByPolicy(context)
+    override fun isDebuggingRestrictedByPolicy(): Boolean =
+        TcpIpUtils.isDebuggingRestrictedByPolicy(context)
 
-    fun resolveTcpIpPreconditionEvent(): WifiAdbEvent? = TcpIpUtils.resolveUnavailableEvent(context)
+    override fun isDeveloperOptionsEnabled(): Boolean =
+        TcpIpUtils.isDeveloperOptionsEnabled(context)
 
-    suspend fun isLocalTcpPortOpen(port: Int = InternetAdbConst.HOST_TCP_PORT): Boolean =
+    override suspend fun isLocalTcpPortOpen(port: Int): Boolean =
         withContext(Dispatchers.IO) {
             try {
                 Socket().use { socket ->
@@ -50,10 +50,10 @@ class HostTcpIpHelper @Inject constructor(
             }
         }
 
-    fun hasPrivilegedShell(): Boolean =
+    override fun hasPrivilegedShell(): Boolean =
         shellRepository.hasShizukuPermission() || shellRepository.hasRootAccess()
 
-    suspend fun enableTcpIp5555(): Result<Boolean> {
+    override suspend fun enableTcpIp5555(): Result<Boolean> {
         if (isLocalTcpPortOpen()) return Result.success(true)
         val ran = runPrivilegedCommand(CMD_ENABLE_TCPIP)
         if (!ran) {
@@ -71,7 +71,7 @@ class HostTcpIpHelper @Inject constructor(
         }
     }
 
-    suspend fun revertToUsbMode(): Result<Boolean> {
+    override suspend fun revertToUsbMode(): Result<Boolean> {
         val ran = runPrivilegedCommand(CMD_REVERT_USB)
         if (!ran) {
             return Result.failure(

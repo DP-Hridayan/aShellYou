@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.isActive
@@ -166,6 +167,10 @@ internal class InternetAdbHostCoordinator(
         InternetAdbHostService.stop(context)
     }
 
+    suspend fun samplePeerRtt() {
+        activeMux?.sendPingNow()
+    }
+
     private fun currentHostSessionId(): String = when (val current = hostController.state.value) {
         is InternetAdbState.HostingWaiting -> current.sessionId
         is InternetAdbState.HostConnected -> current.sessionId
@@ -284,9 +289,10 @@ private suspend fun runHostSessionMuxLifecycle(
     hostController.onAuthenticatedClient(authSession.handshake, authSession.activeMode)
     mux.start()
     val telemetryJob = scope.launch {
-        mux.activeStreamCount.collectLatest { count ->
-            hostController.updateLiveTelemetry(count, mux.rttMs.value)
-        }
+        combine(mux.activeStreamCount, mux.rttMs) { count, rtt -> count to rtt }
+            .collectLatest { (count, rtt) ->
+                hostController.updateLiveTelemetry(count, rtt)
+            }
     }
     val usingRelay = authSession.transport === reg.relay
     val signalJob = scope.launch {

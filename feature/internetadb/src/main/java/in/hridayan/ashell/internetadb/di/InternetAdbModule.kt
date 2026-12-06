@@ -23,7 +23,10 @@ import `in`.hridayan.ashell.internetadb.data.local.TrustedPeerDao
 import `in`.hridayan.ashell.internetadb.data.local.TrustedPeerDatabase
 import `in`.hridayan.ashell.internetadb.data.repository.InternetAdbRepositoryImpl
 import `in`.hridayan.ashell.internetadb.data.repository.TrustedPeerRepositoryImpl
+import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpController
+import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpHelper
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
+import `in`.hridayan.ashell.internetadb.domain.repository.InternetAdbLiveHealthProbe
 import `in`.hridayan.ashell.internetadb.domain.transport.DeviceIdentityStore
 import io.ktor.client.HttpClient
 import javax.inject.Named
@@ -59,6 +62,14 @@ abstract class InternetAdbBindModule {
     @Singleton
     @Named(ExternalDeviceShellNames.INTERNET_ADB)
     abstract fun bindInternetAdbShell(impl: InternetAdbOtherDeviceShell): ExternalDeviceShell
+
+    @Binds
+    @Singleton
+    abstract fun bindHostTcpIpController(impl: HostTcpIpHelper): HostTcpIpController
+
+    @Binds
+    @Singleton
+    abstract fun bindLiveHealthProbe(impl: InternetAdbRepositoryImpl): InternetAdbLiveHealthProbe
 }
 
 private val MIGRATION_1_2 = object : Migration(1, 2) {

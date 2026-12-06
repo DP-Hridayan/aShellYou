@@ -259,6 +259,81 @@ class EncryptedTunnelMuxTest {
         assertArrayEquals(clientOkay, toAdbd.toByteArray())
     }
 
+    @Test
+    fun `start measures initial peer rttMs immediately without waiting keepalive interval`() = runBlocking {
+        val keys = testKeys()
+        val c2h = Channel<ByteArray>(Channel.UNLIMITED)
+        val h2c = Channel<ByteArray>(Channel.UNLIMITED)
+
+        val hostMux = EncryptedTunnelMux(
+            transport = LinkedFakeTransport(outboundSink = h2c, inboundSource = c2h),
+            cipher = EncryptedFrameCipher.forHost(keys),
+            localTcpConnector = null,
+            closeTransportOnClose = false,
+            ioDispatcher = Dispatchers.IO
+        )
+        val clientMux = EncryptedTunnelMux(
+            transport = LinkedFakeTransport(outboundSink = c2h, inboundSource = h2c),
+            cipher = EncryptedFrameCipher.forClient(keys),
+            localTcpConnector = null,
+            ioDispatcher = Dispatchers.IO
+        )
+        try {
+            hostMux.start()
+            clientMux.start()
+
+            val rtt = withTimeoutOrNull(2_000L) { clientMux.rttMs.first { it > 0L } }
+            assertTrue("Expected initial RTT without 15s keepalive delay, got $rtt", (rtt ?: 0L) >= 1L)
+        } finally {
+            clientMux.close()
+            hostMux.close()
+        }
+    }
+
+    @Test
+    fun `sendPingNow triggers peer pong and updates rttMs from monotonic clock`() = runBlocking {
+        val keys = testKeys()
+        val c2hRaw = Channel<ByteArray>(Channel.UNLIMITED)
+        val c2h = Channel<ByteArray>(Channel.UNLIMITED)
+        val h2c = Channel<ByteArray>(Channel.UNLIMITED)
+        var simulateDelayMs = 0L
+        val forwarder = launch(Dispatchers.IO) {
+            for (pkt in c2hRaw) {
+                if (simulateDelayMs > 0L) kotlinx.coroutines.delay(simulateDelayMs)
+                c2h.send(pkt)
+            }
+        }
+
+        val hostMux = EncryptedTunnelMux(
+            transport = LinkedFakeTransport(outboundSink = h2c, inboundSource = c2h),
+            cipher = EncryptedFrameCipher.forHost(keys),
+            localTcpConnector = null,
+            closeTransportOnClose = false,
+            ioDispatcher = Dispatchers.IO
+        )
+        val clientMux = EncryptedTunnelMux(
+            transport = LinkedFakeTransport(outboundSink = c2hRaw, inboundSource = h2c),
+            cipher = EncryptedFrameCipher.forClient(keys),
+            localTcpConnector = null,
+            ioDispatcher = Dispatchers.IO
+        )
+        try {
+            hostMux.start()
+            clientMux.start()
+            withTimeoutOrNull(2_000L) { clientMux.rttMs.first { it > 0L } }
+
+            simulateDelayMs = 35L
+            kotlinx.coroutines.delay(320L)
+            clientMux.sendPingNow()
+            val sampled = withTimeoutOrNull(2_000L) { clientMux.rttMs.first { it >= 25L } }
+            assertTrue("Expected updated peer RTT >= 25ms, got $sampled", (sampled ?: 0L) >= 25L)
+        } finally {
+            forwarder.cancel()
+            clientMux.close()
+            hostMux.close()
+        }
+    }
+
     private fun adbPacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray = ByteArray(0)): ByteArray =
         ByteBuffer.allocate(24 + payload.size).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(cmd)

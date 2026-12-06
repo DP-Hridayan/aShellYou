@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import `in`.hridayan.ashell.core.common.constants.InternetAdbConst
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
-import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbRelayHealth
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
@@ -15,8 +14,9 @@ import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.internetadb.data.codec.InternetAdbInviteCodec
 import `in`.hridayan.ashell.internetadb.data.codec.SessionIdValidation
-import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpHelper
+import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpController
 import `in`.hridayan.ashell.internetadb.domain.model.toInternetAdbError
+import `in`.hridayan.ashell.internetadb.domain.repository.InternetAdbLiveHealthProbe
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbSetupUiState
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbTab
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbUiAction
@@ -40,20 +40,30 @@ class InternetAdbSetupViewModel @Inject constructor(
     private val repository: InternetAdbRepository,
     private val trustedPeerRepository: InternetAdbTrustedPeerRepository,
     private val settingsRepository: SettingsRepository,
-    private val tcpIpController: HostTcpIpHelper?
+    private val tcpIpController: HostTcpIpController?,
+    private val healthProbe: InternetAdbLiveHealthProbe?
 ) : ViewModel() {
+
+    internal constructor(
+        repository: InternetAdbRepository,
+        trustedPeerRepository: InternetAdbTrustedPeerRepository,
+        settingsRepository: SettingsRepository,
+        tcpIpController: HostTcpIpController?
+    ) : this(
+        repository,
+        trustedPeerRepository,
+        settingsRepository,
+        tcpIpController,
+        repository as? InternetAdbLiveHealthProbe
+    )
 
     private val _uiState = MutableStateFlow(
         InternetAdbSetupUiState(selectedTab = initialTabFor(repository.state.value))
     )
     val uiState: StateFlow<InternetAdbSetupUiState> = _uiState.asStateFlow()
 
-    private val hostSettings = HostTcpIpSettingsCoordinator(
-        settingsRepository = settingsRepository,
-        tcpIpController = tcpIpController,
-        uiState = _uiState
-    )
-
+    private val hostSettings = HostTcpIpSettingsCoordinator(settingsRepository, tcpIpController, _uiState)
+    private val relayHealth = LiveRelayHealthCoordinator(repository, healthProbe, _uiState)
     private var promptedHostKey: String? = null
 
     val sessionState: StateFlow<InternetAdbState> = repository.state
@@ -153,26 +163,11 @@ class InternetAdbSetupViewModel @Inject constructor(
         }
     }
 
-    fun testRelayHealth() {
-        val targetUrl = InternetAdbConst.DEFAULT_RELAY_URL
-        viewModelScope.launch {
-            _uiState.update { it.copy(showRelayHealthDialog = true, isCheckingRelay = true, relayHealth = null) }
-            val health = repository.checkRelayHealth(targetUrl).fold(
-                onSuccess = { it },
-                onFailure = { err ->
-                    InternetAdbRelayHealth(
-                        relayUrl = targetUrl,
-                        reachable = false,
-                        error = err.toInternetAdbError { InternetAdbError.RelayUnreachable(targetUrl) }
-                    )
-                }
-            )
-            _uiState.update { it.copy(isCheckingRelay = false, relayHealth = health) }
-        }
-    }
+    fun testRelayHealth() = relayHealth.start(viewModelScope)
 
     fun dispatch(action: InternetAdbUiAction) {
         when {
+            action is InternetAdbUiAction.DismissRelayHealthDialog -> relayHealth.dismiss()
             _uiState.applyUiSelectionOrDismiss(action, sessionState.value) -> Unit
             action is InternetAdbUiAction.DismissError -> {
                 repository.resetErrorState()
@@ -205,7 +200,9 @@ class InternetAdbSetupViewModel @Inject constructor(
         when (action) {
             InternetAdbUiAction.EnableHostTcpIp -> viewModelScope.launch { hostSettings.enableHostTcpIp() }
             InternetAdbUiAction.StartHosting -> viewModelScope.launch {
-                _uiState.runStartHostingIfIdle(repository, settingsRepository, tcpIpController, sessionState.value)
+                hostSettings.prepareAndRunStartHosting(sessionState.value) {
+                    _uiState.runStartHostingIfIdle(repository, settingsRepository, tcpIpController, sessionState.value)
+                }
             }
 
             InternetAdbUiAction.RotateHostPin -> viewModelScope.launch {
@@ -301,7 +298,7 @@ private fun MutableStateFlow<InternetAdbSetupUiState>.applyOverlayDismissAction(
 private suspend fun MutableStateFlow<InternetAdbSetupUiState>.handleSessionUpdate(
     active: InternetAdbState,
     lastPromptedKey: String?,
-    tcpIpController: HostTcpIpHelper?
+    tcpIpController: HostTcpIpController?
 ): String? {
     syncOverlaysForSession(active)
     if (active !is InternetAdbState.HostConnected) {
@@ -335,7 +332,7 @@ private suspend fun MutableStateFlow<InternetAdbSetupUiState>.runConnectFlow(
 private suspend fun MutableStateFlow<InternetAdbSetupUiState>.runStartHostingIfIdle(
     repository: InternetAdbRepository,
     settingsRepository: SettingsRepository,
-    tcpIpController: HostTcpIpHelper?,
+    tcpIpController: HostTcpIpController?,
     activeSession: InternetAdbState
 ) {
     if (isAnySessionBusyOrActive(value, activeSession)) return

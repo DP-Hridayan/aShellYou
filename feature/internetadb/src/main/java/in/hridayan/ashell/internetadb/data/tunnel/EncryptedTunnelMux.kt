@@ -36,9 +36,11 @@ import java.util.concurrent.atomic.AtomicLong
 private const val CONTROL_STREAM_ID = 0
 private const val OPEN_STREAM_TIMEOUT_MS = 10_000L
 private const val PING_INTERVAL_MS = 15_000L
+private const val PING_MIN_SPACING_MS = 300L
 private const val HEARTBEAT_TIMEOUT_MS = 45_000L
 private const val CLOSE_NOTICE_TIMEOUT_MS = 500L
 private const val TIMESTAMP_BYTES = 8
+private const val NANOS_PER_MILLI = 1_000_000L
 
 /** Client-facing logical stream handle backed by [EncryptedTunnelMux]. */
 class MuxStreamHandle internal constructor(
@@ -86,6 +88,7 @@ class EncryptedTunnelMux(
     private val txMutex = Mutex()
     private val nextStreamId = AtomicInteger(1)
     private val lastActivityAtMs = AtomicLong(System.currentTimeMillis())
+    private val lastPingSentNano = AtomicLong(0L)
     private val pendingOpens = ConcurrentHashMap<Int, CompletableDeferred<Result<MuxStreamHandle>>>()
     private val clientStreams = ConcurrentHashMap<Int, MuxStreamHandle>()
 
@@ -169,6 +172,19 @@ class EncryptedTunnelMux(
         scope.cancel()
     }
 
+    suspend fun sendPingNow(minSpacingMs: Long = PING_MIN_SPACING_MS) {
+        if (!openFlag.get() || !transport.isOpen) return
+        val nowNs = System.nanoTime()
+        val prevNs = lastPingSentNano.get()
+        if (minSpacingMs > 0L && prevNs != 0L && (nowNs - prevNs) < minSpacingMs * NANOS_PER_MILLI) return
+        lastPingSentNano.set(nowNs)
+        val stamp = ByteBuffer.allocate(TIMESTAMP_BYTES)
+            .order(ByteOrder.BIG_ENDIAN)
+            .putLong(nowNs)
+            .array()
+        sendFrame(MultiplexedFrame(FrameType.PING, CONTROL_STREAM_ID, payload = stamp))
+    }
+
     internal suspend fun sendFrame(frame: MultiplexedFrame): Result<Unit> = txMutex.withLock {
         if (!openFlag.get()) {
             return@withLock Result.failure(
@@ -203,7 +219,9 @@ class EncryptedTunnelMux(
             FrameType.OPEN_STREAM -> hostForwarder.openStreamSocket(frame.streamId)
             FrameType.OPEN_OKAY -> completePendingOpen(frame.streamId)
             FrameType.OPEN_FAIL -> failPendingOpen(frame.streamId, frame.payload.decodeToString())
-            FrameType.DATA -> dispatchIncomingData(frame.streamId, frame.payload)
+            FrameType.DATA ->
+                clientStreams[frame.streamId]?.inboundQueue?.trySend(frame.payload)
+                    ?: hostForwarder.writeToSocket(frame.streamId, frame.payload)
             FrameType.CLOSE_STREAM -> handleRemoteClose(frame.streamId)
             else -> handleControlFrame(frame)
         }
@@ -241,11 +259,6 @@ class EncryptedTunnelMux(
         pendingOpens.remove(streamId)?.complete(Result.failure(InternetAdbException(error)))
     }
 
-    private fun dispatchIncomingData(streamId: Int, payload: ByteArray) {
-        clientStreams[streamId]?.inboundQueue?.trySend(payload)
-            ?: hostForwarder.writeToSocket(streamId, payload)
-    }
-
     private fun handleRemoteClose(streamId: Int) {
         clientStreams.remove(streamId)?.forceCloseLocally()
         hostForwarder.closeSocket(streamId)
@@ -265,6 +278,7 @@ class EncryptedTunnelMux(
     }
 
     private suspend fun keepalivePingLoop() {
+        sendPingNow(minSpacingMs = 0L)
         while (scope.isActive && openFlag.get()) {
             delay(PING_INTERVAL_MS)
             if (System.currentTimeMillis() - lastActivityAtMs.get() > HEARTBEAT_TIMEOUT_MS) {
@@ -272,11 +286,7 @@ class EncryptedTunnelMux(
                 close(notifyPeer = false)
                 break
             }
-            val stamp = ByteBuffer.allocate(TIMESTAMP_BYTES)
-                .order(ByteOrder.BIG_ENDIAN)
-                .putLong(System.currentTimeMillis())
-                .array()
-            sendFrame(MultiplexedFrame(FrameType.PING, CONTROL_STREAM_ID, payload = stamp))
+            sendPingNow(minSpacingMs = 0L)
         }
     }
 
@@ -287,6 +297,8 @@ class EncryptedTunnelMux(
 
 private fun decodePongRttMs(payload: ByteArray): Long? {
     if (payload.size != TIMESTAMP_BYTES) return null
-    val sent = ByteBuffer.wrap(payload).order(ByteOrder.BIG_ENDIAN).long
-    return (System.currentTimeMillis() - sent).coerceAtLeast(1L)
+    val sentNs = ByteBuffer.wrap(payload).order(ByteOrder.BIG_ENDIAN).long
+    val elapsedNs = System.nanoTime() - sentNs
+    if (elapsedNs < 0L) return null
+    return (elapsedNs / NANOS_PER_MILLI).coerceAtLeast(1L)
 }

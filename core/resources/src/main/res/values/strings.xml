@@ -1806,8 +1806,14 @@
     <string name="internet_adb_relay_check_online" comment="Relay check dialog title when relay server responds">Relay Server Online</string>
     <string name="internet_adb_relay_check_offline" comment="Relay check dialog title when relay server cannot be reached">Relay Server Unreachable</string>
     <string name="internet_adb_relay_check_host" comment="Server host pill label in relay check dialog">Server: %1$s</string>
-    <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">Latency: %1$d ms</string>
+    <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">Relay RTT: %1$d ms (Live)</string>
     <string name="internet_adb_relay_check_protocol" comment="Protocol version pill label in relay check dialog">Protocol: v%1$d</string>
+    <string name="internet_adb_relay_section_title" comment="Section title in network ping dialog for relay server latency">Relay Server (This Device ↔ Server)</string>
+    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">Device-to-Device (Peer Tunnel)</string>
+    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">Peer: %1$s • %2$s</string>
+    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">Peer RTT: %1$d ms</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">Connect to a remote device to measure live device-to-device latency.</string>
     <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">Join Internet ADB Session</string>
     <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">Verify host device and Session ID before connecting.</string>
     <string name="internet_adb_invite_sheet_host_label" comment="Label for remote host device row in invite bottom sheet">Device</string>

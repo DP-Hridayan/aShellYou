@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -87,14 +88,16 @@ class InternetAdbHostService : Service() {
         if (observeJob?.isActive == true) return
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         observeJob = scope.launch {
-            repository.state.collect { state ->
-                when (state) {
-                    is InternetAdbState.HostingWaiting,
-                    is InternetAdbState.HostConnected -> nm.notify(HOST_NOTIFICATION_ID, buildNotification(state))
+            repository.state
+                .distinctUntilChangedBy(::hostNotificationSignature)
+                .collect { state ->
+                    when (state) {
+                        is InternetAdbState.HostingWaiting,
+                        is InternetAdbState.HostConnected -> nm.notify(HOST_NOTIFICATION_ID, buildNotification(state))
 
-                    else -> stopSelf()
+                        else -> stopSelf()
+                    }
                 }
-            }
         }
     }
 
@@ -200,15 +203,17 @@ class InternetAdbClientService : Service() {
         if (observeJob?.isActive == true) return
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         observeJob = scope.launch {
-            repository.state.collect { state ->
-                when (state) {
-                    is InternetAdbState.Connecting,
-                    is InternetAdbState.Connected,
-                    is InternetAdbState.Reconnecting -> nm.notify(CLIENT_NOTIFICATION_ID, buildNotification(state))
+            repository.state
+                .distinctUntilChangedBy(::clientNotificationSignature)
+                .collect { state ->
+                    when (state) {
+                        is InternetAdbState.Connecting,
+                        is InternetAdbState.Connected,
+                        is InternetAdbState.Reconnecting -> nm.notify(CLIENT_NOTIFICATION_ID, buildNotification(state))
 
-                    else -> stopSelf()
+                        else -> stopSelf()
+                    }
                 }
-            }
         }
     }
 
@@ -270,6 +275,19 @@ private fun launchAppPendingIntent(context: Context, requestCode: Int): PendingI
         launchIntent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
+}
+
+private fun hostNotificationSignature(state: InternetAdbState): Any = when (state) {
+    is InternetAdbState.HostingWaiting -> "waiting:${state.sessionId}"
+    is InternetAdbState.HostConnected ->
+        "host:${state.sessionId}:${state.controllerPeerId}:${state.transportMode}"
+
+    else -> state
+}
+
+private fun clientNotificationSignature(state: InternetAdbState): Any = when (state) {
+    is InternetAdbState.Connected -> "connected:${state.device.peerId}:${state.transportMode}"
+    else -> state
 }
 
 private fun modeLabel(context: Context, mode: InternetAdbTransportMode): String = when (mode) {

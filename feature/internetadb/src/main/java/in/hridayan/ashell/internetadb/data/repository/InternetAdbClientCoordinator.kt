@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
@@ -203,32 +204,13 @@ internal class InternetAdbClientCoordinator(
     ) {
         sessionWatcherJob?.cancel()
         sessionWatcherJob = scope.launch {
-            val errJob = launch {
-                mux.lastRemoteError.collectLatest { err ->
-                    if (err != null) {
-                        InternetAdbConnection.updateState(InternetAdbState.Disconnected(device, err))
-                    }
-                }
-            }
-            val signalJob = launchRelayPeerLeftWatcher(signalingRelay, mux)
-            mux.isClosed.first { it }
-            errJob.cancel()
-            signalJob?.cancel()
+            watchMuxUntilClosed(mux, device, signalingRelay)
             onMuxClosedCleanup(mux, device)
         }
     }
 
-    private fun CoroutineScope.launchRelayPeerLeftWatcher(
-        relay: KtorWebSocketTransport?,
-        mux: EncryptedTunnelMux
-    ): Job? = relay?.let { ws ->
-        launch {
-            val peerLeft = ws.signals.firstOrNull { it is RelaySignalMessage.PeerLeft }
-                as? RelaySignalMessage.PeerLeft
-            if (peerLeft != null || ws.closeReasonDetail.contains("Host stopped", ignoreCase = true)) {
-                mux.close(notifyPeer = false, peerClosedCleanly = true)
-            }
-        }
+    suspend fun samplePeerRtt() {
+        activeMux?.sendPingNow()
     }
 
     private suspend fun onMuxClosedCleanup(mux: EncryptedTunnelMux, device: InternetAdbDevice) {
@@ -277,5 +259,48 @@ private suspend fun connectBridgeWithMuxCancellation(
         connector.connect(port, mux)
     } finally {
         watcher.cancel()
+    }
+}
+
+private suspend fun CoroutineScope.watchMuxUntilClosed(
+    mux: EncryptedTunnelMux,
+    device: InternetAdbDevice,
+    signalingRelay: KtorWebSocketTransport?
+) {
+    val telemetryJob = launchClientTelemetryWatcher(mux, device.peerId)
+    val errJob = launch {
+        mux.lastRemoteError.collectLatest { err ->
+            if (err != null) {
+                InternetAdbConnection.updateState(InternetAdbState.Disconnected(device, err))
+            }
+        }
+    }
+    val signalJob = launchRelayPeerLeftWatcher(signalingRelay, mux)
+    mux.isClosed.first { it }
+    telemetryJob.cancel()
+    errJob.cancel()
+    signalJob?.cancel()
+}
+
+private fun CoroutineScope.launchClientTelemetryWatcher(mux: EncryptedTunnelMux, peerId: String): Job = launch {
+    combine(mux.activeStreamCount, mux.rttMs) { count, rtt -> count to rtt }
+        .collectLatest { (count, rtt) ->
+            val current = InternetAdbConnection.currentState as? InternetAdbState.Connected
+            if (current != null && current.device.peerId == peerId) {
+                InternetAdbConnection.updateState(current.copy(activeStreams = count, rttMs = rtt))
+            }
+        }
+}
+
+private fun CoroutineScope.launchRelayPeerLeftWatcher(
+    relay: KtorWebSocketTransport?,
+    mux: EncryptedTunnelMux
+): Job? = relay?.let { ws ->
+    launch {
+        val peerLeft = ws.signals.firstOrNull { it is RelaySignalMessage.PeerLeft }
+            as? RelaySignalMessage.PeerLeft
+        if (peerLeft != null || ws.closeReasonDetail.contains("Host stopped", ignoreCase = true)) {
+            mux.close(notifyPeer = false, peerClosedCleanly = true)
+        }
     }
 }

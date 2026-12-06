@@ -2,7 +2,6 @@
 
 package `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.bottomsheet
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,6 +45,7 @@ import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
+import `in`.hridayan.ashell.core.presentation.components.dialog.DeveloperOptionsOffDialog
 import `in`.hridayan.ashell.core.presentation.components.haptic.scrollBottomHaptic
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
@@ -56,12 +57,12 @@ import `in`.hridayan.ashell.core.utils.unregisterNetworkCallback
 import `in`.hridayan.ashell.shell.common.presentation.components.dialog.rememberLocalNetworkGate
 import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
 import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
+import `in`.hridayan.ashell.shell.common.presentation.util.openWirelessDebuggingSettingsIfAllowed
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.ReconnectFailedDialog
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.dialog.rememberTunnelAwareDisconnect
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.item.SavedDeviceItem
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.placeholder.NoSavedDevicesPlaceholder
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.viewmodel.WifiAdbViewModel
-import `in`.hridayan.ashell.shell.wifi_adb_shell.utils.WirelessDebuggingUtils
 import kotlinx.coroutines.launch
 
 @Composable
@@ -94,6 +95,7 @@ fun SavedDevicesBottomSheet(
 
     var showReconnectFailedDialog by remember { mutableStateOf(false) }
     var showDevOptionsButton by remember { mutableStateOf(false) }
+    var showDeveloperOptionsOffDialog by rememberSaveable { mutableStateOf(false) }
 
     val startReconnect: (WifiAdbDevice) -> Unit = { device ->
         if (!isWifiConnected) {
@@ -290,14 +292,22 @@ fun SavedDevicesBottomSheet(
             onConfirm = {
                 showReconnectFailedDialog = false
                 WifiAdbConnection.updateState(WifiAdbState.Idle)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    WirelessDebuggingUtils.openWirelessDebuggingSettings(context)
-                }
+                openWirelessDebuggingSettingsIfAllowed(
+                    context = context,
+                    res = res,
+                    onDeveloperOptionsOff = { showDeveloperOptionsOffDialog = true }
+                )
             },
             onDismiss = {
                 showReconnectFailedDialog = false
                 WifiAdbConnection.updateState(WifiAdbState.Idle)
             }
+        )
+    }
+
+    if (showDeveloperOptionsOffDialog) {
+        DeveloperOptionsOffDialog(
+            onDismiss = { showDeveloperOptionsOffDialog = false }
         )
     }
 }

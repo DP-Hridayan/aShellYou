@@ -745,6 +745,13 @@ internal fun ActiveClientSessionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
+            if (connected.rttMs > 0L) {
+                Text(
+                    text = stringResource(R.string.internet_adb_peer_latency, connected.rttMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

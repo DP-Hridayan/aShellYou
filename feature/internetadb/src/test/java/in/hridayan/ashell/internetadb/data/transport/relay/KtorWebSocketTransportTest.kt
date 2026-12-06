@@ -5,6 +5,8 @@ import `in`.hridayan.ashell.internetadb.data.transport.RelaySessionNegotiator
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -239,6 +241,54 @@ class KtorWebSocketTransportTest {
             assertTrue(err != null && err.detail.isNotBlank())
         } finally {
             client.close()
+        }
+    }
+
+    @Test
+    fun `observeHealth reuses single WebSocket connection across periodic latency ticks`() = runBlocking {
+        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val client = KtorWebSocketTransport.createHttpClient()
+        var acceptCount = 0
+        val serverJob = launch(Dispatchers.IO) {
+            server.accept().use { socket ->
+                acceptCount++
+                val out = socket.getOutputStream()
+                val rawIn = socket.getInputStream()
+                val (_, wsKey) = readHttpUpgradeAndGetKey(rawIn)
+                writeUpgradeResponse(out, wsKey)
+                val delays = listOf(10L, 40L)
+                delays.forEach { replyDelayMs ->
+                    val frame = readWsFrameText(rawIn)
+                    val req = RelaySignalingCodec.decode(frame).getOrThrow() as RelaySignalMessage.PingHealth
+                    delay(replyDelayMs)
+                    val pong = RelaySignalingCodec.encode(
+                        RelaySignalMessage.PingHealth(
+                            sentAtMs = req.sentAtMs,
+                            protocolVersion = 2,
+                            serverNotice = "live-ok"
+                        )
+                    )
+                    writeWsTextFrame(out, pong)
+                }
+                delay(200)
+            }
+        }
+        try {
+            val samples = KtorWebSocketTransport.observeHealth(
+                httpClient = client,
+                relayUrl = "ws://127.0.0.1:${server.localPort}/ws",
+                intervalMs = 15L,
+                ioDispatcher = Dispatchers.IO
+            ).take(2).toList()
+
+            assertEquals(1, acceptCount)
+            assertEquals(2, samples.size)
+            assertTrue(samples.all { it.reachable && it.protocolVersion == 2 })
+            assertTrue("Expected second tick RTT >= 25ms, got ${samples[1].latencyMs}", samples[1].latencyMs >= 25L)
+        } finally {
+            serverJob.cancel()
+            client.close()
+            server.close()
         }
     }
 

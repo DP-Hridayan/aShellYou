@@ -17,7 +17,9 @@ import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.internetadb.data.codec.InternetAdbInviteCodec
 import `in`.hridayan.ashell.internetadb.data.codec.SessionIdValidation
 import `in`.hridayan.ashell.internetadb.data.crypto.IdentityKeys
+import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpController
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
+import `in`.hridayan.ashell.internetadb.domain.repository.InternetAdbLiveHealthProbe
 import `in`.hridayan.ashell.internetadb.presentation.model.HostTcpIpDialogAction
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbTab
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbUiAction
@@ -25,12 +27,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -42,7 +48,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class FakeInternetAdbRepository : InternetAdbRepository {
+private class FakeInternetAdbRepository : InternetAdbRepository, InternetAdbLiveHealthProbe {
     override val state = MutableStateFlow<InternetAdbState>(InternetAdbState.Idle)
     override val currentDevice = MutableStateFlow<InternetAdbDevice?>(null)
 
@@ -50,6 +56,9 @@ private class FakeInternetAdbRepository : InternetAdbRepository {
     var lastConnectedPin: String? = null
     var lastInvite: InternetAdbInvite? = null
     var lastCheckedRelayUrl: String? = null
+    var hostStartAttempts: Int = 0
+    var peerRttSampleCount: Int = 0
+    var liveHealthFlow: Flow<InternetAdbRelayHealth>? = null
     var nextConnectResult: Result<InternetAdbDevice> = Result.success(
         InternetAdbDevice(peerId = "PEER1", deviceName = "Pixel 9")
     )
@@ -65,6 +74,7 @@ private class FakeInternetAdbRepository : InternetAdbRepository {
         relayUrl: String,
         preferDirectP2p: Boolean
     ): Result<InternetAdbState.HostingWaiting> {
+        hostStartAttempts++
         val waiting = InternetAdbState.HostingWaiting(
             sessionId = "SESS1234ABCD",
             pinCode = "654321",
@@ -139,6 +149,15 @@ private class FakeInternetAdbRepository : InternetAdbRepository {
         return nextHealthResult
     }
 
+    override fun observeRelayHealth(relayUrl: String): Flow<InternetAdbRelayHealth> {
+        lastCheckedRelayUrl = relayUrl
+        return liveHealthFlow ?: flow { emit(checkRelayHealth(relayUrl).getOrThrow()) }
+    }
+
+    override suspend fun samplePeerRtt() {
+        peerRttSampleCount++
+    }
+
     override fun executeCommand(command: String): Flow<InternetAdbCommandOutput> = emptyFlow()
 
     override fun resetErrorState() {
@@ -196,6 +215,36 @@ private class FakeSettingsRepo : SettingsRepository {
     override fun getPreserveKeys(): Set<String> = emptySet()
     override suspend fun getCurrentSettings(): Map<String, Any?> = emptyMap()
     override suspend fun resetAndRestoreDefaults(): Boolean = true
+}
+
+private class FakeHostTcpIpController(
+    var policyRestricted: Boolean = false,
+    var developerOptionsEnabled: Boolean = true,
+    var localTcpPortOpen: Boolean = true,
+    var privilegedShell: Boolean = false,
+    var enableTcpIpResult: Result<Boolean> = Result.success(true),
+    var opensPortOnEnable: Boolean = true
+) : HostTcpIpController {
+    var enableAttempts: Int = 0
+        private set
+
+    override fun isDebuggingRestrictedByPolicy(): Boolean = policyRestricted
+    override fun isDeveloperOptionsEnabled(): Boolean = developerOptionsEnabled
+    override suspend fun isLocalTcpPortOpen(port: Int): Boolean = localTcpPortOpen
+    override fun hasPrivilegedShell(): Boolean = privilegedShell
+
+    override suspend fun enableTcpIp5555(): Result<Boolean> {
+        enableAttempts++
+        if (enableTcpIpResult.getOrDefault(false) && opensPortOnEnable) {
+            localTcpPortOpen = true
+        }
+        return enableTcpIpResult
+    }
+
+    override suspend fun revertToUsbMode(): Result<Boolean> {
+        localTcpPortOpen = false
+        return Result.success(true)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -338,7 +387,12 @@ class InternetAdbSetupViewModelTest {
     @Test
     fun `rotateHostPin refreshes only PIN and QR without dropping sessionId or expiry`() = runTest(testDispatcher) {
         val repo = FakeInternetAdbRepository()
-        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpIpController = null)
+        val vm = InternetAdbSetupViewModel(
+            repo,
+            FakeTrustedPeerRepo(),
+            FakeSettingsRepo(),
+            tcpIpController = FakeHostTcpIpController(localTcpPortOpen = true)
+        )
         advanceUntilIdle()
 
         vm.dispatch(InternetAdbUiAction.StartHosting)
@@ -392,7 +446,12 @@ class InternetAdbSetupViewModelTest {
     fun `blocks connect while host session is active`() = runTest(testDispatcher) {
         val repo = FakeInternetAdbRepository()
         val settings = FakeSettingsRepo()
-        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), settings, tcpIpController = null)
+        val vm = InternetAdbSetupViewModel(
+            repo,
+            FakeTrustedPeerRepo(),
+            settings,
+            tcpIpController = FakeHostTcpIpController(localTcpPortOpen = true)
+        )
         advanceUntilIdle()
 
         vm.dispatch(InternetAdbUiAction.StartHosting)
@@ -479,7 +538,12 @@ class InternetAdbSetupViewModelTest {
     @Test
     fun `hostSessionExpired stops waiting session and surfaces InviteExpired error`() = runTest(testDispatcher) {
         val repo = FakeInternetAdbRepository()
-        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpIpController = null)
+        val vm = InternetAdbSetupViewModel(
+            repo,
+            FakeTrustedPeerRepo(),
+            FakeSettingsRepo(),
+            tcpIpController = FakeHostTcpIpController(localTcpPortOpen = true)
+        )
         advanceUntilIdle()
 
         vm.dispatch(InternetAdbUiAction.StartHosting)
@@ -491,5 +555,173 @@ class InternetAdbSetupViewModelTest {
 
         assertTrue(vm.sessionState.value is InternetAdbState.Idle)
         assertTrue(vm.uiState.value.activeError is InternetAdbError.InviteExpired)
+    }
+
+    @Test
+    fun `startHosting blocks when debugging is restricted by policy`() = runTest(testDispatcher) {
+        val repo = FakeInternetAdbRepository()
+        val tcpCtrl = FakeHostTcpIpController(policyRestricted = true, localTcpPortOpen = true)
+        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpCtrl)
+        advanceUntilIdle()
+
+        vm.dispatch(InternetAdbUiAction.StartHosting)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.hostStartAttempts)
+        assertTrue(vm.sessionState.value is InternetAdbState.Idle)
+        assertTrue(vm.uiState.value.showPolicyRestrictedNotice)
+        assertNull(vm.uiState.value.tcpIpDialogAction)
+    }
+
+    @Test
+    fun `startHosting shows DeveloperOptionsOff when developer options disabled`() = runTest(testDispatcher) {
+        val repo = FakeInternetAdbRepository()
+        val tcpCtrl = FakeHostTcpIpController(developerOptionsEnabled = false, localTcpPortOpen = false)
+        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpCtrl)
+        advanceUntilIdle()
+
+        vm.dispatch(InternetAdbUiAction.StartHosting)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.hostStartAttempts)
+        assertTrue(vm.sessionState.value is InternetAdbState.Idle)
+        assertEquals(HostTcpIpDialogAction.ShowDeveloperOptionsOff, vm.uiState.value.tcpIpDialogAction)
+    }
+
+    @Test
+    fun `startHosting blocks with ShowTcpIpUnavailable when TCP closed and no privileged shell`() =
+        runTest(testDispatcher) {
+            val repo = FakeInternetAdbRepository()
+            val tcpCtrl = FakeHostTcpIpController(
+                developerOptionsEnabled = true,
+                localTcpPortOpen = false,
+                privilegedShell = false
+            )
+            val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpCtrl)
+            advanceUntilIdle()
+
+            vm.dispatch(InternetAdbUiAction.StartHosting)
+            advanceUntilIdle()
+
+            assertEquals(0, repo.hostStartAttempts)
+            assertTrue(vm.sessionState.value is InternetAdbState.Idle)
+            assertEquals(HostTcpIpDialogAction.ShowTcpIpUnavailable, vm.uiState.value.tcpIpDialogAction)
+        }
+
+    @Test
+    fun `startHosting auto-enables TCP 5555 when privileged shell succeeds and starts hosting`() =
+        runTest(testDispatcher) {
+            val repo = FakeInternetAdbRepository()
+            val tcpCtrl = FakeHostTcpIpController(
+                developerOptionsEnabled = true,
+                localTcpPortOpen = false,
+                privilegedShell = true,
+                opensPortOnEnable = true
+            )
+            val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpCtrl)
+            advanceUntilIdle()
+
+            vm.dispatch(InternetAdbUiAction.StartHosting)
+            advanceUntilIdle()
+
+            assertEquals(1, tcpCtrl.enableAttempts)
+            assertEquals(1, repo.hostStartAttempts)
+            assertTrue(vm.sessionState.value is InternetAdbState.HostingWaiting)
+            assertTrue(vm.uiState.value.isLocalTcpPortReady)
+            assertNull(vm.uiState.value.tcpIpDialogAction)
+        }
+
+    @Test
+    fun `startHosting blocks with ShowTcpIpUnavailable when privileged TCP enable fails`() =
+        runTest(testDispatcher) {
+            val repo = FakeInternetAdbRepository()
+            val tcpCtrl = FakeHostTcpIpController(
+                developerOptionsEnabled = true,
+                localTcpPortOpen = false,
+                privilegedShell = true,
+                enableTcpIpResult = Result.failure(IllegalStateException("failed")),
+                opensPortOnEnable = false
+            )
+            val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpCtrl)
+            advanceUntilIdle()
+
+            vm.dispatch(InternetAdbUiAction.StartHosting)
+            advanceUntilIdle()
+
+            assertEquals(1, tcpCtrl.enableAttempts)
+            assertEquals(0, repo.hostStartAttempts)
+            assertTrue(vm.sessionState.value is InternetAdbState.Idle)
+            assertEquals(HostTcpIpDialogAction.ShowTcpIpUnavailable, vm.uiState.value.tcpIpDialogAction)
+        }
+
+    @Test
+    fun `startHosting blocks with ShowTcpIpUnavailable when tcpIpController is null`() =
+        runTest(testDispatcher) {
+            val repo = FakeInternetAdbRepository()
+            val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpIpController = null)
+            advanceUntilIdle()
+
+            vm.dispatch(InternetAdbUiAction.StartHosting)
+            advanceUntilIdle()
+
+            assertEquals(0, repo.hostStartAttempts)
+            assertTrue(vm.sessionState.value is InternetAdbState.Idle)
+            assertEquals(HostTcpIpDialogAction.ShowTcpIpUnavailable, vm.uiState.value.tcpIpDialogAction)
+        }
+
+    @Test
+    fun `testRelayHealth streams live updates and cancels peer polling on dismiss`() = runTest(testDispatcher) {
+        val stream = MutableSharedFlow<InternetAdbRelayHealth>()
+        val repo = FakeInternetAdbRepository().apply {
+            liveHealthFlow = stream
+            state.value = InternetAdbState.Connected(
+                InternetAdbDevice(peerId = "PEER1", deviceName = "Pixel 9"),
+                InternetAdbTransportMode.DIRECT_P2P_KCP
+            )
+        }
+        val vm = InternetAdbSetupViewModel(repo, FakeTrustedPeerRepo(), FakeSettingsRepo(), tcpIpController = null)
+        runCurrent()
+
+        vm.dispatch(InternetAdbUiAction.TestRelayHealth)
+        runCurrent()
+        assertTrue(vm.uiState.value.showRelayHealthDialog)
+        assertTrue(vm.uiState.value.isCheckingRelay)
+        assertEquals(1, repo.peerRttSampleCount)
+
+        stream.emit(
+            InternetAdbRelayHealth(
+                relayUrl = InternetAdbConst.DEFAULT_RELAY_URL,
+                reachable = true,
+                latencyMs = 45L,
+                protocolVersion = 2
+            )
+        )
+        runCurrent()
+        assertFalse(vm.uiState.value.isCheckingRelay)
+        assertEquals(45L, vm.uiState.value.relayHealth?.latencyMs)
+
+        advanceTimeBy(1_600L)
+        runCurrent()
+        assertEquals(2, repo.peerRttSampleCount)
+
+        stream.emit(
+            InternetAdbRelayHealth(
+                relayUrl = InternetAdbConst.DEFAULT_RELAY_URL,
+                reachable = true,
+                latencyMs = 18L,
+                protocolVersion = 2
+            )
+        )
+        runCurrent()
+        assertEquals(18L, vm.uiState.value.relayHealth?.latencyMs)
+
+        vm.dispatch(InternetAdbUiAction.DismissRelayHealthDialog)
+        runCurrent()
+        assertFalse(vm.uiState.value.showRelayHealthDialog)
+
+        val countAfterDismiss = repo.peerRttSampleCount
+        advanceTimeBy(4_000L)
+        runCurrent()
+        assertEquals(countAfterDismiss, repo.peerRttSampleCount)
     }
 }

@@ -22,6 +22,7 @@ import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpHelper
 import `in`.hridayan.ashell.internetadb.data.transport.HybridTunnelTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
 import `in`.hridayan.ashell.internetadb.di.INTERNET_ADB_RELAY_CLIENT
+import `in`.hridayan.ashell.internetadb.domain.repository.InternetAdbLiveHealthProbe
 import `in`.hridayan.ashell.internetadb.domain.transport.DeviceIdentityStore
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,7 +53,7 @@ class InternetAdbRepositoryImpl @Inject constructor(
     deviceChannel: InternetAdbDeviceChannel,
     hostTcpIpHelper: HostTcpIpHelper,
     private val appLogger: AppLogger
-) : InternetAdbRepository {
+) : InternetAdbRepository, InternetAdbLiveHealthProbe {
 
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -185,6 +186,19 @@ class InternetAdbRepositoryImpl @Inject constructor(
 
     override suspend fun checkRelayHealth(relayUrl: String): Result<InternetAdbRelayHealth> =
         KtorWebSocketTransport.checkHealth(httpClient, relayUrl, ioDispatcher, appLogger)
+
+    override fun observeRelayHealth(relayUrl: String): Flow<InternetAdbRelayHealth> =
+        KtorWebSocketTransport.observeHealth(
+            httpClient = httpClient,
+            relayUrl = relayUrl,
+            ioDispatcher = ioDispatcher,
+            appLogger = appLogger
+        )
+
+    override suspend fun samplePeerRtt() {
+        hostCoordinator.samplePeerRtt()
+        clientCoordinator.samplePeerRtt()
+    }
 
     override fun executeCommand(command: String): Flow<InternetAdbCommandOutput> =
         clientCoordinator.executeCommand(command)

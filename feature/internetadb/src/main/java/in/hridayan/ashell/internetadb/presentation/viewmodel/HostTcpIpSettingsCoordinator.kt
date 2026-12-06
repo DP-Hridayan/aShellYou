@@ -1,21 +1,24 @@
 package `in`.hridayan.ashell.internetadb.presentation.viewmodel
 
 import `in`.hridayan.ashell.core.common.constants.InternetAdbConst
-import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbEvent
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
-import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpHelper
+import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpController
 import `in`.hridayan.ashell.internetadb.presentation.model.HostTcpIpDialogAction
 import `in`.hridayan.ashell.internetadb.presentation.model.InternetAdbSetupUiState
+import `in`.hridayan.ashell.internetadb.presentation.model.isAnySessionBusyOrActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 internal class HostTcpIpSettingsCoordinator(
     private val settingsRepository: SettingsRepository,
-    private val tcpIpController: HostTcpIpHelper?,
+    private val tcpIpController: HostTcpIpController?,
     private val uiState: MutableStateFlow<InternetAdbSetupUiState>
 ) {
+    private var isPreparingHostStart = false
+
     suspend fun loadInitialSettings() {
         val tcpOptIn = settingsRepository.getBoolean(SettingsKeys.InternetAdbHostTcpIpOptIn).first()
         val tcpReady = tcpIpController?.isLocalTcpPortOpen() == true
@@ -42,27 +45,75 @@ internal class HostTcpIpSettingsCoordinator(
         }
     }
 
-    suspend fun enableHostTcpIp() {
-        val ctrl = tcpIpController
-        when {
-            ctrl == null -> uiState.update {
-                it.copy(
-                    hostConnectedDialogDevice = null,
-                    tcpIpDialogAction = HostTcpIpDialogAction.ShowTcpIpUnavailable
-                )
+    suspend fun prepareAndRunStartHosting(
+        activeSession: InternetAdbState,
+        onReady: suspend () -> Unit
+    ) {
+        if (isPreparingHostStart || isAnySessionBusyOrActive(uiState.value, activeSession) ||
+            uiState.value.isTogglingTcpIp
+        ) {
+            return
+        }
+        isPreparingHostStart = true
+        try {
+            if (ensureLocalTcpReady(markOptInOnAlreadyOpen = false)) {
+                onReady()
             }
-
-            ctrl.isLocalTcpPortOpen() -> markTcpIpReady()
-            ctrl.isDebuggingRestrictedByPolicy() -> uiState.update {
-                it.copy(showPolicyRestrictedNotice = true)
-            }
-
-            ctrl.hasPrivilegedShell() && tryPrivilegedEnable(ctrl) -> Unit
-            else -> applyPreconditionOutcome(ctrl.resolveTcpIpPreconditionEvent())
+        } finally {
+            isPreparingHostStart = false
         }
     }
 
-    private suspend fun tryPrivilegedEnable(ctrl: HostTcpIpHelper): Boolean {
+    suspend fun enableHostTcpIp() {
+        ensureLocalTcpReady(markOptInOnAlreadyOpen = true)
+    }
+
+    private suspend fun ensureLocalTcpReady(markOptInOnAlreadyOpen: Boolean): Boolean {
+        val ctrl = tcpIpController ?: return failWithUnavailableDialog()
+        if (ctrl.isDebuggingRestrictedByPolicy()) {
+            uiState.update { it.copy(showPolicyRestrictedNotice = true) }
+            return false
+        }
+        if (!ctrl.isDeveloperOptionsEnabled()) {
+            uiState.update {
+                it.copy(
+                    hostConnectedDialogDevice = null,
+                    tcpIpDialogAction = HostTcpIpDialogAction.ShowDeveloperOptionsOff
+                )
+            }
+            return false
+        }
+        if (ctrl.isLocalTcpPortOpen()) {
+            onTcpAlreadyOpen(markOptInOnAlreadyOpen)
+            return true
+        }
+        return if (ctrl.hasPrivilegedShell() && tryPrivilegedEnable(ctrl)) {
+            true
+        } else {
+            failWithUnavailableDialog()
+        }
+    }
+
+    private suspend fun onTcpAlreadyOpen(markOptIn: Boolean) {
+        if (markOptIn) {
+            markTcpIpReady()
+        } else {
+            uiState.update { it.copy(isLocalTcpPortReady = true, tcpIpDialogAction = null) }
+        }
+    }
+
+    private fun failWithUnavailableDialog(): Boolean {
+        uiState.update {
+            it.copy(
+                isLocalTcpPortReady = false,
+                hostConnectedDialogDevice = null,
+                tcpIpDialogAction = HostTcpIpDialogAction.ShowTcpIpUnavailable
+            )
+        }
+        return false
+    }
+
+    private suspend fun tryPrivilegedEnable(ctrl: HostTcpIpController): Boolean {
         uiState.update { it.copy(isTogglingTcpIp = true) }
         return try {
             val ok = ctrl.enableTcpIp5555().getOrDefault(false) && ctrl.isLocalTcpPortOpen()
@@ -81,35 +132,6 @@ internal class HostTcpIpSettingsCoordinator(
                 isLocalTcpPortReady = true,
                 tcpIpDialogAction = null
             )
-        }
-    }
-
-    private fun applyPreconditionOutcome(event: WifiAdbEvent?) {
-        when (event) {
-            WifiAdbEvent.DebuggingRestrictedByPolicy -> uiState.update {
-                it.copy(showPolicyRestrictedNotice = true)
-            }
-
-            WifiAdbEvent.DeveloperOptionsOff -> uiState.update {
-                it.copy(
-                    hostConnectedDialogDevice = null,
-                    tcpIpDialogAction = HostTcpIpDialogAction.ShowDeveloperOptionsOff
-                )
-            }
-
-            WifiAdbEvent.UsbDebuggingOff -> uiState.update {
-                it.copy(
-                    hostConnectedDialogDevice = null,
-                    tcpIpDialogAction = HostTcpIpDialogAction.ShowUsbDebuggingOff
-                )
-            }
-
-            else -> uiState.update {
-                it.copy(
-                    hostConnectedDialogDevice = null,
-                    tcpIpDialogAction = HostTcpIpDialogAction.ShowTcpIpUnavailable
-                )
-            }
         }
     }
 }

@@ -31,9 +31,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,8 +50,10 @@ import java.util.concurrent.atomic.AtomicReference
 private const val TAG = "KtorRelayTransport"
 private const val CONNECT_TIMEOUT_MS = 10_000L
 private const val HEALTH_PING_TIMEOUT_MS = 5_000L
+private const val HEALTH_POLL_INTERVAL_MS = 1_500L
 private const val WS_PING_INTERVAL_MS = 20_000L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 400L
+private const val NANOS_PER_MILLI = 1_000_000L
 
 /** Ktor WebSocket connection wrapping encrypted binary relay frames and JSON signaling control messages. */
 class KtorWebSocketTransport private constructor(
@@ -246,6 +253,58 @@ class KtorWebSocketTransport private constructor(
             } finally {
                 transport.close()
             }
+        }
+
+        fun observeHealth(
+            httpClient: HttpClient,
+            relayUrl: String,
+            intervalMs: Long = HEALTH_POLL_INTERVAL_MS,
+            ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+            appLogger: AppLogger = NoOpAppLogger
+        ): Flow<InternetAdbRelayHealth> = flow {
+            val normalized = normalizeRelayInput(relayUrl)
+            val transport = connect(httpClient, normalized, ioDispatcher = ioDispatcher, appLogger = appLogger)
+                .getOrElse { error ->
+                    val mapped = (error as? InternetAdbException)?.error
+                        ?: RelayTransportDiagnostics.classifyConnectThrowable(error, normalized)
+                    emit(InternetAdbRelayHealth(relayUrl = normalized, reachable = false, error = mapped))
+                    return@flow
+                }
+            try {
+                while (currentCoroutineContext().isActive && transport.isOpen) {
+                    val health = pingWireLatency(transport, normalized)
+                    emit(health)
+                    if (!health.reachable) break
+                    delay(intervalMs)
+                }
+            } finally {
+                transport.close()
+            }
+        }.flowOn(ioDispatcher)
+
+        private suspend fun pingWireLatency(
+            transport: KtorWebSocketTransport,
+            relayUrl: String
+        ): InternetAdbRelayHealth {
+            val wallMs = System.currentTimeMillis()
+            val startedNs = System.nanoTime()
+            val sendErr = transport.sendSignal(RelaySignalMessage.PingHealth(sentAtMs = wallMs)).exceptionOrNull()
+            if (sendErr != null) {
+                val mapped = (sendErr as? InternetAdbException)?.error
+                    ?: RelayTransportDiagnostics.classifyConnectThrowable(sendErr, relayUrl)
+                return InternetAdbRelayHealth(relayUrl = relayUrl, reachable = false, error = mapped)
+            }
+            val reply = transport.awaitSignal(HEALTH_PING_TIMEOUT_MS) {
+                it is RelaySignalMessage.PingHealth || it is RelaySignalMessage.ServerError
+            }
+            val wireRttMs = ((System.nanoTime() - startedNs) / NANOS_PER_MILLI).coerceAtLeast(1L)
+            return RelayTransportDiagnostics.buildHealthResult(
+                reply = reply,
+                closeReason = transport.closeDetail.get(),
+                relayUrl = relayUrl,
+                startedMs = wallMs,
+                measuredLatencyMs = wireRttMs
+            ).getOrThrow()
         }
 
         private suspend fun openWebSocketSession(

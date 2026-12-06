@@ -23,6 +23,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -136,6 +137,7 @@ fun InternetAdbConnectedDialog(
 fun RelayHealthDialog(
     isChecking: Boolean,
     health: InternetAdbRelayHealth?,
+    sessionState: InternetAdbState = InternetAdbState.Idle,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -145,7 +147,7 @@ fun RelayHealthDialog(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (isChecking || health == null) {
                 LoadingIndicator(modifier = Modifier.size(64.dp))
@@ -154,8 +156,14 @@ fun RelayHealthDialog(
                     style = MaterialTheme.typography.titleSmallEmphasized,
                     textAlign = TextAlign.Center
                 )
+                PeerLatencySection(sessionState = sessionState)
             } else {
-                RelayHealthResultBody(health = health, onRetry = onRetry, onDismiss = onDismiss)
+                RelayHealthResultBody(
+                    health = health,
+                    sessionState = sessionState,
+                    onRetry = onRetry,
+                    onDismiss = onDismiss
+                )
             }
         }
     }
@@ -164,6 +172,7 @@ fun RelayHealthDialog(
 @Composable
 private fun RelayHealthResultBody(
     health: InternetAdbRelayHealth,
+    sessionState: InternetAdbState,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -185,17 +194,17 @@ private fun RelayHealthResultBody(
         textAlign = TextAlign.Center
     )
 
+    Text(
+        text = stringResource(R.string.internet_adb_relay_section_title),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center
+    )
+
     if (health.reachable) {
         StatusPillChip(text = stringResource(R.string.internet_adb_relay_check_host, hostLabel))
         StatusPillChip(text = stringResource(R.string.internet_adb_relay_check_latency, health.latencyMs))
         StatusPillChip(text = stringResource(R.string.internet_adb_relay_check_protocol, health.protocolVersion))
-        Button(
-            onClick = withHaptic { onDismiss() },
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            AutoResizeableText(text = stringResource(R.string.close))
-        }
     } else {
         Text(
             text = health.error?.toDisplayMessage()
@@ -204,6 +213,19 @@ private fun RelayHealthResultBody(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+    }
+
+    PeerLatencySection(sessionState = sessionState)
+
+    if (health.reachable) {
+        Button(
+            onClick = withHaptic { onDismiss() },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            AutoResizeableText(text = stringResource(R.string.close))
+        }
+    } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -224,6 +246,49 @@ private fun RelayHealthResultBody(
             }
         }
     }
+}
+
+@Composable
+private fun PeerLatencySection(sessionState: InternetAdbState) {
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    Text(
+        text = stringResource(R.string.internet_adb_peer_section_title),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center
+    )
+    val target: Triple<String, InternetAdbTransportMode, Long>? = when (sessionState) {
+        is InternetAdbState.Connected ->
+            Triple(sessionState.device.deviceName, sessionState.transportMode, sessionState.rttMs)
+
+        is InternetAdbState.HostConnected ->
+            Triple(sessionState.controllerName, sessionState.transportMode, sessionState.rttMs)
+
+        else -> null
+    }
+    if (target == null) {
+        Text(
+            text = stringResource(R.string.internet_adb_peer_latency_idle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        return
+    }
+    val (peerName, mode, rttMs) = target
+    val modeLabel = when (mode) {
+        InternetAdbTransportMode.DIRECT_P2P_KCP -> stringResource(R.string.internet_adb_status_p2p)
+        InternetAdbTransportMode.WEBSOCKET_RELAY,
+        InternetAdbTransportMode.AUTO_HYBRID -> stringResource(R.string.internet_adb_status_relay)
+    }
+    StatusPillChip(text = stringResource(R.string.internet_adb_peer_check_target, peerName, modeLabel))
+    StatusPillChip(
+        text = if (rttMs > 0L) {
+            stringResource(R.string.internet_adb_peer_latency, rttMs)
+        } else {
+            stringResource(R.string.internet_adb_peer_latency_measuring)
+        }
+    )
 }
 
 @Composable
