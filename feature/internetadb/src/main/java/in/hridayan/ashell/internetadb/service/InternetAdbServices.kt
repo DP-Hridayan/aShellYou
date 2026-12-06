@@ -46,6 +46,7 @@ class InternetAdbHostService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observeJob: Job? = null
+    private val powerLocks by lazy { SessionPowerLocks(this, "host") }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_HOST) {
@@ -55,6 +56,7 @@ class InternetAdbHostService : Service() {
             }
             return START_NOT_STICKY
         }
+        powerLocks.acquire()
         val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
@@ -80,6 +82,7 @@ class InternetAdbHostService : Service() {
 
     override fun onDestroy() {
         gate.onDestroyed()
+        powerLocks.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -162,6 +165,7 @@ class InternetAdbClientService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observeJob: Job? = null
+    private val powerLocks by lazy { SessionPowerLocks(this, "client") }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_CLIENT) {
@@ -171,6 +175,7 @@ class InternetAdbClientService : Service() {
             }
             return START_NOT_STICKY
         }
+        powerLocks.acquire()
         val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
@@ -195,6 +200,7 @@ class InternetAdbClientService : Service() {
 
     override fun onDestroy() {
         gate.onDestroyed()
+        powerLocks.release()
         scope.cancel()
         super.onDestroy()
     }

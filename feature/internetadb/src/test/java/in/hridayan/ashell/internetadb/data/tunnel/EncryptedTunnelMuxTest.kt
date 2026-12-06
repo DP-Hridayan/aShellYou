@@ -236,11 +236,11 @@ class EncryptedTunnelMuxTest {
         repeat(26) {
             pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 7, 11, wrtePayload))
         }
-        assertEquals(24 * 24, toAdbd.size())
+        assertEquals(12 * 24, toAdbd.size())
         toAdbd.reset()
 
         val clientOkay = adbPacket(0x59414b4f, 11, 7)
-        repeat(24) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
+        repeat(12) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
         assertEquals(0, toAdbd.size())
 
         pipeliner.writeClientBytes(toAdbd, clientOkay)
@@ -377,6 +377,111 @@ class EncryptedTunnelMuxTest {
         } finally {
             mux.close(notifyPeer = false)
         }
+    }
+
+    @Test
+    fun `interactive small control stream overtakes queued bulk video chunks while keeping per-stream FIFO`() =
+        runBlocking {
+            val keys = testKeys()
+            val c2h = Channel<ByteArray>(Channel.UNLIMITED)
+            val h2c = Channel<ByteArray>(Channel.UNLIMITED)
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val sentOrder = mutableListOf<Pair<Int, Int>>()
+            val gatedTransport = object : TunnelTransport {
+                override val mode = InternetAdbTransportMode.WEBSOCKET_RELAY
+                override val isOpen = true
+                override val incomingPackets: Flow<ByteArray> = h2c.receiveAsFlow()
+                override suspend fun sendPacket(data: ByteArray): Result<Unit> {
+                    gate.await()
+                    val plain = EncryptedFrameCipher.forHost(keys).decrypt(data).getOrThrow()
+                    val frame = `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec.decode(plain).getOrThrow()
+                    sentOrder += frame.streamId to frame.payload.size
+                    c2h.send(data)
+                    return Result.success(Unit)
+                }
+                override suspend fun close() { h2c.close() }
+            }
+            val mux = EncryptedTunnelMux(
+                transport = gatedTransport,
+                cipher = EncryptedFrameCipher.forClient(keys),
+                localTcpConnector = null,
+                closeTransportOnClose = false,
+                ioDispatcher = Dispatchers.IO
+            )
+            try {
+                mux.start()
+                val v1 = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA, 1, payload = ByteArray(16_384))) }
+                val v2 = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA, 1, payload = ByteArray(4_096))) }
+                kotlinx.coroutines.delay(50)
+                val ctrl = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA, 3, payload = ByteArray(64))) }
+                kotlinx.coroutines.delay(50)
+                gate.complete(Unit)
+                v1.join(); v2.join(); ctrl.join()
+
+                val ctrlIdx = sentOrder.indexOfFirst { it.first == 3 }
+                assertTrue("Interactive stream ($sentOrder) should precede queued bulk stream", ctrlIdx in 0..1)
+                val stream1Sizes = sentOrder.filter { it.first == 1 }.map { it.second }
+                assertEquals(listOf(16_384, 4_096), stream1Sizes)
+            } finally {
+                mux.close(notifyPeer = false)
+            }
+        }
+
+    @Test
+    fun `client adb pipeliner issues immediate okays for small control writes and consumes remote okays`() {
+        val pipeliner = ClientAdbPipeliner()
+        val toLibadb = ByteArrayOutputStream()
+        pipeliner.writeRemoteBytes(toLibadb, adbPacket(0x4e584e43, 0x01000001, 256 * 1024))
+        pipeliner.writeRemoteBytes(toLibadb, adbPacket(0x59414b4f, 11, 7))
+        assertEquals(48, toLibadb.size())
+        toLibadb.reset()
+
+        val touchPayload = ByteArray(34) { 0x11 }
+        repeat(4) {
+            pipeliner.onLocalChunkSentToRemote(toLibadb, adbPacket(0x45545257, 7, 11, touchPayload))
+        }
+        assertEquals(4 * 24, toLibadb.size())
+        toLibadb.reset()
+
+        val remoteOkay = adbPacket(0x59414b4f, 11, 7)
+        repeat(4) { pipeliner.writeRemoteBytes(toLibadb, remoteOkay) }
+        assertEquals(0, toLibadb.size())
+
+        pipeliner.writeRemoteBytes(toLibadb, remoteOkay)
+        assertArrayEquals(remoteOkay, toLibadb.toByteArray())
+    }
+
+    @Test
+    fun `host adb pipeliner gates pipelined client writes behind adbd okays and shrinks window on queue delay`() {
+        var fakeNow = 1_000L
+        val pipeliner = AdbStreamPipeliner(clockMs = { fakeNow })
+        val toAdbd = ByteArrayOutputStream()
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x4e584e43, 0x01000001, 256 * 1024))
+
+        val touch1 = adbPacket(0x45545257, 7, 11, ByteArray(16) { 0x01 })
+        val touch2 = adbPacket(0x45545257, 7, 11, ByteArray(16) { 0x02 })
+        pipeliner.writeClientBytes(toAdbd, touch1 + touch2)
+        assertArrayEquals(touch1, toAdbd.toByteArray())
+        toAdbd.reset()
+
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x59414b4f, 11, 7))
+        assertArrayEquals(touch2, toAdbd.toByteArray())
+        toAdbd.reset()
+
+        val videoChunk = ByteArray(8 * 1024) { 0x2A }
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 11, 7, videoChunk))
+        fakeNow = 1_020L
+        pipeliner.writeClientBytes(toAdbd, adbPacket(0x59414b4f, 7, 11))
+
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 11, 7, videoChunk))
+        fakeNow = 1_450L
+        pipeliner.writeClientBytes(toAdbd, adbPacket(0x59414b4f, 7, 11))
+        toAdbd.reset()
+
+        repeat(20) {
+            pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 11, 7, videoChunk))
+        }
+        assertEquals(9 * 24, toAdbd.size())
     }
 
     private fun adbPacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray = ByteArray(0)): ByteArray =

@@ -19,6 +19,7 @@ private const val TYPE_ROTATE_DEVICE = 11
 private const val TYPE_RESET_VIDEO = 17
 private const val TYPE_INJECT_TIMED_TOUCH_EVENT = 100
 private const val TYPE_SET_VIDEO_BITRATE = 101
+private const val TYPE_REQUEST_SYNC_FRAME = 102
 
 private const val MAX_TOUCH_DELTA_MS = 65_535
 
@@ -44,7 +45,8 @@ object ControlMessageEncoder {
         ControlMessage.ExpandSettingsPanel to TYPE_EXPAND_SETTINGS_PANEL,
         ControlMessage.CollapsePanels to TYPE_COLLAPSE_PANELS,
         ControlMessage.RotateDevice to TYPE_ROTATE_DEVICE,
-        ControlMessage.ResetVideo to TYPE_RESET_VIDEO
+        ControlMessage.ResetVideo to TYPE_RESET_VIDEO,
+        ControlMessage.RequestSyncFrame to TYPE_REQUEST_SYNC_FRAME
     )
 
     private fun DataOutputStream.write(message: ControlMessage) {

@@ -39,7 +39,8 @@ data class ViewerProfile(
     val refreshRate: Int,
     val decoder: DecoderCapability,
     val supportedCodecs: Set<VideoCodec>,
-    val supportedAudioCodecs: Set<AudioCodec> = setOf(AudioCodec.OPUS, AudioCodec.AAC, AudioCodec.RAW)
+    val supportedAudioCodecs: Set<AudioCodec> = setOf(AudioCodec.OPUS, AudioCodec.AAC, AudioCodec.RAW),
+    val hardwareCodecs: Set<VideoCodec> = supportedCodecs
 )
 
 /**

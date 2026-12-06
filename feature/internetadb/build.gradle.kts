@@ -27,7 +27,7 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.bcprov.jdk15to18)
     implementation(libs.concurrent.futures.ktx)
-    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.websockets)

@@ -1,14 +1,21 @@
 package `in`.hridayan.ashell.internetadb.data.transport.relay
 
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
+import `in`.hridayan.ashell.internetadb.data.crypto.ClientAuthSpec
+import `in`.hridayan.ashell.internetadb.data.crypto.IdentityKeys
+import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
+import `in`.hridayan.ashell.internetadb.data.transport.HostHandshakeOutcome
 import `in`.hridayan.ashell.internetadb.data.transport.RelaySessionNegotiator
+import `in`.hridayan.ashell.internetadb.data.transport.driveHostHandshakePreemptible
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -292,6 +299,79 @@ class KtorWebSocketTransportTest {
         }
     }
 
+    @Test
+    fun `host handshake preemption aborts stale handshake immediately on fresh SessionReady and preserves ClientHello`() =
+        runBlocking {
+            val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+            val client = KtorWebSocketTransport.createHttpClient()
+            val staleClient1Hello = SecureHandshakeEngine.createClientSession(
+                sessionId = "ABCDEF234567",
+                localIdentity = IdentityKeys.generate(),
+                authSpec = ClientAuthSpec.JpakePin("123456"),
+                localDeviceName = "StaleController"
+            ).start().getOrThrow()
+            val freshClientHello = SecureHandshakeEngine.createClientSession(
+                sessionId = "ABCDEF234567",
+                localIdentity = IdentityKeys.generate(),
+                authSpec = ClientAuthSpec.JpakePin("123456"),
+                localDeviceName = "FreshController"
+            ).start().getOrThrow()
+
+            val serverJob = launch(Dispatchers.IO) {
+                server.accept().use { socket ->
+                    val out = socket.getOutputStream()
+                    val (_, wsKey) = readHttpUpgradeAndGetKey(socket.getInputStream())
+                    writeUpgradeResponse(out, wsKey)
+                    writeWsBinaryFrame(out, staleClient1Hello)
+                    delay(80)
+                    writeWsTextFrame(
+                        out,
+                        RelaySignalingCodec.encode(
+                            RelaySignalMessage.SessionReady(
+                                sessionId = "ABCDEF234567",
+                                peerJoined = true,
+                                peerPublicKeyBase64 = "cmVjb25uZWN0X2tleQ=="
+                            )
+                        )
+                    )
+                    writeWsBinaryFrame(out, freshClientHello)
+                    delay(300)
+                }
+            }
+            try {
+                val transport = KtorWebSocketTransport.connect(
+                    httpClient = client,
+                    relayUrl = "ws://127.0.0.1:${server.localPort}/ws",
+                    ioDispatcher = Dispatchers.IO
+                ).getOrThrow()
+                val hostSession = SecureHandshakeEngine.createHostSession(
+                    sessionId = "ABCDEF234567",
+                    localIdentity = IdentityKeys.generate(),
+                    authPolicy = `in`.hridayan.ashell.internetadb.data.crypto.HostAuthPolicy(
+                        activePin = "123456",
+                        activePairingToken = null,
+                        trustedClientPubKeys = emptySet(),
+                        deviceName = "Host"
+                    )
+                )
+                val outcome = withTimeoutOrNull(2_000L) {
+                    driveHostHandshakePreemptible(
+                        relay = transport,
+                        session = hostSession,
+                        isPeerAllowed = { true }
+                    )
+                }
+                assertTrue("Expected fast Preempted outcome, got $outcome", outcome is HostHandshakeOutcome.Preempted)
+                val preservedHello = withTimeoutOrNull(1_000L) { transport.incomingPackets.firstOrNull() }
+                transport.close()
+                assertTrue(preservedHello != null && SecureHandshakeEngine.isInitialClientHandshake(preservedHello))
+            } finally {
+                serverJob.cancel()
+                client.close()
+                server.close()
+            }
+        }
+
     private fun readHttpUpgradeAndGetKey(input: InputStream): Pair<String, String> {
         val reader = BufferedReader(InputStreamReader(input))
         val requestLine = reader.readLine().orEmpty()
@@ -337,7 +417,15 @@ class KtorWebSocketTransportTest {
 
     private fun writeWsTextFrame(out: OutputStream, text: String) {
         val bytes = text.toByteArray(Charsets.UTF_8)
-        out.write(0x81)
+        writeWsFrame(out, opcode = 0x81, bytes = bytes)
+    }
+
+    private fun writeWsBinaryFrame(out: OutputStream, bytes: ByteArray) {
+        writeWsFrame(out, opcode = 0x82, bytes = bytes)
+    }
+
+    private fun writeWsFrame(out: OutputStream, opcode: Int, bytes: ByteArray) {
+        out.write(opcode)
         if (bytes.size < 126) {
             out.write(bytes.size)
         } else {

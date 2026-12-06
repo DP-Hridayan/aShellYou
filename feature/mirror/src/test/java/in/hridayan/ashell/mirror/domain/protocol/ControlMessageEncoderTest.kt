@@ -171,6 +171,11 @@ class ControlMessageEncoderTest {
         )
     }
 
+    @Test
+    fun `request sync frame encodes single custom type 102 byte`() {
+        assertBytes(ControlMessage.RequestSyncFrame, 102)
+    }
+
     private fun ascii(text: String): IntArray = text.map { it.code }.toIntArray()
 
     private fun assertBytes(message: ControlMessage, vararg expected: Int) {

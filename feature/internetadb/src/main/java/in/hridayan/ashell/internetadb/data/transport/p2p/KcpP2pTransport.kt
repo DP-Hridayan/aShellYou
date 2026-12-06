@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 private const val MAX_CHUNK_BYTES = 1120
 private const val RETRANSMIT_TICK_MS = 10L
-private const val ACK_COALESCE_INTERVAL = 4
+private const val ACK_COALESCE_INTERVAL = 3
 private const val UDP_BUFFER_BYTES = 2048
 private const val UDP_SOCKET_BUFFER_BYTES = 1024 * 1024
 private const val PUNCH_BURST_COUNT = 8
@@ -40,6 +40,9 @@ private const val WINDOW_WAIT_TIMEOUT_MS = 5L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 180L
 private const val CLOSE_SIGNAL_BURST_COUNT = 5
 private const val CLOSE_BURST_INTERVAL_MS = 20L
+private const val UDP_BURST_PACING_CHUNKS = 6
+private const val UDP_BURST_PACING_DELAY_MS = 1L
+private const val MAX_RETRANSMITS_PER_TICK = 6
 
 /**
  * Pure-Kotlin Selective-ARQ reliable UDP [TunnelTransport] protected outside ARQ headers by
@@ -116,7 +119,12 @@ class KcpP2pTransport(
             .put(data)
             .array()
 
-        enqueueSegments(framed).forEach { seg -> sendRawSegment(seg.wireSegment) }
+        val segments = enqueueSegments(framed)
+        segments.forEachIndexed { idx, seg ->
+            sendRawSegment(seg.wireSegment)
+            val endOfBurst = (idx + 1) % UDP_BURST_PACING_CHUNKS == 0 && idx + 1 < segments.size
+            if (endOfBurst) delay(UDP_BURST_PACING_DELAY_MS)
+        }
         return Result.success(Unit)
     }
 
@@ -157,9 +165,9 @@ class KcpP2pTransport(
         val created = mutableListOf<InFlightSegment>()
         var offset = 0
         while (offset < framed.size && isOpen) {
-            while (arq.windowSize() >= MAX_IN_FLIGHT_WINDOW && isOpen) {
+            while (arq.windowSize() >= arq.congestionWindow() && isOpen) {
                 ackWakeup.tryReceive()
-                if (arq.windowSize() >= MAX_IN_FLIGHT_WINDOW && isOpen) {
+                if (arq.windowSize() >= arq.congestionWindow() && isOpen) {
                     withTimeoutOrNull(WINDOW_WAIT_TIMEOUT_MS) { ackWakeup.receiveCatching() }
                 }
             }
@@ -228,7 +236,7 @@ class KcpP2pTransport(
         outcome.ackWire?.let { wire ->
             ackTracker.recordAndMaybeEmit(wire, arq.hasOutOfOrderGap())?.let(::sendRawSegment)
         }
-        outcome.fastRetransmitWire?.let(::sendRawSegment)
+        outcome.fastRetransmits.forEach(::sendRawSegment)
         outcome.completedFrames.forEach { incomingChannel.trySend(it) }
     }
 
@@ -236,7 +244,7 @@ class KcpP2pTransport(
         while (scope.isActive && openFlag.get()) {
             delay(RETRANSMIT_TICK_MS)
             ackTracker.takePending()?.let(::sendRawSegment)
-            arq.dueRetransmissions(System.currentTimeMillis()).forEach(::sendRawSegment)
+            arq.dueRetransmissions(System.currentTimeMillis(), MAX_RETRANSMITS_PER_TICK).forEach(::sendRawSegment)
         }
     }
 }

@@ -83,7 +83,10 @@ internal class InternetAdbClientCoordinator(
             authSpec = request.authSpec,
             preference = request.preference
         ).getOrElse { err ->
-            return failClientState(err.toInternetAdbError { InternetAdbError.RelayUnreachable(request.relayUrl) })
+            val mapped = err.toInternetAdbError { detail ->
+                InternetAdbError.TransportDisconnected(detail.ifBlank { "Connection failed" })
+            }
+            return failClientState(mapped)
         }
 
         return attachClientLoopback(authSession, request)

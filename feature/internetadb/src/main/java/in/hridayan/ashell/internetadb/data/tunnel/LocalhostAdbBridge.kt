@@ -85,8 +85,9 @@ class LocalhostAdbBridge(
             runQuietly { socket.close() }
             return
         }
-        val uploadJob = scope.launch { pumpLocalToRemote(socket, handle) }
-        val downloadJob = scope.launch { pumpRemoteToLocal(handle, socket) }
+        val pipeliner = ClientAdbPipeliner()
+        val uploadJob = scope.launch { pumpLocalToRemote(socket, handle, pipeliner) }
+        val downloadJob = scope.launch { pumpRemoteToLocal(handle, socket, pipeliner) }
         uploadJob.join()
         downloadJob.join()
         activeSockets.remove(socket)
@@ -94,12 +95,17 @@ class LocalhostAdbBridge(
         handle.close()
     }
 
-    private suspend fun pumpLocalToRemote(socket: Socket, handle: MuxStreamHandle) {
+    private suspend fun pumpLocalToRemote(
+        socket: Socket,
+        handle: MuxStreamHandle,
+        pipeliner: ClientAdbPipeliner
+    ) {
         val buf = ByteArray(BRIDGE_BUFFER_BYTES)
         try {
             val input = socket.getInputStream()
+            val output = socket.getOutputStream()
             while (scope.isActive && openFlag.get() && !socket.isClosed) {
-                if (!forwardNextLocalChunk(input, buf, handle)) break
+                if (!forwardNextLocalChunk(input, output, buf, handle, pipeliner)) break
             }
         } catch (_: IOException) {
         } finally {
@@ -109,22 +115,31 @@ class LocalhostAdbBridge(
 
     private suspend fun forwardNextLocalChunk(
         input: InputStream,
+        output: java.io.OutputStream,
         buf: ByteArray,
-        handle: MuxStreamHandle
+        handle: MuxStreamHandle,
+        pipeliner: ClientAdbPipeliner
     ): Boolean {
         val read = input.read(buf)
         if (read < 0) return false
-        return read == 0 || handle.write(buf.copyOf(read)).isSuccess
+        if (read == 0) return true
+        val chunk = buf.copyOf(read)
+        val ok = handle.write(chunk).isSuccess
+        if (ok) pipeliner.onLocalChunkSentToRemote(output, chunk)
+        return ok
     }
 
-    private suspend fun pumpRemoteToLocal(handle: MuxStreamHandle, socket: Socket) {
+    private suspend fun pumpRemoteToLocal(
+        handle: MuxStreamHandle,
+        socket: Socket,
+        pipeliner: ClientAdbPipeliner
+    ) {
         try {
             val output = socket.getOutputStream()
             while (scope.isActive && openFlag.get() && !socket.isClosed) {
                 val chunk = handle.readChunk() ?: break
                 if (chunk.isNotEmpty()) {
-                    output.write(chunk)
-                    output.flush()
+                    pipeliner.writeRemoteBytes(output, chunk)
                 }
             }
         } catch (_: IOException) {

@@ -3,15 +3,23 @@ package `in`.hridayan.ashell.mirror.domain.quality
 import `in`.hridayan.ashell.mirror.domain.model.StreamStats
 import kotlin.math.abs
 
-private const val DEFAULT_MIN_BITRATE_BPS = 250_000
+private const val DEFAULT_MIN_BITRATE_BPS = 400_000
 private const val MINIMUM_UPWARD_STEP_BPS = 120_000
-private const val CONGESTION_DROP_FACTOR = 0.72
-private const val RECOVERY_STEP_DIVISOR = 8
-private const val RECOVERY_CLEAN_TICKS_REQUIRED = 3
-private const val RTT_INFLATION_FACTOR = 1.65
-private const val RTT_INFLATION_MARGIN_MS = 50L
-private const val RTT_SMOOTHING_OLD_WEIGHT = 7L
-private const val RTT_SMOOTHING_DIVISOR = 8L
+private const val DROP_CONGESTION_FACTOR = 0.72
+private const val RTT_CONGESTION_FACTOR = 0.82
+private const val RECOVERY_STEP_DIVISOR = 6
+private const val RECOVERY_CLEAN_TICKS_REQUIRED = 2
+private const val HIGH_RTT_BASELINE_MS = 120L
+private const val LOW_RTT_INFLATION_FACTOR = 1.8
+private const val LOW_RTT_INFLATION_MARGIN_MS = 80L
+private const val WAN_RTT_INFLATION_FACTOR = 1.9
+private const val WAN_RTT_INFLATION_MARGIN_MS = 90L
+private const val WAN_RTT_STREAK_REQUIRED = 2
+private const val BASELINE_UP_EWMA_OLD_WEIGHT = 15L
+private const val BASELINE_UP_EWMA_DIVISOR = 16L
+private const val MIN_DROP_COUNT_IMMEDIATE = 2
+private const val DROP_RATIO_NUMERATOR_PERCENT = 5
+private const val PERCENT_DENOMINATOR = 100
 private const val MIN_CHANGE_RATIO_DIVISOR = 10
 private const val MIN_ACTIVE_FRAMES_FOR_PROBE = 2
 private const val MIN_ACTIVE_BPS_FOR_PROBE = 50_000L
@@ -19,8 +27,8 @@ private const val MIN_ACTIVE_BPS_FOR_PROBE = 50_000L
 /**
  * Closed-loop AIMD bitrate controller for WAN / high-jitter mirroring sessions.
  *
- * Reacts quickly to decoder drops or RTT inflation by stepping down bitrate without resetting the
- * encoder, and probes back upward gently after sustained clean seconds.
+ * Tolerates steady high baseline RTT (e.g., trans-oceanic relay links) without ratcheting bitrate
+ * to an unreadable floor on single noisy RTT samples, while reacting promptly to real frame drops.
  */
 class AdaptiveBitrateController(
     initialBitRate: Int,
@@ -31,6 +39,7 @@ class AdaptiveBitrateController(
     private var currentBitRate: Int = initialBitRate.coerceIn(minBitRate, effectiveMax)
     private var baselineRttMs: Long = 0L
     private var cleanTicks: Int = 0
+    private var wanRttSpikeStreak: Int = 0
 
     fun currentTargetBitRate(): Int = currentBitRate
 
@@ -40,37 +49,64 @@ class AdaptiveBitrateController(
      * @return new bitrate in bps to push to `SurfaceEncoder`, or null if no adjustment is needed.
      */
     fun onSample(stats: StreamStats, rttMs: Long): Int? {
-        recordBaselineRtt(rttMs)
-        val candidate = if (isCongested(stats, rttMs)) {
-            cleanTicks = 0
-            (currentBitRate * CONGESTION_DROP_FACTOR).toInt().coerceIn(minBitRate, effectiveMax)
-        } else {
-            nextRecoveryTarget(stats, rttMs)
+        val dropCongested = hasMeaningfulDrops(stats)
+        val rttCongested = isRttCongested(rttMs)
+        val candidate = when {
+            dropCongested -> stepDown(DROP_CONGESTION_FACTOR)
+            rttCongested -> stepDown(RTT_CONGESTION_FACTOR)
+            else -> nextRecoveryTarget(stats)
         }
+        recordBaselineRtt(stats, rttMs)
         return candidate?.takeIf(::shouldEmitTarget)?.also { currentBitRate = it }
     }
 
-    private fun recordBaselineRtt(rttMs: Long) {
+    private fun stepDown(factor: Double): Int {
+        cleanTicks = 0
+        wanRttSpikeStreak = 0
+        return (currentBitRate * factor).toInt().coerceIn(minBitRate, effectiveMax)
+    }
+
+    private fun recordBaselineRtt(stats: StreamStats, rttMs: Long) {
         if (rttMs <= 0L) return
-        baselineRttMs = if (baselineRttMs == 0L) rttMs else minOf(baselineRttMs, rttMs)
+        if (baselineRttMs == 0L || rttMs < baselineRttMs) {
+            baselineRttMs = rttMs
+        } else if (stats.framesDropped == 0 && wanRttSpikeStreak == 0) {
+            baselineRttMs = (baselineRttMs * BASELINE_UP_EWMA_OLD_WEIGHT + rttMs) / BASELINE_UP_EWMA_DIVISOR
+        }
     }
 
-    private fun isCongested(stats: StreamStats, rttMs: Long): Boolean {
-        val rttInflated = baselineRttMs > 0L && rttMs > 0L &&
-            rttMs > (baselineRttMs * RTT_INFLATION_FACTOR + RTT_INFLATION_MARGIN_MS)
-        return stats.framesDropped > 0 || rttInflated
+    private fun hasMeaningfulDrops(stats: StreamStats): Boolean {
+        if (stats.framesDropped <= 0) return false
+        if (stats.framesDropped >= MIN_DROP_COUNT_IMMEDIATE) return true
+        val total = stats.framesRendered + stats.framesDropped
+        return total > 0 && stats.framesDropped * PERCENT_DENOMINATOR > total * DROP_RATIO_NUMERATOR_PERCENT
     }
 
-    private fun nextRecoveryTarget(stats: StreamStats, rttMs: Long): Int? {
+    private fun isRttCongested(rttMs: Long): Boolean {
+        if (baselineRttMs <= 0L || rttMs <= 0L) return false
+        val isWanBaseline = baselineRttMs >= HIGH_RTT_BASELINE_MS
+        val threshold = if (isWanBaseline) {
+            baselineRttMs * WAN_RTT_INFLATION_FACTOR + WAN_RTT_INFLATION_MARGIN_MS
+        } else {
+            baselineRttMs * LOW_RTT_INFLATION_FACTOR + LOW_RTT_INFLATION_MARGIN_MS
+        }
+        if (rttMs <= threshold) {
+            wanRttSpikeStreak = 0
+            return false
+        }
+        if (!isWanBaseline) return true
+        wanRttSpikeStreak++
+        return wanRttSpikeStreak >= WAN_RTT_STREAK_REQUIRED
+    }
+
+    private fun nextRecoveryTarget(stats: StreamStats): Int? {
+        if (stats.framesDropped > 0 || wanRttSpikeStreak > 0) return null
         val activeStream = stats.framesRendered >= MIN_ACTIVE_FRAMES_FOR_PROBE ||
             stats.bitsPerSecond >= MIN_ACTIVE_BPS_FOR_PROBE
         if (activeStream) cleanTicks++
         if (cleanTicks < RECOVERY_CLEAN_TICKS_REQUIRED) return null
 
         cleanTicks = 0
-        if (baselineRttMs > 0L && rttMs > baselineRttMs) {
-            baselineRttMs = (baselineRttMs * RTT_SMOOTHING_OLD_WEIGHT + rttMs) / RTT_SMOOTHING_DIVISOR
-        }
         val step = maxOf(MINIMUM_UPWARD_STEP_BPS, currentBitRate / RECOVERY_STEP_DIVISOR)
         return minOf(effectiveMax, currentBitRate + step)
     }

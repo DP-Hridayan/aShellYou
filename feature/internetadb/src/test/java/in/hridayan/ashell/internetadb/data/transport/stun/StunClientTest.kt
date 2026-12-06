@@ -113,4 +113,55 @@ class StunClientTest {
             s2.close()
         }
     }
+
+    @Test
+    fun `closed socket returns empty results or clean failure instead of throwing SocketException`() = runTest {
+        val host = InetAddress.getByName("127.0.0.1")
+        val closedSocket = DatagramSocket(0, host)
+        closedSocket.close()
+
+        val endpoints = StunClient(Dispatchers.IO).discoverAllNonSymmetricEndpoints(
+            socket = closedSocket,
+            primaryHost = "127.0.0.1",
+            primaryPort = 3478,
+            secondaryHost = "127.0.0.1",
+            secondaryPort = 19302
+        )
+        assertTrue(endpoints.isEmpty())
+
+        val single = StunClient(Dispatchers.IO).querySingleServer(
+            socket = closedSocket,
+            host = "127.0.0.1",
+            port = 3478
+        )
+        assertTrue(single.isFailure)
+    }
+
+    @Test
+    fun `discoverAllNonSymmetricEndpoints returns cone NAT endpoint quickly`() = runTest {
+        val (s1, host) = startMockStunServer(51000)
+        val (s2, _) = startMockStunServer(51000)
+        val clientSocket = DatagramSocket(0, host)
+        try {
+            val serverJob = async(Dispatchers.IO) {
+                serveOnce(s1, 51000)
+                serveOnce(s2, 51000)
+            }
+            val list = StunClient(Dispatchers.IO).discoverAllNonSymmetricEndpoints(
+                socket = clientSocket,
+                primaryHost = "127.0.0.1",
+                primaryPort = s1.localPort,
+                secondaryHost = "127.0.0.1",
+                secondaryPort = s2.localPort
+            )
+            serverJob.await()
+
+            assertEquals(1, list.size)
+            assertEquals("198.51.100.77:51000", list.single().formatPublicAddress())
+        } finally {
+            clientSocket.close()
+            s1.close()
+            s2.close()
+        }
+    }
 }

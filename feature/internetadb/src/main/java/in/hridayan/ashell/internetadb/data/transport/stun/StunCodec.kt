@@ -8,6 +8,7 @@ import java.nio.ByteOrder
 import java.security.SecureRandom
 
 private const val STUN_HEADER_BYTES = 20
+private const val TRANSACTION_ID_OFFSET = 8
 private const val TRANSACTION_ID_BYTES = 12
 private const val BINDING_REQUEST_TYPE: Short = 0x0001
 private const val BINDING_SUCCESS_TYPE: Short = 0x0101
@@ -37,6 +38,13 @@ object StunCodec {
     private val rng = SecureRandom()
 
     fun randomTransactionId(): ByteArray = ByteArray(TRANSACTION_ID_BYTES).also(rng::nextBytes)
+
+    fun extractTransactionId(packet: ByteArray): ByteArray? =
+        if (packet.size >= STUN_HEADER_BYTES) {
+            packet.copyOfRange(TRANSACTION_ID_OFFSET, TRANSACTION_ID_OFFSET + TRANSACTION_ID_BYTES)
+        } else {
+            null
+        }
 
     fun buildBindingRequest(transactionId: ByteArray = randomTransactionId()): ByteArray {
         require(transactionId.size == TRANSACTION_ID_BYTES) {

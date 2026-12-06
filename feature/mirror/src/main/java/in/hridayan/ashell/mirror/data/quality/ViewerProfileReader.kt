@@ -27,6 +27,9 @@ class ViewerProfileReader @Inject constructor(@param:ApplicationContext private 
         val decoders = VideoCodec.entries.mapNotNull { codec ->
             PlatformDecoder.forMimeType(codec.mimeType)?.let { codec to it }
         }.toMap()
+        val hardwareCodecs = decoders.keys.filterTo(mutableSetOf()) { codec ->
+            PlatformDecoder.hasHardwareDecoder(codec.mimeType)
+        }
         val audioCodecs = AudioCodec.entries.filter { codec ->
             val mimeType = codec.mimeType
             mimeType == null || DecoderSupport.isSupported(mimeType)
@@ -37,7 +40,8 @@ class ViewerProfileReader @Inject constructor(@param:ApplicationContext private 
             refreshRate = highestRefreshRate(display, mode).roundToInt(),
             decoder = DecoderCapability { codec, size, fps -> decoders[codec]?.canDecode(size, fps) == true },
             supportedCodecs = decoders.keys,
-            supportedAudioCodecs = audioCodecs
+            supportedAudioCodecs = audioCodecs,
+            hardwareCodecs = hardwareCodecs
         )
     }
 

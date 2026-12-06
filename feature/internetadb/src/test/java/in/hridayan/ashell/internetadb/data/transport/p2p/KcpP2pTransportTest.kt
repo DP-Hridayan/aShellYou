@@ -260,4 +260,48 @@ class KcpP2pTransportTest {
                 relayJob.cancel()
             }
         }
+
+    @Test
+    fun `high-rtt WAN initial packet is not spuriously retransmitted at 260ms before first ACK`() {
+        val state = KcpArqState()
+        val seg1 = state.enqueueDataChunk("wan-frame".toByteArray(), nowMs = 1_000L)
+
+        assertTrue(state.dueRetransmissions(nowMs = 1_260L).isEmpty())
+
+        state.processSegment(
+            SEG_TYPE_ACK,
+            seq = seg1.seq,
+            peerAck = seg1.seq + 1,
+            buf = ByteBuffer.allocate(0),
+            nowMs = 1_260L
+        )
+        assertTrue(state.currentRtoMs() >= 260L + 20L)
+    }
+
+    @Test
+    fun `kcp arq shrinks cwnd on loss and recovers gradually on clean acks`() {
+        val state = KcpArqState()
+        assertEquals(INITIAL_CWND_SEGMENTS, state.congestionWindow())
+
+        val s1 = state.enqueueDataChunk("a".toByteArray(), 1_000L)
+        val s2 = state.enqueueDataChunk("b".toByteArray(), 1_000L)
+        state.enqueueDataChunk("c".toByteArray(), 1_000L)
+        state.enqueueDataChunk("d".toByteArray(), 1_000L)
+        state.enqueueDataChunk("e".toByteArray(), 1_000L)
+
+        state.processSegment(SEG_TYPE_ACK, seq = 3, peerAck = s1.seq, buf = ByteBuffer.allocate(0), nowMs = 1_050L)
+        state.processSegment(SEG_TYPE_ACK, seq = 4, peerAck = s1.seq, buf = ByteBuffer.allocate(0), nowMs = 1_052L)
+        val gapOutcome = state.processSegment(
+            SEG_TYPE_ACK,
+            seq = 5,
+            peerAck = s1.seq,
+            buf = ByteBuffer.allocate(0),
+            nowMs = 1_054L
+        )
+        assertTrue(gapOutcome.fastRetransmits.size >= 2)
+        assertArrayEquals(s1.wireSegment, gapOutcome.fastRetransmits[0])
+        assertArrayEquals(s2.wireSegment, gapOutcome.fastRetransmits[1])
+        assertTrue(state.congestionWindow() < INITIAL_CWND_SEGMENTS)
+        assertTrue(state.congestionWindow() >= MIN_CWND_SEGMENTS)
+    }
 }

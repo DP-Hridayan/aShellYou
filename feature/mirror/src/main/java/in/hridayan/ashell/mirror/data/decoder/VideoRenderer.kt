@@ -22,7 +22,8 @@ class VideoRenderer(
     private val onDecoderError: (Throwable) -> Unit,
     private val counters: StreamCounters,
     private val maxPendingPackets: Int = DEFAULT_MAX_PENDING_PACKETS,
-    private val keyFrameRequestIntervalMs: Long = DEFAULT_KEY_FRAME_REQUEST_INTERVAL_MS
+    private val keyFrameRequestIntervalMs: Long = DEFAULT_KEY_FRAME_REQUEST_INTERVAL_MS,
+    private val onSyncFrameNeeded: () -> Unit = onKeyFrameNeeded
 ) {
 
     private val lock = Any()
@@ -41,7 +42,7 @@ class VideoRenderer(
         surface = newSurface
         awaitingConfig = true
         lastKeyFrameRequestAt = 0L
-        if (newSurface != null && codec != null) requestKeyFrameLocked()
+        if (newSurface != null && codec != null) requestKeyFrameLocked(requiresConfig = true)
     }
 
     fun onCodec(newCodec: VideoCodec) = synchronized(lock) { codec = newCodec }
@@ -62,10 +63,11 @@ class VideoRenderer(
         }
 
         val active = decoder
+        val needsConfig = active == null || awaitingConfig
         val needsKeyFrame = awaitingKeyFrame && !packet.isKeyFrame
-        if (active == null || awaitingConfig || needsKeyFrame) {
+        if (needsConfig || needsKeyFrame) {
             counters.onDropped()
-            requestKeyFrameLocked()
+            requestKeyFrameLocked(requiresConfig = needsConfig)
             return
         }
 
@@ -74,7 +76,7 @@ class VideoRenderer(
         } else {
             counters.onDropped()
             awaitingKeyFrame = true
-            requestKeyFrameLocked()
+            requestKeyFrameLocked(requiresConfig = false)
         }
     }
 
@@ -105,7 +107,7 @@ class VideoRenderer(
         }.onFailure(onDecoderError).getOrNull()
         awaitingConfig = decoder == null
         awaitingKeyFrame = false
-        lastKeyFrameRequestAt = SystemClock.elapsedRealtime()
+        lastKeyFrameRequestAt = 0L
     }
 
     private fun releaseDecoderLocked() {
@@ -119,10 +121,10 @@ class VideoRenderer(
      * the next dropped packet; asking only once left the picture frozen for good whenever that
      * single request was skipped, while input kept working.
      */
-    private fun requestKeyFrameLocked() {
+    private fun requestKeyFrameLocked(requiresConfig: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastKeyFrameRequestAt < keyFrameRequestIntervalMs) return
         lastKeyFrameRequestAt = now
-        onKeyFrameNeeded()
+        if (requiresConfig) onKeyFrameNeeded() else onSyncFrameNeeded()
     }
 }

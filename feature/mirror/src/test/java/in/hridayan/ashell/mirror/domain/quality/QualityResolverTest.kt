@@ -191,10 +191,10 @@ class QualityResolverTest {
         val internet = ExternalDeviceTransport.INTERNET_ADB
         val result = auto(target(1440, 3200, 120), viewer(1080, 2400, 120), transport = internet)
 
-        assertEquals(1024, result.options.maxSize)
+        assertEquals(1280, result.options.maxSize)
         assertEquals(30, result.options.maxFps)
         assertEquals(1_000_000, result.options.videoBitRate)
-        assertEquals("i-frame-interval=5", result.options.videoCodecOptions)
+        assertEquals("i-frame-interval=3", result.options.videoCodecOptions)
         assertEquals(QualityLimit.CONNECTION, result.limit)
     }
 
@@ -206,13 +206,13 @@ class QualityResolverTest {
 
         assertEquals(800, saver.maxSize)
         assertEquals(800_000, saver.videoBitRate)
-        assertEquals(1024, balanced.maxSize)
+        assertEquals(1280, balanced.maxSize)
         assertEquals(30, balanced.maxFps)
         assertEquals(1_500_000, balanced.videoBitRate)
         assertEquals(1280, sharp.maxSize)
         assertEquals(30, sharp.maxFps)
         assertEquals(2_000_000, sharp.videoBitRate)
-        assertEquals("i-frame-interval=5", balanced.videoCodecOptions)
+        assertEquals("i-frame-interval=3", balanced.videoCodecOptions)
     }
 
     @Test
@@ -235,5 +235,19 @@ class QualityResolverTest {
         assertEquals(1280, udp.options.maxSize)
         assertEquals(60, udp.options.maxFps)
         assertEquals(1_990_656, udp.options.videoBitRate)
+    }
+
+    @Test
+    fun `internet adb auto avoids software-only hevc when hardware codecs exclude h265`() {
+        val viewerNoHwHevc = ViewerProfile(
+            screen = VideoSize(1080, 2400),
+            refreshRate = 120,
+            decoder = unlimited,
+            supportedCodecs = setOf(VideoCodec.H264, VideoCodec.H265),
+            hardwareCodecs = setOf(VideoCodec.H264)
+        )
+        val result = auto(target(1440, 3200, 120), viewerNoHwHevc, transport = ExternalDeviceTransport.INTERNET_ADB)
+
+        assertEquals(VideoCodec.H264, result.options.videoCodec)
     }
 }

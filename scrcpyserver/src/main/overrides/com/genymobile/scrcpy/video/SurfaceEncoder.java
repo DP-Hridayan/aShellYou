@@ -35,10 +35,12 @@ public class SurfaceEncoder implements AsyncProcessor {
     // Keep the values in descending order
     private static final int[] MAX_SIZE_FALLBACK = {2560, 1920, 1600, 1280, 1024, 800};
     private static final int MAX_CONSECUTIVE_ERRORS = 3;
-    private static final long STALL_WRITE_THRESHOLD_MS = 350L;
-    private static final long STALL_COOLDOWN_MS = 1200L;
-    private static final long MAX_STALL_DROP_WAIT_MS = 2500L;
-    private static final int STALL_MIN_BITRATE = 250_000;
+    private static final long STALL_WRITE_THRESHOLD_MS = 750L;
+    private static final long SEVERE_STALL_DROP_THRESHOLD_MS = 1500L;
+    private static final long STALL_COOLDOWN_MS = 2500L;
+    private static final long MAX_STALL_DROP_WAIT_MS = 1500L;
+    private static final int STALL_CONSECUTIVE_REQUIRED = 2;
+    private static final int STALL_MIN_BITRATE = 400_000;
 
     private final SurfaceCapture capture;
     private final Streamer streamer;
@@ -257,6 +259,7 @@ public class SurfaceEncoder implements AsyncProcessor {
     private void encode(MediaCodec codec, Streamer streamer) throws IOException {
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         long lastStallAdjustAtMs = 0L;
+        int consecutiveStalls = 0;
         boolean dropUntilSyncFrame = false;
         long dropStartedAtMs = 0L;
 
@@ -289,17 +292,26 @@ public class SurfaceEncoder implements AsyncProcessor {
                     streamer.writePacket(codecBuffer, bufferInfo);
                     long writeElapsedMs = SystemClock.elapsedRealtime() - writeStartMs;
 
-                    if (!isConfig && firstFrameSent && writeElapsedMs >= STALL_WRITE_THRESHOLD_MS) {
-                        long finishMs = SystemClock.elapsedRealtime();
-                        if (finishMs - lastStallAdjustAtMs >= STALL_COOLDOWN_MS) {
-                            lastStallAdjustAtMs = finishMs;
-                            int currentBps = captureControl.getTargetBitRateOrDefault(videoBitRate);
-                            int reducedBps = Math.max(STALL_MIN_BITRATE, (int) (currentBps * 0.7));
-                            captureControl.setVideoBitrate(reducedBps);
-                            captureControl.requestSyncFrame();
-                            dropUntilSyncFrame = true;
-                            dropStartedAtMs = finishMs;
-                            Ln.d("Write stall (" + writeElapsedMs + " ms); stepped bitrate to " + reducedBps + " bps");
+                    if (!isConfig && firstFrameSent) {
+                        if (writeElapsedMs >= STALL_WRITE_THRESHOLD_MS) {
+                            consecutiveStalls++;
+                            long finishMs = SystemClock.elapsedRealtime();
+                            if (consecutiveStalls >= STALL_CONSECUTIVE_REQUIRED
+                                    && finishMs - lastStallAdjustAtMs >= STALL_COOLDOWN_MS) {
+                                lastStallAdjustAtMs = finishMs;
+                                consecutiveStalls = 0;
+                                int currentBps = captureControl.getTargetBitRateOrDefault(videoBitRate);
+                                int reducedBps = Math.max(STALL_MIN_BITRATE, (int) (currentBps * 0.8));
+                                captureControl.setVideoBitrate(reducedBps);
+                                if (writeElapsedMs >= SEVERE_STALL_DROP_THRESHOLD_MS) {
+                                    dropUntilSyncFrame = true;
+                                    dropStartedAtMs = finishMs;
+                                    captureControl.requestSyncFrame();
+                                }
+                                Ln.d("Write stall (" + writeElapsedMs + " ms); stepped bitrate to " + reducedBps + " bps");
+                            }
+                        } else if (writeElapsedMs < STALL_WRITE_THRESHOLD_MS / 2) {
+                            consecutiveStalls = 0;
                         }
                     }
                 }
@@ -361,6 +373,10 @@ public class SurfaceEncoder implements AsyncProcessor {
         if (Build.VERSION.SDK_INT >= AndroidVersions.API_26_ANDROID_8_0) {
             // output 1 frame as soon as 1 frame is queued
             format.setInteger(MediaFormat.KEY_LATENCY, 1);
+        }
+        if (Build.VERSION.SDK_INT >= AndroidVersions.API_29_ANDROID_10) {
+            // avoid lookahead B-frame reordering delay in live screen mirroring
+            format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
         }
         if (maxFps > 0) {
             // The key existed privately before Android 10:

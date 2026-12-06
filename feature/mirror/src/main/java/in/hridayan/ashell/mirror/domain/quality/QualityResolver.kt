@@ -19,17 +19,17 @@ private const val WIFI_FRAME_RATE_CAP = 60
 private const val INTERNET_FRAME_RATE_CAP = 30
 private const val INTERNET_UDP_FRAME_RATE_CAP = 60
 private const val INTERNET_P2P_FRAME_RATE_CAP = 60
-private const val INTERNET_MAX_LONG_EDGE = 1024
+private const val INTERNET_MAX_LONG_EDGE = 1280
 private const val INTERNET_UDP_MAX_LONG_EDGE = 1280
 private const val INTERNET_P2P_MAX_LONG_EDGE = 1600
 private const val USB_MEGABITS_CAP = 24
 private const val WIFI_MEGABITS_CAP = 8
-private const val INTERNET_MEGABITS_CAP = 1
+private const val INTERNET_RELAY_BPS_CAP = 1_500_000
 private const val INTERNET_UDP_MEGABITS_CAP = 2
 private const val INTERNET_P2P_MEGABITS_CAP = 4
 private const val MIN_MEGABITS = 2
 private const val INTERNET_MIN_MEGABITS = 1
-private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=5"
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=3"
 private const val MEGABIT = 1_000_000
 private const val FULL_WEIGHT_FPS = 60
 private const val EXTRA_FRAME_WEIGHT = 0.5
@@ -54,19 +54,17 @@ class QualityResolver @Inject constructor() {
         is QualityChoice.Preset -> resolvePreset(choice.preset, request)
     }
 
-    private fun defaultAutoQuality(request: QualityRequest): CustomQuality {
-        val preferHevc = request.transport == ExternalDeviceTransport.INTERNET_ADB &&
+    private fun shouldPreferHevc(request: QualityRequest): Boolean =
+        request.transport == ExternalDeviceTransport.INTERNET_ADB &&
             !request.fallbackToH264 &&
-            VideoCodec.H265 in request.viewer.supportedCodecs
-        return CustomQuality(codec = if (preferHevc) VideoCodec.H265 else VideoCodec.H264)
-    }
+            VideoCodec.H265 in request.viewer.hardwareCodecs
+
+    private fun defaultAutoQuality(request: QualityRequest): CustomQuality =
+        CustomQuality(codec = if (shouldPreferHevc(request)) VideoCodec.H265 else VideoCodec.H264)
 
     private fun resolvePreset(preset: MirrorQualityPreset, request: QualityRequest): ResolvedQuality {
         val rawOptions = preset.toOptions(request.transport, request.internetTransportMode)
-        val useHevc = request.transport == ExternalDeviceTransport.INTERNET_ADB &&
-            !request.fallbackToH264 &&
-            VideoCodec.H265 in request.viewer.supportedCodecs
-        val options = if (useHevc) rawOptions.copy(videoCodec = VideoCodec.H265) else rawOptions
+        val options = if (shouldPreferHevc(request)) rawOptions.copy(videoCodec = VideoCodec.H265) else rawOptions
         val maxSize = capToEncoder(options.maxSize, request.encoderLimit)
         return ResolvedQuality(
             options = options.copy(maxSize = maxSize),
@@ -163,7 +161,7 @@ class QualityResolver @Inject constructor() {
             FULL_WEIGHT_FPS + (fps - FULL_WEIGHT_FPS) * EXTRA_FRAME_WEIGHT
         }
         val wanted = (size.width.toLong() * size.height * weightedFps * codec.bitsPerPixel()).roundToInt()
-        val cap = transport.megabitsCap(internetMode) * MEGABIT
+        val cap = transport.bitRateCapBps(internetMode)
         val floor = transport.minMegabits() * MEGABIT
         return BitRate(wanted.coerceIn(floor, cap), isCapped = wanted > cap)
     }
@@ -302,14 +300,14 @@ private fun ExternalDeviceTransport.internetMaxLongEdge(internetMode: InternetAd
         else -> INTERNET_MAX_LONG_EDGE
     }
 
-private fun ExternalDeviceTransport.megabitsCap(internetMode: InternetAdbTransportMode? = null): Int =
+private fun ExternalDeviceTransport.bitRateCapBps(internetMode: InternetAdbTransportMode? = null): Int =
     when (this) {
-        ExternalDeviceTransport.OTG -> USB_MEGABITS_CAP
-        ExternalDeviceTransport.WIFI_ADB -> WIFI_MEGABITS_CAP
+        ExternalDeviceTransport.OTG -> USB_MEGABITS_CAP * MEGABIT
+        ExternalDeviceTransport.WIFI_ADB -> WIFI_MEGABITS_CAP * MEGABIT
         ExternalDeviceTransport.INTERNET_ADB -> when (internetMode) {
-            InternetAdbTransportMode.DIRECT_P2P_KCP -> INTERNET_P2P_MEGABITS_CAP
-            InternetAdbTransportMode.UDP_RELAY -> INTERNET_UDP_MEGABITS_CAP
-            else -> INTERNET_MEGABITS_CAP
+            InternetAdbTransportMode.DIRECT_P2P_KCP -> INTERNET_P2P_MEGABITS_CAP * MEGABIT
+            InternetAdbTransportMode.UDP_RELAY -> INTERNET_UDP_MEGABITS_CAP * MEGABIT
+            else -> INTERNET_RELAY_BPS_CAP
         }
     }
 

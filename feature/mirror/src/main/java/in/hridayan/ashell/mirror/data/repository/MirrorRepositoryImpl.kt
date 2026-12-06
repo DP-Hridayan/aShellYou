@@ -122,7 +122,9 @@ class MirrorRepositoryImpl @Inject constructor(
                 ExternalDeviceTransport.WIFI_ADB -> wifiLock.holdWhile {
                     runWithReconnects(transport, wifiAdbChannel, options)
                 }
-                ExternalDeviceTransport.INTERNET_ADB -> runWithReconnects(transport, internetAdbChannel, options)
+                ExternalDeviceTransport.INTERNET_ADB -> wifiLock.holdWhile {
+                    runWithReconnects(transport, internetAdbChannel, options)
+                }
             }
         } catch (e: CancellationException) {
             endOnCancellation(e)

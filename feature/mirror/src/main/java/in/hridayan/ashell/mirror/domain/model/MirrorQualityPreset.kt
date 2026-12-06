@@ -9,14 +9,14 @@ private const val NATIVE_SIZE = 0
 private const val INTERNET_MAX_FPS = 30
 private const val INTERNET_P2P_MAX_FPS = 60
 private const val INTERNET_SAVER_SIZE = 800
-private const val INTERNET_BALANCED_SIZE = 1024
+private const val INTERNET_BALANCED_SIZE = 1280
 private const val INTERNET_SHARP_SIZE = 1280
 private const val INTERNET_P2P_SHARP_SIZE = 1600
 private const val INTERNET_SAVER_KBPS = 800
 private const val INTERNET_BALANCED_KBPS = 1_500
 private const val INTERNET_SHARP_KBPS = 2_000
 private const val INTERNET_P2P_SHARP_KBPS = 4_000
-private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=5"
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=3"
 
 /**
  * Named quality levels, each defined per transport because Wi-Fi has less headroom than a cable.

@@ -10,11 +10,19 @@ internal const val SEG_TYPE_DATA: Byte = 0x01
 internal const val SEG_TYPE_ACK: Byte = 0x02
 internal const val SEG_TYPE_PUNCH: Byte = 0x03
 internal const val SEG_TYPE_CLOSE: Byte = 0x04
-internal const val INITIAL_RTO_MS = 160L
+internal const val INITIAL_RTO_MS = 350L
 internal const val MIN_RTO_MS = 85L
-internal const val MAX_RTO_MS = 1000L
-internal const val MAX_IN_FLIGHT_WINDOW = 256
+internal const val MAX_RTO_MS = 1200L
+internal const val MAX_IN_FLIGHT_WINDOW = 192
+internal const val INITIAL_CWND_SEGMENTS = 32
+internal const val MIN_CWND_SEGMENTS = 8
 internal const val FRAME_LEN_BYTES = 4
+private const val SLOW_START_CWND_THRESHOLD = 64
+private const val FAST_RETRANSMIT_MAX_SCAN = 16
+private const val FAST_RETRANSMIT_MAX_BURST = 4
+private const val CWND_REDUCTION_NUMERATOR = 3
+private const val CWND_REDUCTION_DENOMINATOR = 4
+private const val MIN_ACK_COALESCE_SLACK_MS = 20L
 private const val FAST_ACK_THRESHOLD = 3
 private const val RTT_VAR_FACTOR = 4L
 private const val SRTT_PREV_WEIGHT = 7L
@@ -38,8 +46,11 @@ internal data class InFlightSegment(
 internal data class ArqProcessOutcome(
     val ackWire: ByteArray?,
     val completedFrames: List<ByteArray>,
-    val fastRetransmitWire: ByteArray? = null
-)
+    val fastRetransmits: List<ByteArray> = emptyList()
+) {
+    val fastRetransmitWire: ByteArray?
+        get() = fastRetransmits.firstOrNull()
+}
 
 internal class KcpArqState {
     private val lock = Any()
@@ -51,25 +62,36 @@ internal class KcpArqState {
     private var srttMs: Long = 0L
     private var rttVarMs: Long = 0L
     private var hasRttSample: Boolean = false
+    private val cwndState = KcpCwndState()
 
     fun hasOutOfOrderGap(): Boolean = synchronized(lock) { outOfOrderRx.isNotEmpty() }
 
     fun windowSize(): Int = synchronized(lock) { unackedTx.size }
 
+    fun congestionWindow(): Int = synchronized(lock) { cwndState.cwnd }
+
     fun currentRtoMs(): Long = synchronized(lock) { currentRtoLocked() }
 
     fun enqueueDataChunk(chunk: ByteArray, nowMs: Long): InFlightSegment = synchronized(lock) {
         val seq = nextTxSeq++
-        val wire = buildDataSegment(seq, nextExpectedRxSeq, chunk)
+        val wire = buildKcpSegment(SEG_TYPE_DATA, seq, nextExpectedRxSeq, chunk)
         InFlightSegment(seq, wire, nowMs, currentRtoLocked()).also { unackedTx[seq] = it }
     }
 
-    fun dueRetransmissions(nowMs: Long): List<ByteArray> = synchronized(lock) {
-        unackedTx.values.filter { nowMs - it.lastSentAtMs >= it.rtoMs }.onEach { seg ->
-            seg.lastSentAtMs = nowMs
-            seg.rtoMs = minOf(seg.rtoMs * 2, MAX_RTO_MS)
-            seg.retransmitted = true
-        }.map { it.wireSegment }
+    fun dueRetransmissions(nowMs: Long, maxCount: Int = Int.MAX_VALUE): List<ByteArray> = synchronized(lock) {
+        val due = unackedTx.values
+            .asSequence()
+            .filter { nowMs - it.lastSentAtMs >= it.rtoMs }
+            .take(maxCount)
+            .onEach { seg ->
+                seg.lastSentAtMs = nowMs
+                seg.rtoMs = minOf(seg.rtoMs * 2, MAX_RTO_MS)
+                seg.retransmitted = true
+            }
+            .map { it.wireSegment }
+            .toList()
+        if (due.isNotEmpty()) cwndState.onLossDetected(nowMs, srttMs)
+        due
     }
 
     fun processSegment(
@@ -80,51 +102,56 @@ internal class KcpArqState {
         nowMs: Long = System.currentTimeMillis()
     ): ArqProcessOutcome = synchronized(lock) {
         if (type == SEG_TYPE_ACK) {
-            unackedTx[seq]?.let { recordRttSampleLocked(it, nowMs) }
+            return@synchronized handleAckSegmentLocked(seq, peerAck, nowMs)
         }
         acknowledgeUpToLocked(peerAck)
-        when (type) {
-            SEG_TYPE_ACK -> {
-                unackedTx.remove(seq)
-                ArqProcessOutcome(
-                    ackWire = null,
-                    completedFrames = emptyList(),
-                    fastRetransmitWire = checkFastRetransmitLocked(seq, peerAck, nowMs)
-                )
-            }
-
-            SEG_TYPE_DATA -> {
-                val payload = ByteArray(buf.remaining()).also { buf.get(it) }
-                if (seq >= nextExpectedRxSeq) outOfOrderRx.putIfAbsent(seq, payload)
-                val frames = drainInOrderLocked()
-                ArqProcessOutcome(
-                    ackWire = buildControlSegment(SEG_TYPE_ACK, seq, nextExpectedRxSeq),
-                    completedFrames = frames
-                )
-            }
-
-            else -> ArqProcessOutcome(ackWire = null, completedFrames = emptyList())
+        if (type == SEG_TYPE_DATA) {
+            val payload = ByteArray(buf.remaining()).also { buf.get(it) }
+            if (seq >= nextExpectedRxSeq) outOfOrderRx.putIfAbsent(seq, payload)
+            val frames = drainInOrderLocked()
+            return@synchronized ArqProcessOutcome(
+                ackWire = buildControlSegment(SEG_TYPE_ACK, seq, nextExpectedRxSeq),
+                completedFrames = frames
+            )
         }
+        ArqProcessOutcome(ackWire = null, completedFrames = emptyList())
     }
 
-    private fun checkFastRetransmitLocked(ackedSeq: Int, peerAck: Int, nowMs: Long): ByteArray? {
-        val head = unackedTx.firstEntry()?.value ?: return null
-        val eligible = head.seq == peerAck &&
-            ackedSeq > head.seq &&
-            ackedSeq > head.maxAckedAtFastRetransmit
-        if (!eligible) return null
-        head.fastAckCount++
-        if (head.fastAckCount < FAST_ACK_THRESHOLD) return null
-        head.fastAckCount = 0
-        head.lastSentAtMs = nowMs
-        head.retransmitted = true
-        head.maxAckedAtFastRetransmit = nextTxSeq - 1
-        return head.wireSegment
+    private fun handleAckSegmentLocked(seq: Int, peerAck: Int, nowMs: Long): ArqProcessOutcome {
+        val rttAcked = unackedTx[seq]?.also { recordRttSampleLocked(it, nowMs) } != null
+        val cumAcked = acknowledgeUpToLocked(peerAck)
+        val removed = unackedTx.remove(seq) != null
+        val retransmits = checkFastRetransmitLocked(seq, nowMs)
+        if (retransmits.isNotEmpty()) {
+            cwndState.onLossDetected(nowMs, srttMs)
+        } else if (rttAcked || removed || cumAcked) {
+            cwndState.onCleanAck(nowMs, currentRtoLocked())
+        }
+        return ArqProcessOutcome(ackWire = null, completedFrames = emptyList(), fastRetransmits = retransmits)
+    }
+
+    private fun checkFastRetransmitLocked(ackedSeq: Int, nowMs: Long): List<ByteArray> {
+        val retransmits = mutableListOf<ByteArray>()
+        unackedTx.values.asSequence()
+            .takeWhile { it.seq < ackedSeq }
+            .take(FAST_RETRANSMIT_MAX_SCAN)
+            .filter { ackedSeq > it.maxAckedAtFastRetransmit }
+            .forEach { seg ->
+                seg.fastAckCount++
+                if (seg.fastAckCount >= FAST_ACK_THRESHOLD && retransmits.size < FAST_RETRANSMIT_MAX_BURST) {
+                    seg.fastAckCount = 0
+                    seg.lastSentAtMs = nowMs
+                    seg.retransmitted = true
+                    seg.maxAckedAtFastRetransmit = nextTxSeq - 1
+                    retransmits.add(seg.wireSegment)
+                }
+            }
+        return retransmits
     }
 
     private fun currentRtoLocked(): Long {
         if (!hasRttSample) return INITIAL_RTO_MS
-        val computed = srttMs + maxOf(1L, RTT_VAR_FACTOR * rttVarMs)
+        val computed = srttMs + maxOf(MIN_ACK_COALESCE_SLACK_MS, RTT_VAR_FACTOR * rttVarMs)
         return computed.coerceIn(MIN_RTO_MS, MAX_RTO_MS)
     }
 
@@ -143,28 +170,21 @@ internal class KcpArqState {
     }
 
     fun buildControlSegment(type: Byte, seq: Int, ack: Int = 0): ByteArray =
-        ByteBuffer.allocate(ARQ_HEADER_BYTES)
-            .order(ByteOrder.BIG_ENDIAN)
-            .put(type)
-            .putInt(seq)
-            .putInt(ack)
-            .array()
+        buildKcpSegment(type, seq, ack, null)
 
-    private fun buildDataSegment(seq: Int, ack: Int, payload: ByteArray): ByteArray =
-        ByteBuffer.allocate(ARQ_HEADER_BYTES + payload.size)
-            .order(ByteOrder.BIG_ENDIAN)
-            .put(SEG_TYPE_DATA)
-            .putInt(seq)
-            .putInt(ack)
-            .put(payload)
-            .array()
-
-    private fun acknowledgeUpToLocked(cumAck: Int) {
+    private fun acknowledgeUpToLocked(cumAck: Int): Boolean {
+        var removed = false
         val iterator = unackedTx.keys.iterator()
         while (iterator.hasNext()) {
             val pendingSeq = iterator.next()
-            if (pendingSeq < cumAck) iterator.remove() else break
+            if (pendingSeq < cumAck) {
+                iterator.remove()
+                removed = true
+            } else {
+                break
+            }
         }
+        return removed
     }
 
     private fun drainInOrderLocked(): List<ByteArray> {
@@ -176,6 +196,40 @@ internal class KcpArqState {
         return rxAccumulator.drainFrames()
     }
 }
+
+internal class KcpCwndState {
+    var cwnd: Int = INITIAL_CWND_SEGMENTS
+        private set
+    private var ackCredit: Int = 0
+    private var lastReductionAtMs: Long = 0L
+
+    fun onCleanAck(nowMs: Long, rtoMs: Long) {
+        if (nowMs - lastReductionAtMs < rtoMs || cwnd >= MAX_IN_FLIGHT_WINDOW) return
+        ackCredit++
+        val targetAcks = if (cwnd < SLOW_START_CWND_THRESHOLD) 2 else cwnd
+        if (ackCredit >= targetAcks) {
+            ackCredit = 0
+            cwnd = minOf(MAX_IN_FLIGHT_WINDOW, cwnd + 1)
+        }
+    }
+
+    fun onLossDetected(nowMs: Long, srttMs: Long) {
+        val cooldownMs = maxOf(srttMs, MIN_RTO_MS)
+        if (nowMs - lastReductionAtMs < cooldownMs) return
+        lastReductionAtMs = nowMs
+        ackCredit = 0
+        cwnd = maxOf(MIN_CWND_SEGMENTS, cwnd * CWND_REDUCTION_NUMERATOR / CWND_REDUCTION_DENOMINATOR)
+    }
+}
+
+private fun buildKcpSegment(type: Byte, seq: Int, ack: Int, payload: ByteArray?): ByteArray =
+    ByteBuffer.allocate(ARQ_HEADER_BYTES + (payload?.size ?: 0))
+        .order(ByteOrder.BIG_ENDIAN)
+        .put(type)
+        .putInt(seq)
+        .putInt(ack)
+        .apply { if (payload != null) put(payload) }
+        .array()
 
 internal class CoalescedAckTracker(private val intervalSegments: Int) {
     private val lock = Any()

@@ -31,10 +31,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 private const val STATS_INTERVAL_MS = 1_000L
-private const val LOCAL_MAX_PENDING_PACKETS = 4
-private const val INTERNET_MAX_PENDING_PACKETS = 4
+private const val LOCAL_MAX_PENDING_PACKETS = 12
+private const val INTERNET_MAX_PENDING_PACKETS = 20
 private const val LOCAL_KEYFRAME_INTERVAL_MS = 1_000L
-private const val INTERNET_KEYFRAME_INTERVAL_MS = 5_000L
+private const val INTERNET_KEYFRAME_INTERVAL_MS = 1_000L
 
 /**
  * Moves video and optional audio from the device and input from the screen to the device, for one
@@ -156,7 +156,8 @@ class MirrorStreamer(
             onDecoderError = decoderError::set,
             counters = counters,
             maxPendingPackets = if (isInternet) INTERNET_MAX_PENDING_PACKETS else LOCAL_MAX_PENDING_PACKETS,
-            keyFrameRequestIntervalMs = if (isInternet) INTERNET_KEYFRAME_INTERVAL_MS else LOCAL_KEYFRAME_INTERVAL_MS
+            keyFrameRequestIntervalMs = if (isInternet) INTERNET_KEYFRAME_INTERVAL_MS else LOCAL_KEYFRAME_INTERVAL_MS,
+            onSyncFrameNeeded = { send(ControlMessage.RequestSyncFrame) }
         )
     }
 

@@ -5,6 +5,7 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Process
 import android.view.Surface
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.mirror.domain.model.MediaPacket
@@ -33,7 +34,7 @@ internal class DecoderInstance(
     private val maxPendingPackets: Int = DEFAULT_MAX_PENDING_PACKETS
 ) {
 
-    private val thread = HandlerThread(DECODER_THREAD_NAME).apply { start() }
+    private val thread = HandlerThread(DECODER_THREAD_NAME, Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val codec = MediaCodec.createDecoderByType(mimeType)
     private val lock = Any()
     private val freeInputs = ArrayDeque<Int>()

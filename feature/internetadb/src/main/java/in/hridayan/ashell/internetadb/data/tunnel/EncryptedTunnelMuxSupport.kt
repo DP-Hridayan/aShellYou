@@ -178,6 +178,8 @@ internal data class PendingTx(
     val ack: CompletableDeferred<Result<Unit>> = CompletableDeferred()
 )
 
+private const val INTERACTIVE_DATA_BYTES = 1024
+
 internal class PriorityMuxTxScheduler(
     private val openFlag: AtomicBoolean,
     private val txMutex: Mutex,
@@ -186,7 +188,10 @@ internal class PriorityMuxTxScheduler(
 ) {
     private val started = AtomicBoolean(false)
     private val highQueue = Channel<PendingTx>(Channel.UNLIMITED)
-    private val dataQueue = Channel<PendingTx>(Channel.UNLIMITED)
+    private val dataLock = Any()
+    private val streamQueues = linkedMapOf<Int, ArrayDeque<PendingTx>>()
+    private val dataNotify = Channel<Unit>(Channel.CONFLATED)
+    private var lastServedStreamId: Int = -1
     private var job: Job? = null
 
     fun start(scope: CoroutineScope) {
@@ -199,15 +204,28 @@ internal class PriorityMuxTxScheduler(
         if (!openFlag.get()) return closedResult()
         if (!started.get()) return dispatchFrame(frame)
         val req = PendingTx(frame)
-        val queue = if (frame.type == FrameType.DATA) dataQueue else highQueue
-        return if (queue.trySend(req).isSuccess) req.ack.await() else closedResult()
+        val enqueued = if (frame.type != FrameType.DATA) {
+            highQueue.trySend(req).isSuccess
+        } else {
+            enqueueDataLocked(req)
+        }
+        return if (enqueued) req.ack.await() else closedResult()
     }
 
     fun shutdown() {
         runQuietly { job?.cancel() }
         failAll()
         runQuietly { highQueue.close() }
-        runQuietly { dataQueue.close() }
+        runQuietly { dataNotify.close() }
+    }
+
+    private fun enqueueDataLocked(req: PendingTx): Boolean {
+        synchronized(dataLock) {
+            if (!openFlag.get()) return false
+            streamQueues.getOrPut(req.frame.streamId) { ArrayDeque() }.addLast(req)
+        }
+        dataNotify.trySend(Unit)
+        return true
     }
 
     private suspend fun txLoop(scope: CoroutineScope) {
@@ -229,19 +247,59 @@ internal class PriorityMuxTxScheduler(
     }
 
     private suspend fun pollNext(): PendingTx? {
-        highQueue.tryReceive().getOrNull()?.let { return it }
-        return select {
-            highQueue.onReceiveCatching { it.getOrNull() }
-            dataQueue.onReceiveCatching { it.getOrNull() }
+        var resolved: PendingTx? = null
+        while (resolved == null && openFlag.get()) {
+            resolved = highQueue.tryReceive().getOrNull() ?: pollNextDataLocked()
+            if (resolved == null) {
+                val woken = select {
+                    highQueue.onReceiveCatching { it.getOrNull()?.let(PendingOrWake::Item) }
+                    dataNotify.onReceiveCatching { result ->
+                        if (result.isClosed) null else PendingOrWake.Signal
+                    }
+                }
+                if (woken == null) break
+                if (woken is PendingOrWake.Item) resolved = woken.item
+            }
         }
+        return resolved
+    }
+
+    private fun pollNextDataLocked(): PendingTx? = synchronized(dataLock) {
+        if (streamQueues.isEmpty()) return null
+        val orderedIds = rotateStreamIds(streamQueues.keys.toList(), lastServedStreamId)
+        val chosenId = orderedIds.firstOrNull { id ->
+            val headSize = streamQueues[id]?.firstOrNull()?.frame?.payload?.size ?: Int.MAX_VALUE
+            headSize <= INTERACTIVE_DATA_BYTES
+        } ?: orderedIds.first()
+        val queue = streamQueues[chosenId] ?: return null
+        val item = queue.removeFirst()
+        if (queue.isEmpty()) streamQueues.remove(chosenId)
+        lastServedStreamId = chosenId
+        item
+    }
+
+    private fun rotateStreamIds(ids: List<Int>, afterId: Int): List<Int> {
+        val afterIdx = ids.indexOf(afterId)
+        if (afterIdx < 0 || afterIdx + 1 >= ids.size) return ids
+        return ids.subList(afterIdx + 1, ids.size) + ids.subList(0, afterIdx + 1)
     }
 
     private fun failAll() {
         val err = closedResult()
         while (true) highQueue.tryReceive().getOrNull()?.ack?.complete(err) ?: break
-        while (true) dataQueue.tryReceive().getOrNull()?.ack?.complete(err) ?: break
+        synchronized(dataLock) {
+            streamQueues.values.forEach { queue ->
+                while (queue.isNotEmpty()) queue.removeFirst().ack.complete(err)
+            }
+            streamQueues.clear()
+        }
     }
 
     private fun closedResult(): Result<Unit> =
         Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed")))
+
+    private sealed interface PendingOrWake {
+        data class Item(val item: PendingTx) : PendingOrWake
+        data object Signal : PendingOrWake
+    }
 }

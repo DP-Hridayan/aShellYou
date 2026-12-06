@@ -32,6 +32,7 @@ public final class ControlMessage {
     public static final int TYPE_SCAN_FILE = 22;
     public static final int TYPE_INJECT_TIMED_TOUCH_EVENT = 100;
     public static final int TYPE_SET_VIDEO_BITRATE = 101;
+    public static final int TYPE_REQUEST_SYNC_FRAME = 102;
 
     public static final long SEQUENCE_INVALID = 0;
 

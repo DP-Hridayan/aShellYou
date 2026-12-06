@@ -78,6 +78,8 @@ internal object RelayTransportDiagnostics {
 
     fun classifyConnectThrowable(error: Throwable, relayUrl: String): InternetAdbError {
         val cause = unwrapCause(error)
+        val statusMapped = classifyRelayStatusText(cause.message.orEmpty())
+        if (statusMapped != null) return statusMapped
         val detail = when {
             isDnsFailure(cause) -> "DNS lookup failed — check network or Private DNS"
             cause is SSLException -> "TLS handshake failed"
@@ -144,4 +146,12 @@ internal object RelayTransportDiagnostics {
         error.cause != null && error.cause !== error -> unwrapCause(error.cause!!)
         else -> error
     }
+}
+
+private fun classifyRelayStatusText(text: String): InternetAdbError? = when {
+    text.contains("was $HTTP_TOO_MANY_REQUESTS") || text.contains("was '$HTTP_TOO_MANY_REQUESTS") ->
+        InternetAdbError.RelayRateLimited()
+    text.contains("was $HTTP_FORBIDDEN") || text.contains("was '$HTTP_FORBIDDEN") ->
+        InternetAdbError.RelayPolicyRejected(detail = "HTTP $HTTP_FORBIDDEN")
+    else -> null
 }

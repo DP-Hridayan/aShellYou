@@ -61,6 +61,9 @@ sealed interface ControlMessage {
     /** Asks the server to restart encoding, which yields a fresh config packet and key frame. */
     data object ResetVideo : ControlMessage
 
+    /** Asks the encoder for an immediate IDR sync frame without tearing down MediaCodec. */
+    data object RequestSyncFrame : ControlMessage
+
     /** Adjusts the live encoder bitrate mid-stream without tearing down MediaCodec. */
     data class SetVideoBitrate(val bitRate: Int) : ControlMessage
 }

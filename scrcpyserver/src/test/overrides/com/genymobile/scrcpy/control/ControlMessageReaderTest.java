@@ -616,4 +616,14 @@ public class ControlMessageReaderTest {
         Assert.assertEquals(750_000, bitrate.getBitRate());
         Assert.assertEquals(-1, bis.read());
     }
+
+    @Test
+    public void testParseRequestSyncFrame() throws IOException {
+        ByteArrayInputStream bis = new ByteArrayInputStream(new byte[] { ControlMessage.TYPE_REQUEST_SYNC_FRAME });
+        ControlMessageReader reader = new ControlMessageReader(bis);
+
+        ControlMessage msg = reader.read();
+        Assert.assertEquals(ControlMessage.TYPE_REQUEST_SYNC_FRAME, msg.getType());
+        Assert.assertEquals(-1, bis.read());
+    }
 }

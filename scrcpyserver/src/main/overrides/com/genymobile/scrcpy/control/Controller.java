@@ -338,6 +338,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             case ControlMessage.TYPE_RESET_VIDEO:
                 resetVideo();
                 return true;
+            case ControlMessage.TYPE_REQUEST_SYNC_FRAME:
+                requestSyncFrame();
+                return true;
             case ControlMessage.TYPE_SET_VIDEO_BITRATE:
                 setVideoBitrate(msg.getBitRate());
                 return true;
@@ -898,6 +901,12 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
         if (surfaceCapture != null) {
             Ln.i("Video capture reset");
             surfaceCapture.getCaptureControl().reset(CaptureControl.RESET_REASON_CLIENT_RESET);
+        }
+    }
+
+    private void requestSyncFrame() {
+        if (surfaceCapture != null) {
+            surfaceCapture.getCaptureControl().requestSyncFrame();
         }
     }
 
