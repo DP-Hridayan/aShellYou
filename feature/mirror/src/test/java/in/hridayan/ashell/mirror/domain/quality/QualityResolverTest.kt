@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.quality
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.mirror.domain.model.MirrorQualityPreset
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
@@ -193,7 +194,7 @@ class QualityResolverTest {
         assertEquals(1024, result.options.maxSize)
         assertEquals(30, result.options.maxFps)
         assertEquals(1_000_000, result.options.videoBitRate)
-        assertEquals("i-frame-interval=2", result.options.videoCodecOptions)
+        assertEquals("i-frame-interval=5", result.options.videoCodecOptions)
         assertEquals(QualityLimit.CONNECTION, result.limit)
     }
 
@@ -211,6 +212,28 @@ class QualityResolverTest {
         assertEquals(1280, sharp.maxSize)
         assertEquals(30, sharp.maxFps)
         assertEquals(2_000_000, sharp.videoBitRate)
-        assertEquals("i-frame-interval=2", balanced.videoCodecOptions)
+        assertEquals("i-frame-interval=5", balanced.videoCodecOptions)
+    }
+
+    @Test
+    fun `internet adb unlocks higher fps and bitrate on direct p2p and udp relay`() {
+        val requestP2p = QualityRequest(
+            QualityChoice.Auto,
+            ExternalDeviceTransport.INTERNET_ADB,
+            target(1440, 3200, 120),
+            viewer(1080, 2400, 120),
+            encoderLimit = null,
+            internetTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP
+        )
+        val p2p = resolver.resolve(requestP2p)
+
+        assertEquals(1600, p2p.options.maxSize)
+        assertEquals(60, p2p.options.maxFps)
+        assertEquals(3_110_400, p2p.options.videoBitRate)
+
+        val udp = resolver.resolve(requestP2p.copy(internetTransportMode = InternetAdbTransportMode.UDP_RELAY))
+        assertEquals(1280, udp.options.maxSize)
+        assertEquals(60, udp.options.maxFps)
+        assertEquals(1_990_656, udp.options.videoBitRate)
     }
 }

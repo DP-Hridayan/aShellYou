@@ -1754,6 +1754,7 @@
     <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d ms</string>
     <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">Default public relay uses fair-use rate limits for Shell &amp; Files. Self-host your own Cloudflare Worker or Go relay URL anytime for full unthrottled Screen Mirroring.</string>
     <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">Direct P2P</string>
+    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP Relay</string>
     <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">Relay</string>
     <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">No active Internet ADB session</string>
     <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">Invalid invite code or link.</string>

@@ -34,7 +34,6 @@ class LibadbDuplexStream(
 
     override suspend fun write(data: ByteArray) = runInterruptible(ioDispatcher) {
         output.write(data)
-        output.flush()
     }
 
     override fun close() {

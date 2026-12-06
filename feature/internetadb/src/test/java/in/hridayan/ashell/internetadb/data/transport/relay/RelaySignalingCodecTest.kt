@@ -74,4 +74,26 @@ class RelaySignalingCodecTest {
 
         assertEquals(original, decoded)
     }
+
+    @Test
+    fun `session_ready preserves alternate IPv6 candidates and UDP relay metadata`() {
+        val raw = """
+            {
+              "type": "session_ready",
+              "sessionId": "X7K9M2PQ4R8T",
+              "peerJoined": true,
+              "peerPunchAddress": "203.0.113.9:51234",
+              "peerAlternatePunchAddresses": ["[2001:db8::1]:51234"],
+              "peerPublicKeyBase64": "pk123",
+              "udpRelayAddress": ":8081",
+              "udpRelayToken": "0102030405060708"
+            }
+        """.trimIndent()
+
+        val decoded = RelaySignalingCodec.decode(raw).getOrThrow() as RelaySignalMessage.SessionReady
+
+        assertEquals(listOf("[2001:db8::1]:51234"), decoded.peerAlternatePunchAddresses)
+        assertEquals(":8081", decoded.udpRelayAddress)
+        assertEquals("0102030405060708", decoded.udpRelayToken)
+    }
 }

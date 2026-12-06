@@ -1,6 +1,8 @@
 package `in`.hridayan.ashell.mirror.presentation.viewmodel
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.mirror.domain.model.MirrorError
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
@@ -128,7 +130,20 @@ class QualityController(
         val custom = if (isUsable) selection.custom else selection.custom.copy(codec = VideoCodec.H264)
         val choice = selection.copy(custom = custom).choice
         val encoderLimit = device.serial?.let(qualityRepository::encoderLimit)
-        return resolver.resolve(QualityRequest(choice, transport, device, viewerProfile, encoderLimit))
+        val internetMode = (InternetAdbConnection.currentState as? InternetAdbState.Connected)
+            ?.transportMode
+            ?.takeIf { transport == ExternalDeviceTransport.INTERNET_ADB }
+        return resolver.resolve(
+            QualityRequest(
+                choice = choice,
+                transport = transport,
+                target = device,
+                viewer = viewerProfile,
+                encoderLimit = encoderLimit,
+                internetTransportMode = internetMode,
+                fallbackToH264 = isCodecFallenBack
+            )
+        )
     }
 
     /** Only the first video of a session is checked; see [EncoderFallback.detect]. */

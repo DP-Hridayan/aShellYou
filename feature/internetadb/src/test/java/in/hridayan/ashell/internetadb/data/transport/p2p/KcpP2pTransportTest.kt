@@ -1,6 +1,8 @@
 package `in`.hridayan.ashell.internetadb.data.transport.p2p
 
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.internetadb.data.crypto.PreKcpPacketAuthenticator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -13,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.net.DatagramPacket
@@ -173,6 +176,88 @@ class KcpP2pTransportTest {
             } finally {
                 hostTransport.close()
                 clientTransport.close()
+            }
+        }
+
+    @Test
+    fun `udp relay mode strips 8-byte routing token at forwarder and preserves E2EE integrity`() =
+        runBlocking {
+            val rng = SecureRandom()
+            val key = ByteArray(32).also(rng::nextBytes)
+            val cookie = ByteArray(8).also(rng::nextBytes)
+            val hostToken = ByteArray(8) { (it + 1).toByte() }
+            val clientToken = ByteArray(8) { (it + 0x11).toByte() }
+            val loopback = InetAddress.getByName("127.0.0.1")
+
+            val relaySocket = DatagramSocket(0, loopback)
+            val hostSocket = DatagramSocket(0, loopback)
+            val clientSocket = DatagramSocket(0, loopback)
+            val relayAddr = InetSocketAddress(loopback, relaySocket.localPort)
+
+            val relayJob = async(Dispatchers.IO) {
+                var hostEndpoint: InetSocketAddress? = null
+                var clientEndpoint: InetSocketAddress? = null
+                val buf = ByteArray(4096)
+                while (!relaySocket.isClosed) {
+                    val pkt = try {
+                        DatagramPacket(buf, buf.size).also { relaySocket.receive(it) }
+                    } catch (_: IOException) {
+                        break
+                    }
+                    if (pkt.length < 8) continue
+                    val tok = pkt.data.copyOfRange(0, 8)
+                    val payload = pkt.data.copyOfRange(8, pkt.length)
+                    val src = pkt.socketAddress as InetSocketAddress
+                    if (tok.contentEquals(hostToken)) {
+                        hostEndpoint = src
+                        clientEndpoint?.let { dst ->
+                            if (payload.isNotEmpty()) relaySocket.send(DatagramPacket(payload, payload.size, dst))
+                        }
+                    } else if (tok.contentEquals(clientToken)) {
+                        clientEndpoint = src
+                        hostEndpoint?.let { dst ->
+                            if (payload.isNotEmpty()) relaySocket.send(DatagramPacket(payload, payload.size, dst))
+                        }
+                    }
+                }
+            }
+
+            val hostTransport = KcpP2pTransport(
+                socket = hostSocket,
+                initialPeer = relayAddr,
+                authenticator = PreKcpPacketAuthenticator(key, cookie),
+                conversationId = 7,
+                mode = InternetAdbTransportMode.UDP_RELAY,
+                relayRoutingPrefix = hostToken
+            )
+            val clientTransport = KcpP2pTransport(
+                socket = clientSocket,
+                initialPeer = relayAddr,
+                authenticator = PreKcpPacketAuthenticator(key, cookie),
+                conversationId = 7,
+                mode = InternetAdbTransportMode.UDP_RELAY,
+                relayRoutingPrefix = clientToken
+            )
+
+            try {
+                assertEquals(
+                    InternetAdbTransportMode.UDP_RELAY,
+                    hostTransport.mode
+                )
+                val punchedHost = async { hostTransport.awaitHolePunch(2_000L) }
+                val punchedClient = async { clientTransport.awaitHolePunch(2_000L) }
+                assertTrue(punchedHost.await())
+                assertTrue(punchedClient.await())
+
+                val received = async { clientTransport.incomingPackets.take(1).toList() }
+                val payload = "udp-relay-stream-frame".toByteArray()
+                hostTransport.sendPacket(payload).getOrThrow()
+                assertArrayEquals(payload, received.await().first())
+            } finally {
+                hostTransport.close()
+                clientTransport.close()
+                relaySocket.close()
+                relayJob.cancel()
             }
         }
 }

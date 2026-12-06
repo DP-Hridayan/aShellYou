@@ -718,6 +718,7 @@ internal fun ActiveClientSessionCard(
 ) {
     val transportLabel = when (connected.transportMode) {
         InternetAdbTransportMode.DIRECT_P2P_KCP -> stringResource(R.string.internet_adb_status_p2p)
+        InternetAdbTransportMode.UDP_RELAY -> stringResource(R.string.internet_adb_status_udp_relay)
         InternetAdbTransportMode.WEBSOCKET_RELAY,
         InternetAdbTransportMode.AUTO_HYBRID -> stringResource(R.string.internet_adb_status_relay)
     }

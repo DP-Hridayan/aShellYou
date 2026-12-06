@@ -232,5 +232,6 @@ private fun toInternetAdbCardStatus(state: InternetAdbState): InternetAdbCardSta
 
 private fun InternetAdbTransportMode.shortHomeLabel(): String = when (this) {
     InternetAdbTransportMode.DIRECT_P2P_KCP -> "P2P"
+    InternetAdbTransportMode.UDP_RELAY -> "UDP Relay"
     else -> "Relay"
 }

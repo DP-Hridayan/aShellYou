@@ -5,12 +5,17 @@ import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec
 import `in`.hridayan.ashell.internetadb.data.crypto.EncryptedFrameCipher
 import `in`.hridayan.ashell.internetadb.domain.model.FrameType
+import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import `in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -166,4 +171,77 @@ internal class HostTcpForwarder(
         if (ok) pipeliner.onOutboundSentToClient(output, chunk)
         return ok
     }
+}
+
+internal data class PendingTx(
+    val frame: MultiplexedFrame,
+    val ack: CompletableDeferred<Result<Unit>> = CompletableDeferred()
+)
+
+internal class PriorityMuxTxScheduler(
+    private val openFlag: AtomicBoolean,
+    private val txMutex: Mutex,
+    private val transport: TunnelTransport,
+    private val cipher: EncryptedFrameCipher
+) {
+    private val started = AtomicBoolean(false)
+    private val highQueue = Channel<PendingTx>(Channel.UNLIMITED)
+    private val dataQueue = Channel<PendingTx>(Channel.UNLIMITED)
+    private var job: Job? = null
+
+    fun start(scope: CoroutineScope) {
+        if (job != null) return
+        started.set(true)
+        job = scope.launch { txLoop(scope) }
+    }
+
+    suspend fun enqueueOrSend(frame: MultiplexedFrame): Result<Unit> {
+        if (!openFlag.get()) return closedResult()
+        if (!started.get()) return dispatchFrame(frame)
+        val req = PendingTx(frame)
+        val queue = if (frame.type == FrameType.DATA) dataQueue else highQueue
+        return if (queue.trySend(req).isSuccess) req.ack.await() else closedResult()
+    }
+
+    fun shutdown() {
+        runQuietly { job?.cancel() }
+        failAll()
+        runQuietly { highQueue.close() }
+        runQuietly { dataQueue.close() }
+    }
+
+    private suspend fun txLoop(scope: CoroutineScope) {
+        try {
+            while (scope.isActive && openFlag.get()) {
+                val next = pollNext() ?: break
+                next.ack.complete(dispatchFrame(next.frame))
+            }
+        } finally {
+            failAll()
+        }
+    }
+
+    private suspend fun dispatchFrame(frame: MultiplexedFrame): Result<Unit> = txMutex.withLock {
+        if (!openFlag.get()) return@withLock closedResult()
+        val plain = MultiplexedFrameCodec.encode(frame).getOrElse { return@withLock Result.failure(it) }
+        val sealed = cipher.encrypt(plain).getOrElse { return@withLock Result.failure(it) }
+        transport.sendPacket(sealed)
+    }
+
+    private suspend fun pollNext(): PendingTx? {
+        highQueue.tryReceive().getOrNull()?.let { return it }
+        return select {
+            highQueue.onReceiveCatching { it.getOrNull() }
+            dataQueue.onReceiveCatching { it.getOrNull() }
+        }
+    }
+
+    private fun failAll() {
+        val err = closedResult()
+        while (true) highQueue.tryReceive().getOrNull()?.ack?.complete(err) ?: break
+        while (true) dataQueue.tryReceive().getOrNull()?.ack?.complete(err) ?: break
+    }
+
+    private fun closedResult(): Result<Unit> =
+        Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed")))
 }

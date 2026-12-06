@@ -37,7 +37,11 @@ data class HostAcceptRequest(
     val sessionId: String,
     val localIdentity: DeviceIdentity,
     val authPolicy: HostAuthPolicy,
-    val preference: InternetAdbTransportMode
+    val preference: InternetAdbTransportMode,
+    val peerAlternatePunchAddresses: List<String> = emptyList(),
+    val udpRelayAddress: String = "",
+    val udpRelayToken: String = "",
+    val relayUrl: String = ""
 )
 
 /** Active relay session registration held by a Host awaiting incoming authenticated clients. */
@@ -45,7 +49,8 @@ data class HostSessionRegistration(
     val relay: KtorWebSocketTransport,
     val udpSocket: DatagramSocket?,
     val directP2pReady: Boolean,
-    val initialReady: RelaySignalMessage.SessionReady
+    val initialReady: RelaySignalMessage.SessionReady,
+    val relayUrl: String = ""
 )
 
 /**
@@ -68,45 +73,54 @@ class HybridTunnelTransport(
         authSpec: ClientAuthSpec,
         preference: InternetAdbTransportMode
     ): Result<AuthenticatedTunnelSession> = coroutineScope {
-        val relay = KtorWebSocketTransport.connect(
+        val relay = connectRelayOrFail(relayUrl, sessionId).getOrElse { return@coroutineScope Result.failure(it) }
+        val udpSocket = negotiator.prepareUdpSocket(preference != InternetAdbTransportMode.WEBSOCKET_RELAY)
+        val (punchAddr, altPunchAddrs) = async { discoverPunchAddresses(udpSocket) }.await()
+        val sessionReady = joinClientSession(relay, sessionId, localIdentity, punchAddr, altPunchAddrs).getOrElse {
+            cleanupOnFailure(relay, udpSocket)
+            return@coroutineScope Result.failure(it)
+        }
+        finalizeClientSession(
+            ClientSessionContext(
+                relay = relay,
+                udpSocket = udpSocket,
+                sessionId = sessionId,
+                relayUrl = relayUrl,
+                localIdentity = localIdentity,
+                localDeviceName = localDeviceName,
+                authSpec = authSpec,
+                peerPunchAddress = sessionReady.peerPunchAddress,
+                peerAlternatePunchAddresses = sessionReady.peerAlternatePunchAddresses,
+                udpRelayAddress = sessionReady.udpRelayAddress,
+                udpRelayToken = sessionReady.udpRelayToken,
+                preference = preference
+            )
+        )
+    }
+
+    private suspend fun connectRelayOrFail(relayUrl: String, sessionId: String) =
+        KtorWebSocketTransport.connect(
             httpClient = httpClient,
             relayUrl = relayUrl,
             sessionId = sessionId,
             ioDispatcher = ioDispatcher,
             appLogger = appLogger
-        ).getOrElse { return@coroutineScope Result.failure(it) }
-        val udpSocket = negotiator.prepareUdpSocket(preference != InternetAdbTransportMode.WEBSOCKET_RELAY)
-        val punchAddr = async { discoverPublicAddress(udpSocket) }.await()
-
-        val sessionReady = joinClientSession(relay, sessionId, localIdentity, punchAddr).getOrElse {
-            cleanupOnFailure(relay, udpSocket)
-            return@coroutineScope Result.failure(it)
-        }
-        val ctx = ClientSessionContext(
-            relay = relay,
-            udpSocket = udpSocket,
-            sessionId = sessionId,
-            localIdentity = localIdentity,
-            localDeviceName = localDeviceName,
-            authSpec = authSpec,
-            peerPunchAddress = sessionReady.peerPunchAddress,
-            preference = preference
         )
-        finalizeClientSession(ctx)
-    }
 
     private suspend fun joinClientSession(
         relay: KtorWebSocketTransport,
         sessionId: String,
         localIdentity: DeviceIdentity,
-        punchAddr: String
+        punchAddr: String,
+        alternatePunchAddresses: List<String>
     ): Result<RelaySignalMessage.SessionReady> = negotiator.joinSessionHandlingPow(
         relay = relay,
         signal = RelaySignalMessage.JoinSession(
             sessionId = sessionId,
             role = "client",
             peerPublicKeyBase64 = localIdentity.publicKeyBase64(),
-            punchAddress = punchAddr
+            punchAddress = punchAddr,
+            alternatePunchAddresses = alternatePunchAddresses
         )
     )
 
@@ -114,10 +128,14 @@ class HybridTunnelTransport(
         val relay: KtorWebSocketTransport,
         val udpSocket: DatagramSocket?,
         val sessionId: String,
+        val relayUrl: String,
         val localIdentity: DeviceIdentity,
         val localDeviceName: String,
         val authSpec: ClientAuthSpec,
         val peerPunchAddress: String,
+        val peerAlternatePunchAddresses: List<String>,
+        val udpRelayAddress: String,
+        val udpRelayToken: String,
         val preference: InternetAdbTransportMode
     ) {
         fun toSelectionRequest(handshake: HandshakeResult) = TransportSelectionRequest(
@@ -126,7 +144,11 @@ class HybridTunnelTransport(
             peerPunchAddress = peerPunchAddress,
             handshake = handshake,
             isClient = true,
-            preference = preference
+            preference = preference,
+            peerAlternatePunchAddresses = peerAlternatePunchAddresses,
+            udpRelayAddress = udpRelayAddress,
+            udpRelayToken = udpRelayToken,
+            relayUrl = relayUrl
         )
     }
 
@@ -165,16 +187,8 @@ class HybridTunnelTransport(
         val relay = request.registration.relay
         val handshake = negotiator.driveHandshakeOverRelay(relay, session, sendInitialHello = false)
             .getOrElse { return Result.failure(it) }
-        val transport = negotiator.selectDataTransport(
-            TransportSelectionRequest(
-                relay = relay,
-                udpSocket = request.registration.udpSocket,
-                peerPunchAddress = request.peerPunchAddress,
-                handshake = handshake,
-                isClient = false,
-                preference = request.preference
-            )
-        ).getOrElse { return Result.failure(it) }
+        val transport = negotiator.selectDataTransport(request.toSelectionRequest(handshake))
+            .getOrElse { return Result.failure(it) }
 
         return Result.success(
             AuthenticatedTunnelSession(
@@ -185,6 +199,19 @@ class HybridTunnelTransport(
             )
         )
     }
+
+    private fun HostAcceptRequest.toSelectionRequest(handshake: HandshakeResult) = TransportSelectionRequest(
+        relay = registration.relay,
+        udpSocket = registration.udpSocket,
+        peerPunchAddress = peerPunchAddress,
+        handshake = handshake,
+        isClient = false,
+        preference = preference,
+        peerAlternatePunchAddresses = peerAlternatePunchAddresses,
+        udpRelayAddress = udpRelayAddress.ifBlank { registration.initialReady.udpRelayAddress },
+        udpRelayToken = udpRelayToken.ifBlank { registration.initialReady.udpRelayToken },
+        relayUrl = relayUrl.ifBlank { registration.relayUrl }
+    )
 
     suspend fun openHostSession(
         relayUrl: String,
@@ -200,19 +227,28 @@ class HybridTunnelTransport(
             appLogger = appLogger
         ).getOrElse { return Result.failure(it) }
         val udpSocket = negotiator.prepareUdpSocket(preferDirectP2p)
-        val punchAddr = discoverPublicAddress(udpSocket)
-        val signal = RelaySignalMessage.CreateSession(sessionId, localIdentity.publicKeyBase64(), punchAddr)
+        val (punchAddr, altPunchAddrs) = discoverPunchAddresses(udpSocket)
+        val signal = RelaySignalMessage.CreateSession(
+            sessionId = sessionId,
+            peerPublicKeyBase64 = localIdentity.publicKeyBase64(),
+            punchAddress = punchAddr,
+            alternatePunchAddresses = altPunchAddrs
+        )
         val ready = negotiator.joinSessionHandlingPow(relay, signal).getOrElse {
             cleanupOnFailure(relay, udpSocket)
             return Result.failure(it)
         }
-        return Result.success(HostSessionRegistration(relay, udpSocket, punchAddr.isNotEmpty(), ready))
+        return Result.success(HostSessionRegistration(relay, udpSocket, punchAddr.isNotEmpty(), ready, relayUrl))
     }
 
-    private suspend fun discoverPublicAddress(udpSocket: DatagramSocket?): String {
-        if (udpSocket == null) return ""
-        val stunInfo = stunClient.discoverPublicEndpoint(udpSocket).getOrNull()
-        return stunInfo?.takeUnless { it.likelySymmetricNat }?.formatPublicAddress().orEmpty()
+    private suspend fun discoverPunchAddresses(udpSocket: DatagramSocket?): Pair<String, List<String>> {
+        if (udpSocket == null) return "" to emptyList()
+        val addresses = stunClient.discoverAllNonSymmetricEndpoints(udpSocket)
+            .mapNotNull { probe -> probe.formatPublicAddress().takeIf { it.isNotBlank() } }
+            .distinct()
+        val primary = addresses.firstOrNull().orEmpty()
+        val alternates = if (addresses.size > 1) addresses.drop(1) else emptyList()
+        return primary to alternates
     }
 
     private suspend fun cleanupOnFailure(relay: KtorWebSocketTransport, udpSocket: DatagramSocket?) {
@@ -235,12 +271,19 @@ class HybridTunnelTransport(
         current.relay.drainIncomingSignals()
         val udpSocket = current.udpSocket?.takeUnless { it.isClosed }
             ?: negotiator.prepareUdpSocket(preferDirectP2p)
-        val punchAddr = discoverPublicAddress(udpSocket)
-        val createSignal = RelaySignalMessage.CreateSession(sessionId, localIdentity.publicKeyBase64(), punchAddr)
-        val ready = negotiator.joinSessionHandlingPow(current.relay, createSignal).getOrElse {
+        val (punchAddr, altPunchAddrs) = discoverPunchAddresses(udpSocket)
+        val signal = RelaySignalMessage.CreateSession(
+            sessionId = sessionId,
+            peerPublicKeyBase64 = localIdentity.publicKeyBase64(),
+            punchAddress = punchAddr,
+            alternatePunchAddresses = altPunchAddrs
+        )
+        val ready = negotiator.joinSessionHandlingPow(current.relay, signal).getOrElse {
             cleanupOnFailure(current.relay, udpSocket)
             return openHostSession(relayUrl, sessionId, localIdentity, preferDirectP2p)
         }
-        return Result.success(HostSessionRegistration(current.relay, udpSocket, punchAddr.isNotEmpty(), ready))
+        return Result.success(
+            HostSessionRegistration(current.relay, udpSocket, punchAddr.isNotEmpty(), ready, relayUrl)
+        )
     }
 }

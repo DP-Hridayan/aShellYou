@@ -5,7 +5,10 @@ High-throughput stateless WebSocket signaling + encrypted fallback relay built f
 ## Quick Start
 ```bash
 docker build -t ashellyou-relay .
-docker run -d --name ashellyou-relay --restart unless-stopped -p 8080:8080 \
+docker run -d --name ashellyou-relay --restart unless-stopped \
+  -p 8080:8080 \
+  -p 8081:8081/udp \
+  -e UDP_PORT=8081 \
   -e MAX_SESSION_BYTES=2147483648 \
   -e POW_DIFFICULTY_BITS=10 \
   ashellyou-relay

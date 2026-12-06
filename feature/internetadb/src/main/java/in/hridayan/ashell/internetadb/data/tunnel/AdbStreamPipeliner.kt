@@ -12,8 +12,8 @@ private const val CMD_OKAY = 0x59414b4f
 private const val CMD_CLSE = 0x45534c43
 private const val CMD_WRTE = 0x45545257
 private const val MAX_ADB_PAYLOAD = 1024 * 1024
-private const val MAX_PIPELINED_WRITES = 8
-private const val MAX_PIPELINED_BYTES = 96 * 1024
+private const val MAX_PIPELINED_WRITES = 24
+private const val MAX_PIPELINED_BYTES = 256 * 1024
 private const val STREAM_ID_SHIFT = 32
 private const val UINT_MASK = 0xFFFFFFFFL
 

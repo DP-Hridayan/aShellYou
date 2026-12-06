@@ -22,7 +22,8 @@ sealed interface RelaySignalMessage {
         val peerPublicKeyBase64: String,
         val punchAddress: String = "",
         val powChallenge: String = "",
-        val powNonce: String = ""
+        val powNonce: String = "",
+        val alternatePunchAddresses: List<String> = emptyList()
     ) : RelaySignalMessage
 
     @Serializable
@@ -33,7 +34,8 @@ sealed interface RelaySignalMessage {
         val peerPublicKeyBase64: String,
         val powChallenge: String = "",
         val powNonce: String = "",
-        val punchAddress: String = ""
+        val punchAddress: String = "",
+        val alternatePunchAddresses: List<String> = emptyList()
     ) : RelaySignalMessage
 
     @Serializable
@@ -44,7 +46,10 @@ sealed interface RelaySignalMessage {
         val peerPunchAddress: String = "",
         val peerPublicKeyBase64: String = "",
         val quotaRemainingBytes: Long = -1L,
-        val maxFrameBytes: Int = 0
+        val maxFrameBytes: Int = 0,
+        val peerAlternatePunchAddresses: List<String> = emptyList(),
+        val udpRelayAddress: String = "",
+        val udpRelayToken: String = ""
     ) : RelaySignalMessage
 
     @Serializable

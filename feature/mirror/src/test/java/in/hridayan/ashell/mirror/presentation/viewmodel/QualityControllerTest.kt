@@ -135,4 +135,20 @@ class QualityControllerTest {
 
         assertNull(controller.state.value.stats)
     }
+
+    @Test
+    fun `internet adb auto prefers H265 when viewer supports it`() = test {
+        val controller = QualityController(
+            transport = ExternalDeviceTransport.INTERNET_ADB,
+            repository = repository,
+            qualityRepository = qualityRepository,
+            resolver = QualityResolver(),
+            scope = backgroundScope,
+            restartSession = { restarts++ }
+        )
+
+        val options = controller.optionsForNextSession(device)
+
+        assertEquals(VideoCodec.H265, options.videoCodec)
+    }
 }

@@ -25,7 +25,9 @@ sealed interface ControlMessage {
         val position: DevicePosition,
         val pressure: Float,
         val actionButton: Int = 0,
-        val buttons: Int = 0
+        val buttons: Int = 0,
+        val eventTimeMs: Long = 0L,
+        val deltaMs: Int = -1
     ) : ControlMessage
 
     /** @property horizontal and [vertical] are scroll amounts between -16 and 16. */
@@ -58,4 +60,7 @@ sealed interface ControlMessage {
 
     /** Asks the server to restart encoding, which yields a fresh config packet and key frame. */
     data object ResetVideo : ControlMessage
+
+    /** Adjusts the live encoder bitrate mid-stream without tearing down MediaCodec. */
+    data class SetVideoBitrate(val bitRate: Int) : ControlMessage
 }

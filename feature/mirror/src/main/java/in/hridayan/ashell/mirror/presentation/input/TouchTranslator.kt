@@ -12,7 +12,8 @@ data class PointerSample(
     val y: Float,
     val pressure: Float,
     val pressed: Boolean,
-    val wasPressed: Boolean
+    val wasPressed: Boolean,
+    val eventTimeMs: Long = 0L
 )
 
 /**
@@ -44,7 +45,13 @@ class TouchTranslator {
     fun cancelAll(viewport: VideoViewport): List<ControlMessage> {
         if (tracked.isEmpty()) return emptyList()
         val releases = tracked.values.map { sample ->
-            touch(InputAction.UP, sample.id, viewport.mapContinuation(sample.x, sample.y), sample.pressure)
+            touch(
+                action = InputAction.UP,
+                pointerId = sample.id,
+                position = viewport.mapContinuation(sample.x, sample.y),
+                pressure = sample.pressure,
+                eventTimeMs = sample.eventTimeMs
+            )
         }
         tracked.clear()
         return releases
@@ -69,13 +76,13 @@ class TouchTranslator {
     private fun start(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
         val position = viewport.mapStart(sample.x, sample.y) ?: return null
         tracked[sample.id] = sample
-        return touch(InputAction.DOWN, sample.id, position, sample.pressure)
+        return touch(InputAction.DOWN, sample.id, position, sample.pressure, sample.eventTimeMs)
     }
 
     private fun lift(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
         tracked.remove(sample.id) ?: return null
         val position = viewport.mapContinuation(sample.x, sample.y)
-        return touch(InputAction.UP, sample.id, position, sample.pressure)
+        return touch(InputAction.UP, sample.id, position, sample.pressure, sample.eventTimeMs)
     }
 
     private fun moveIfNeeded(
@@ -88,18 +95,20 @@ class TouchTranslator {
         if (!isMoveEvent && !moved) return null
         tracked[sample.id] = sample
         val position = viewport.mapContinuation(sample.x, sample.y)
-        return touch(InputAction.MOVE, sample.id, position, sample.pressure)
+        return touch(InputAction.MOVE, sample.id, position, sample.pressure, sample.eventTimeMs)
     }
 
     private fun touch(
         action: Int,
         pointerId: Long,
         position: DevicePosition,
-        pressure: Float
+        pressure: Float,
+        eventTimeMs: Long = 0L
     ) = ControlMessage.InjectTouch(
         action = action,
         pointerId = pointerId,
         position = position,
-        pressure = pressure.coerceIn(0f, 1f)
+        pressure = pressure.coerceIn(0f, 1f),
+        eventTimeMs = eventTimeMs
     )
 }

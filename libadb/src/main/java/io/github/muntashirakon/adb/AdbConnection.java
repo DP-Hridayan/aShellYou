@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,11 +27,14 @@ import java.security.cert.Certificate;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
@@ -161,9 +165,14 @@ public class AdbConnection implements Closeable {
 
     private volatile boolean mIsTls = false;
 
+    private static final int MAX_REPLY_DRAIN_BATCH = 32;
+
     @GuardedBy("lock")
     @NonNull
-    private final Object mLock = new Object();
+    private final ReentrantLock mLock = new ReentrantLock(true);
+
+    private final ConcurrentLinkedQueue<byte[]> mPendingReaderReplies = new ConcurrentLinkedQueue<>();
+    private final AtomicBoolean mReplyDrainScheduled = new AtomicBoolean(false);
 
     /**
      * Sends the packets the reader thread answers with once the connection is up. Writing them on
@@ -710,6 +719,7 @@ public class AdbConnection implements Closeable {
      */
     @Override
     public void close() throws IOException {
+        mPendingReaderReplies.clear();
         mReaderReplies.shutdownNow();
 
         // Closing the socket will kick the connection thread
@@ -730,34 +740,84 @@ public class AdbConnection implements Closeable {
     }
 
     /**
-     * Queues a packet on behalf of the reader thread without waiting for it to be sent. Packets are
-     * dropped once the connection is closing, when nobody can receive them anyway; a send that fails
-     * means the socket is gone, which the reader's next read reports.
+     * Queues a reply packet on behalf of the reader thread without blocking it, batching
+     * back-to-back {@code A_OKAY} replies into a single TLS/TCP write so background video ACKs
+     * do not flood the output stream or starve foreground control packets.
      */
     void sendFromReader(byte[] packet) {
+        mPendingReaderReplies.add(packet);
+        scheduleReplyDrain();
+    }
+
+    private void scheduleReplyDrain() {
+        if (!mReplyDrainScheduled.compareAndSet(false, true)) {
+            return;
+        }
         try {
-            mReaderReplies.execute(() -> {
+            mReaderReplies.execute(this::drainReaderReplies);
+        } catch (RejectedExecutionException ignored) {
+            mReplyDrainScheduled.set(false);
+        }
+    }
+
+    private void drainReaderReplies() {
+        try {
+            while (!mPendingReaderReplies.isEmpty()) {
+                byte[] first = mPendingReaderReplies.poll();
+                if (first == null) {
+                    break;
+                }
+                byte[] second = mPendingReaderReplies.poll();
+                byte[] batch;
+                if (second == null) {
+                    batch = first;
+                } else {
+                    ByteArrayOutputStream merged = new ByteArrayOutputStream(first.length + second.length + 256);
+                    merged.write(first, 0, first.length);
+                    merged.write(second, 0, second.length);
+                    int count = 2;
+                    while (count < MAX_REPLY_DRAIN_BATCH) {
+                        byte[] next = mPendingReaderReplies.poll();
+                        if (next == null) {
+                            break;
+                        }
+                        merged.write(next, 0, next.length);
+                        count++;
+                    }
+                    batch = merged.toByteArray();
+                }
                 try {
-                    sendPacket(packet);
+                    sendPacket(batch);
                 } catch (IOException e) {
                     Log.w(TAG, "Could not send a reply packet", e);
+                    break;
                 }
-            });
-        } catch (RejectedExecutionException ignored) {
+            }
+        } finally {
+            mReplyDrainScheduled.set(false);
+            if (!mPendingReaderReplies.isEmpty()) {
+                scheduleReplyDrain();
+            }
         }
     }
 
     void sendPacket(byte[] packet) throws IOException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             OutputStream os = getOutputStream();
             os.write(packet);
             os.flush();
+        } finally {
+            mLock.unlock();
         }
     }
 
     void flushPacket() throws IOException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             getOutputStream().flush();
+        } finally {
+            mLock.unlock();
         }
     }
 

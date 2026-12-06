@@ -188,7 +188,8 @@ private fun PointerInputChange.toPointerSample(): PointerSample = PointerSample(
     y = position.y,
     pressure = pressure,
     pressed = pressed,
-    wasPressed = previousPressed
+    wasPressed = previousPressed,
+    eventTimeMs = uptimeMillis
 )
 
 /** A released surface throws, and only the next surface matters by then. */

@@ -86,4 +86,31 @@ class StunClientTest {
             s2.close()
         }
     }
+
+    @Test
+    fun `discoverAllNonSymmetricEndpoints skips symmetric NAT results cleanly`() = runTest {
+        val (s1, host) = startMockStunServer(51000)
+        val (s2, _) = startMockStunServer(62000)
+        val clientSocket = DatagramSocket(0, host)
+        try {
+            val serverJob = async(Dispatchers.IO) {
+                serveOnce(s1, 51000)
+                serveOnce(s2, 62000)
+            }
+            val list = StunClient(Dispatchers.IO).discoverAllNonSymmetricEndpoints(
+                socket = clientSocket,
+                primaryHost = "127.0.0.1",
+                primaryPort = s1.localPort,
+                secondaryHost = "127.0.0.1",
+                secondaryPort = s2.localPort
+            )
+            serverJob.await()
+
+            assertTrue(list.isEmpty())
+        } finally {
+            clientSocket.close()
+            s1.close()
+            s2.close()
+        }
+    }
 }

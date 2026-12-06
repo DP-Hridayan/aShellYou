@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -20,8 +22,12 @@ import (
 
 const (
 	defaultPort         = "8080"
+	defaultUdpPort      = "8081"
 	defaultPowBits      = 10
 	maxFrameBytes       = 1048576
+	udpTokenBytes       = 8
+	udpSocketBuffer     = 4 * 1024 * 1024
+	maxUdpPacketBytes   = maxFrameBytes + udpTokenBytes
 	defaultSessionBytes = 2147483648 // 2 GB per session on Oracle Always Free / VPS
 	roomIdleTTL         = 15 * time.Minute
 )
@@ -33,12 +39,17 @@ var upgrader = websocket.Upgrader{
 }
 
 type peerConn struct {
-	ws           *websocket.Conn
-	mu           sync.Mutex
-	role         string
-	pubKey       string
-	punchAddress string
-	bytesRelayed int64
+	ws            *websocket.Conn
+	mu            sync.Mutex
+	role          string
+	wireStyle     string
+	pubKey        string
+	punchAddress  string
+	altAddresses  []string
+	udpToken      [udpTokenBytes]byte
+	udpTokenHex   string
+	hasUdpToken   bool
+	bytesRelayed  atomic.Int64
 }
 
 func (p *peerConn) writeText(payload map[string]any) error {
@@ -53,29 +64,44 @@ func (p *peerConn) writeBinary(data []byte) error {
 	return p.ws.WriteMessage(websocket.BinaryMessage, data)
 }
 
+type udpSlot struct {
+	mu       sync.RWMutex
+	room     *room
+	peer     *peerConn
+	role     string
+	addr     *net.UDPAddr
+}
+
 type room struct {
 	mu           sync.Mutex
 	hostPubKey   string
 	clientPubKey string
 	host         *peerConn
 	client       *peerConn
+	hostUdp      *udpSlot
+	clientUdp    *udpSlot
 	lastActive   time.Time
 }
 
 type relayHub struct {
-	mu           sync.Mutex
-	rooms        map[string]*room
-	powBits      int
-	sessionLimit int64
+	mu            sync.Mutex
+	rooms         map[string]*room
+	udpMu         sync.RWMutex
+	udpSlots      map[[udpTokenBytes]byte]*udpSlot
+	powBits       int
+	sessionLimit  int64
+	udpPublicAddr string
 }
 
-func newRelayHub() *relayHub {
+func newRelayHub(udpPublicAddr string) *relayHub {
 	bits := envInt("POW_DIFFICULTY_BITS", defaultPowBits)
 	limit := envInt64("MAX_SESSION_BYTES", defaultSessionBytes)
 	h := &relayHub{
-		rooms:        make(map[string]*room),
-		powBits:      bits,
-		sessionLimit: limit,
+		rooms:         make(map[string]*room),
+		udpSlots:      make(map[[udpTokenBytes]byte]*udpSlot),
+		powBits:       bits,
+		sessionLimit:  limit,
+		udpPublicAddr: udpPublicAddr,
 	}
 	go h.gcLoop()
 	return h
@@ -97,6 +123,101 @@ func (h *relayHub) gcLoop() {
 	}
 }
 
+func (h *relayHub) registerUdpSlot(rm *room, peer *peerConn, role string) string {
+	h.unregisterUdpSlot(peer)
+	var tok [udpTokenBytes]byte
+	_, _ = rand.Read(tok[:])
+	slot := &udpSlot{
+		room: rm,
+		peer: peer,
+		role: role,
+	}
+	peer.udpToken = tok
+	peer.udpTokenHex = hex.EncodeToString(tok[:])
+	peer.hasUdpToken = true
+
+	h.udpMu.Lock()
+	h.udpSlots[tok] = slot
+	h.udpMu.Unlock()
+
+	if role == "host" {
+		rm.hostUdp = slot
+	} else {
+		rm.clientUdp = slot
+	}
+	return peer.udpTokenHex
+}
+
+func (h *relayHub) unregisterUdpSlot(peer *peerConn) {
+	if !peer.hasUdpToken {
+		return
+	}
+	h.udpMu.Lock()
+	delete(h.udpSlots, peer.udpToken)
+	h.udpMu.Unlock()
+	peer.hasUdpToken = false
+	peer.udpTokenHex = ""
+}
+
+func (h *relayHub) startUdpLoop(conn *net.UDPConn) {
+	buf := make([]byte, maxUdpPacketBytes+64)
+	for {
+		n, srcAddr, err := conn.ReadFromUDP(buf)
+		if err != nil {
+			return
+		}
+		if n < udpTokenBytes || n > maxUdpPacketBytes {
+			continue
+		}
+		var tok [udpTokenBytes]byte
+		copy(tok[:], buf[:udpTokenBytes])
+
+		h.udpMu.RLock()
+		senderSlot := h.udpSlots[tok]
+		h.udpMu.RUnlock()
+		if senderSlot == nil {
+			continue
+		}
+
+		senderSlot.mu.Lock()
+		if senderSlot.addr == nil || !senderSlot.addr.IP.Equal(srcAddr.IP) || senderSlot.addr.Port != srcAddr.Port {
+			ipCopy := make(net.IP, len(srcAddr.IP))
+			copy(ipCopy, srcAddr.IP)
+			senderSlot.addr = &net.UDPAddr{IP: ipCopy, Port: srcAddr.Port, Zone: srcAddr.Zone}
+		}
+		senderSlot.mu.Unlock()
+
+		payloadLen := n - udpTokenBytes
+		if payloadLen == 0 {
+			continue
+		}
+		if senderSlot.peer.bytesRelayed.Add(int64(payloadLen)) > h.sessionLimit {
+			continue
+		}
+
+		rm := senderSlot.room
+		rm.mu.Lock()
+		rm.lastActive = time.Now()
+		var targetSlot *udpSlot
+		if senderSlot.role == "host" {
+			targetSlot = rm.clientUdp
+		} else {
+			targetSlot = rm.hostUdp
+		}
+		rm.mu.Unlock()
+
+		if targetSlot == nil {
+			continue
+		}
+		targetSlot.mu.RLock()
+		targetAddr := targetSlot.addr
+		targetSlot.mu.RUnlock()
+		if targetAddr != nil {
+			_, _ = conn.WriteToUDP(buf[udpTokenBytes:n], targetAddr)
+		}
+	}
+}
+
 func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -110,16 +231,27 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 	challenge := randomChallenge()
 
 	defer func() {
+		h.unregisterUdpSlot(peer)
 		if boundRoom != nil {
+			var notifyPeer *peerConn
+			cleanReason := "host_disconnected"
 			boundRoom.mu.Lock()
 			if boundRoom.host == peer {
 				boundRoom.host = nil
+				boundRoom.hostUdp = nil
+				notifyPeer = boundRoom.client
 			}
 			if boundRoom.client == peer {
 				boundRoom.client = nil
+				boundRoom.clientUdp = nil
+				notifyPeer = boundRoom.host
+				cleanReason = "client_disconnected"
 			}
 			boundRoom.lastActive = time.Now()
 			boundRoom.mu.Unlock()
+			if notifyPeer != nil {
+				_ = notifyPeer.writeText(map[string]any{"type": "peer_left", "reason": cleanReason})
+			}
 		}
 		_ = conn.Close()
 	}()
@@ -134,8 +266,7 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 				_ = peer.writeText(map[string]any{"type": "server_error", "code": "POLICY_REJECTED"})
 				return
 			}
-			peer.bytesRelayed += int64(len(data))
-			if peer.bytesRelayed > h.sessionLimit {
+			if peer.bytesRelayed.Add(int64(len(data))) > h.sessionLimit {
 				_ = peer.writeText(map[string]any{
 					"type":          "server_error",
 					"code":          "QUOTA_EXCEEDED",
@@ -171,9 +302,28 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 			})
 			continue
 		}
+		if kind == "stop_session" && boundRoom != nil && peer.role == "host" {
+			boundRoom.mu.Lock()
+			target := boundRoom.client
+			boundRoom.client = nil
+			boundRoom.clientUdp = nil
+			boundRoom.host = nil
+			boundRoom.hostUdp = nil
+			boundRoom.mu.Unlock()
+			if target != nil {
+				_ = target.writeText(map[string]any{"type": "peer_left", "reason": "host_stopped"})
+			}
+			return
+		}
 
-		if kind != "create_room" && kind != "join_room" {
+		isCreate := kind == "create_session" || kind == "create_room"
+		isJoin := kind == "join_session" || kind == "join_room"
+		if !isCreate && !isJoin {
 			continue
+		}
+		style := "session"
+		if kind == "create_room" || kind == "join_room" {
+			style = "legacy"
 		}
 		gotChal, _ := msg["powChallenge"].(string)
 		gotNonce, _ := msg["powNonce"].(string)
@@ -187,15 +337,19 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		rawRoom, _ := msg["roomId"].(string)
-		roomID := strings.ToUpper(strings.TrimSpace(rawRoom))
+		roomID := extractSessionID(msg)
 		if !validRoomRegex.MatchString(roomID) {
-			_ = peer.writeText(map[string]any{"type": "server_error", "code": "ROOM_NOT_FOUND"})
+			code := "SESSION_NOT_FOUND"
+			if style == "legacy" {
+				code = "ROOM_NOT_FOUND"
+			}
+			_ = peer.writeText(map[string]any{"type": "server_error", "code": code})
 			continue
 		}
 
 		pubKey, _ := msg["peerPublicKeyBase64"].(string)
 		punch, _ := msg["punchAddress"].(string)
+		altPunches := extractAltAddresses(msg["alternatePunchAddresses"])
 
 		h.mu.Lock()
 		rm := h.rooms[roomID]
@@ -207,72 +361,171 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 
 		rm.mu.Lock()
 		rm.lastActive = time.Now()
-		if kind == "create_room" {
+		if isCreate {
 			if rm.hostPubKey != "" && rm.hostPubKey != pubKey && rm.host != nil {
 				rm.mu.Unlock()
-				_ = peer.writeText(map[string]any{"type": "server_error", "code": "ROOM_FULL"})
+				_ = peer.writeText(map[string]any{"type": "server_error", "code": fullCode(style)})
 				return
+			}
+			if rm.host != nil && rm.host != peer {
+				h.unregisterUdpSlot(rm.host)
 			}
 			rm.hostPubKey = pubKey
 			peer.role = "host"
+			peer.wireStyle = style
 			peer.pubKey = pubKey
 			peer.punchAddress = punch
+			peer.altAddresses = altPunches
 			rm.host = peer
+			hostToken := ""
+			if h.udpPublicAddr != "" {
+				hostToken = h.registerUdpSlot(rm, peer, "host")
+			}
 			boundRoom = rm
 			boundRoomID = roomID
 			cReady := rm.client != nil
 			cPunch := ""
+			var cAlt []string
 			if rm.client != nil {
 				cPunch = rm.client.punchAddress
+				cAlt = rm.client.altAddresses
 			}
 			rm.mu.Unlock()
-			_ = peer.writeText(map[string]any{
-				"type":                "room_ready",
-				"roomId":              boundRoomID,
-				"peerJoined":          cReady,
-				"peerPunchAddress":    cPunch,
-				"peerPublicKeyBase64": rm.clientPubKey,
-			})
+			_ = peer.writeText(h.buildReadyPayload(
+				style,
+				boundRoomID,
+				cReady,
+				cPunch,
+				cAlt,
+				rm.clientPubKey,
+				hostToken,
+			))
 			continue
 		}
 
 		if rm.host == nil {
 			rm.mu.Unlock()
-			_ = peer.writeText(map[string]any{"type": "server_error", "code": "ROOM_NOT_FOUND"})
+			_ = peer.writeText(map[string]any{"type": "server_error", "code": notFoundCode(style)})
 			return
 		}
 		if rm.clientPubKey != "" && rm.clientPubKey != pubKey && rm.client != nil {
 			rm.mu.Unlock()
-			_ = peer.writeText(map[string]any{"type": "server_error", "code": "ROOM_FULL"})
+			_ = peer.writeText(map[string]any{"type": "server_error", "code": fullCode(style)})
 			return
+		}
+		if rm.client != nil && rm.client != peer {
+			h.unregisterUdpSlot(rm.client)
 		}
 		rm.clientPubKey = pubKey
 		peer.role = "client"
+		peer.wireStyle = style
 		peer.pubKey = pubKey
 		peer.punchAddress = punch
+		peer.altAddresses = altPunches
 		rm.client = peer
+		clientToken := ""
+		if h.udpPublicAddr != "" {
+			clientToken = h.registerUdpSlot(rm, peer, "client")
+		}
 		boundRoom = rm
 		boundRoomID = roomID
 		hostPeer := rm.host
 		hostPunch := hostPeer.punchAddress
+		hostAlt := hostPeer.altAddresses
 		hostPub := rm.hostPubKey
+		hostToken := hostPeer.udpTokenHex
+		hostStyle := hostPeer.wireStyle
 		rm.mu.Unlock()
 
-		_ = hostPeer.writeText(map[string]any{
-			"type":                "room_ready",
-			"roomId":              boundRoomID,
-			"peerJoined":          true,
-			"peerPunchAddress":    punch,
-			"peerPublicKeyBase64": pubKey,
-		})
-		_ = peer.writeText(map[string]any{
-			"type":                "room_ready",
-			"roomId":              boundRoomID,
-			"peerJoined":          true,
-			"peerPunchAddress":    hostPunch,
-			"peerPublicKeyBase64": hostPub,
-		})
+		_ = hostPeer.writeText(h.buildReadyPayload(
+			hostStyle,
+			boundRoomID,
+			true,
+			punch,
+			altPunches,
+			pubKey,
+			hostToken,
+		))
+		_ = peer.writeText(h.buildReadyPayload(
+			style,
+			boundRoomID,
+			true,
+			hostPunch,
+			hostAlt,
+			hostPub,
+			clientToken,
+		))
 	}
+}
+
+func (h *relayHub) buildReadyPayload(
+	style string,
+	id string,
+	peerJoined bool,
+	peerPunch string,
+	peerAlt []string,
+	peerPubKey string,
+	udpToken string,
+) map[string]any {
+	readyType := "session_ready"
+	idField := "sessionId"
+	if style == "legacy" {
+		readyType = "room_ready"
+		idField = "roomId"
+	}
+	payload := map[string]any{
+		"type":                        readyType,
+		idField:                       id,
+		"peerJoined":                  peerJoined,
+		"peerPunchAddress":            peerPunch,
+		"peerAlternatePunchAddresses": peerAlt,
+		"peerPublicKeyBase64":         peerPubKey,
+		"maxFrameBytes":               maxFrameBytes,
+	}
+	if h.udpPublicAddr != "" && udpToken != "" {
+		payload["udpRelayAddress"] = h.udpPublicAddr
+		payload["udpRelayToken"] = udpToken
+	}
+	return payload
+}
+
+func extractSessionID(msg map[string]any) string {
+	if raw, ok := msg["sessionId"].(string); ok && raw != "" {
+		return strings.ToUpper(strings.TrimSpace(raw))
+	}
+	raw, _ := msg["roomId"].(string)
+	return strings.ToUpper(strings.TrimSpace(raw))
+}
+
+func extractAltAddresses(raw any) []string {
+	items, ok := raw.([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		if s, ok := it.(string); ok && len(s) > 0 && len(s) <= 128 {
+			out = append(out, s)
+			if len(out) >= 4 {
+				break
+			}
+		}
+	}
+	return out
+}
+
+func fullCode(style string) string {
+	if style == "legacy" {
+		return "ROOM_FULL"
+	}
+	return "SESSION_FULL"
+}
+
+func notFoundCode(style string) string {
+	if style == "legacy" {
+		return "ROOM_NOT_FOUND"
+	}
+	return "SESSION_NOT_FOUND"
 }
 
 func randomChallenge() string {
@@ -320,7 +573,35 @@ func envInt64(key string, fallback int64) int64 {
 }
 
 func main() {
-	hub := newRelayHub()
+	udpPort := strings.TrimSpace(os.Getenv("UDP_PORT"))
+	if udpPort == "" {
+		udpPort = defaultUdpPort
+	}
+	udpPublicAddr := strings.TrimSpace(os.Getenv("UDP_PUBLIC_ADDR"))
+	var udpConn *net.UDPConn
+	if udpPort != "0" && udpPort != "-1" {
+		addr, err := net.ResolveUDPAddr("udp", ":"+udpPort)
+		if err != nil {
+			log.Fatalf("Failed to resolve UDP port %s: %v", udpPort, err)
+		}
+		c, err := net.ListenUDP("udp", addr)
+		if err != nil {
+			log.Fatalf("Failed to bind UDP relay port %s: %v", udpPort, err)
+		}
+		_ = c.SetReadBuffer(udpSocketBuffer)
+		_ = c.SetWriteBuffer(udpSocketBuffer)
+		udpConn = c
+		if udpPublicAddr == "" {
+			udpPublicAddr = ":" + udpPort
+		}
+		log.Printf("aShell You UDP fast-forward relay listening on :%s (advertised as %s)", udpPort, udpPublicAddr)
+	}
+
+	hub := newRelayHub(udpPublicAddr)
+	if udpConn != nil {
+		go hub.startUdpLoop(udpConn)
+	}
+
 	ipLimiter := rate.NewLimiter(rate.Every(100*time.Millisecond), 30)
 
 	mux := http.NewServeMux()

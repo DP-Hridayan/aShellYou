@@ -29,9 +29,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 private const val MAX_CHUNK_BYTES = 1120
-private const val RETRANSMIT_TICK_MS = 15L
+private const val RETRANSMIT_TICK_MS = 10L
+private const val ACK_COALESCE_INTERVAL = 4
 private const val UDP_BUFFER_BYTES = 2048
-private const val UDP_SOCKET_BUFFER_BYTES = 512 * 1024
+private const val UDP_SOCKET_BUFFER_BYTES = 1024 * 1024
 private const val PUNCH_BURST_COUNT = 8
 private const val PUNCH_INTERVAL_MS = 150L
 private const val POLL_INTERVAL_MS = 10L
@@ -49,7 +50,10 @@ class KcpP2pTransport(
     initialPeer: InetSocketAddress,
     private val authenticator: PreKcpPacketAuthenticator,
     @Suppress("UNUSED_PARAMETER") conversationId: Int = 0,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val punchCandidates: List<InetSocketAddress> = listOf(initialPeer),
+    override val mode: InternetAdbTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP,
+    private val relayRoutingPrefix: ByteArray? = null
 ) : TunnelTransport {
 
     private val openFlag = AtomicBoolean(true)
@@ -60,10 +64,9 @@ class KcpP2pTransport(
     private val incomingChannel = Channel<ByteArray>(Channel.UNLIMITED)
     private val ackWakeup = Channel<Unit>(Channel.CONFLATED)
     private val arq = KcpArqState()
+    private val ackTracker = CoalescedAckTracker(ACK_COALESCE_INTERVAL)
     private var tickJob: Job? = null
     private var recvJob: Job? = null
-
-    override val mode: InternetAdbTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP
 
     override val isOpen: Boolean
         get() = openFlag.get() && !closingFlag.get() && !socket.isClosed
@@ -80,10 +83,12 @@ class KcpP2pTransport(
 
     suspend fun awaitHolePunch(timeoutMs: Long): Boolean {
         start()
+        val targets = punchCandidates.ifEmpty { listOf(peerAddress.get()) }
         val confirmed = withTimeoutOrNull(timeoutMs) {
+            val punchSeg = arq.buildControlSegment(SEG_TYPE_PUNCH, 0)
             repeat(PUNCH_BURST_COUNT) {
                 if (punchConfirmed.get()) return@withTimeoutOrNull true
-                sendRawSegment(arq.buildControlSegment(SEG_TYPE_PUNCH, 0))
+                targets.forEach { target -> sendRawSegmentTo(punchSeg, target) }
                 delay(PUNCH_INTERVAL_MS)
             }
             while (!punchConfirmed.get() && isOpen) {
@@ -168,11 +173,20 @@ class KcpP2pTransport(
         return created
     }
 
-    private fun sendRawSegment(segmentBytes: ByteArray) {
+    private fun sendRawSegment(segmentBytes: ByteArray) = sendRawSegmentTo(segmentBytes, peerAddress.get())
+
+    private fun sendRawSegmentTo(segmentBytes: ByteArray, target: InetSocketAddress) {
         if (!openFlag.get() || socket.isClosed) return
-        val target = peerAddress.get()
         val sealed = authenticator.seal(segmentBytes)
-        runQuietly { socket.send(DatagramPacket(sealed, sealed.size, target)) }
+        val wire = if (relayRoutingPrefix == null || relayRoutingPrefix.isEmpty()) {
+            sealed
+        } else {
+            ByteArray(relayRoutingPrefix.size + sealed.size).apply {
+                System.arraycopy(relayRoutingPrefix, 0, this, 0, relayRoutingPrefix.size)
+                System.arraycopy(sealed, 0, this, relayRoutingPrefix.size, sealed.size)
+            }
+        }
+        runQuietly { socket.send(DatagramPacket(wire, wire.size, target)) }
     }
 
     private fun receiveUdpLoop() {
@@ -211,7 +225,9 @@ class KcpP2pTransport(
 
         val outcome = arq.processSegment(type, seq, peerAck, buf)
         ackWakeup.trySend(Unit)
-        outcome.ackWire?.let(::sendRawSegment)
+        outcome.ackWire?.let { wire ->
+            ackTracker.recordAndMaybeEmit(wire, arq.hasOutOfOrderGap())?.let(::sendRawSegment)
+        }
         outcome.fastRetransmitWire?.let(::sendRawSegment)
         outcome.completedFrames.forEach { incomingChannel.trySend(it) }
     }
@@ -219,6 +235,7 @@ class KcpP2pTransport(
     private suspend fun retransmitLoop() {
         while (scope.isActive && openFlag.get()) {
             delay(RETRANSMIT_TICK_MS)
+            ackTracker.takePending()?.let(::sendRawSegment)
             arq.dueRetransmissions(System.currentTimeMillis()).forEach(::sendRawSegment)
         }
     }

@@ -6,5 +6,5 @@ RUN go mod tidy && CGO_ENABLED=0 go build -ldflags="-s -w" -o /relay .
 
 FROM gcr.io/distroless/static-debian12
 COPY --from=builder /relay /relay
-EXPOSE 8080
+EXPOSE 8080 8081/udp
 ENTRYPOINT ["/relay"]

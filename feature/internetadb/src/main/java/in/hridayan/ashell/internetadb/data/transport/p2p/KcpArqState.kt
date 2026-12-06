@@ -13,7 +13,7 @@ internal const val SEG_TYPE_CLOSE: Byte = 0x04
 internal const val INITIAL_RTO_MS = 160L
 internal const val MIN_RTO_MS = 85L
 internal const val MAX_RTO_MS = 1000L
-internal const val MAX_IN_FLIGHT_WINDOW = 64
+internal const val MAX_IN_FLIGHT_WINDOW = 256
 internal const val FRAME_LEN_BYTES = 4
 private const val FAST_ACK_THRESHOLD = 3
 private const val RTT_VAR_FACTOR = 4L
@@ -51,6 +51,8 @@ internal class KcpArqState {
     private var srttMs: Long = 0L
     private var rttVarMs: Long = 0L
     private var hasRttSample: Boolean = false
+
+    fun hasOutOfOrderGap(): Boolean = synchronized(lock) { outOfOrderRx.isNotEmpty() }
 
     fun windowSize(): Int = synchronized(lock) { unackedTx.size }
 
@@ -172,6 +174,30 @@ internal class KcpArqState {
             nextExpectedRxSeq++
         }
         return rxAccumulator.drainFrames()
+    }
+}
+
+internal class CoalescedAckTracker(private val intervalSegments: Int) {
+    private val lock = Any()
+    private var pendingAckWire: ByteArray? = null
+    private var count = 0
+
+    fun recordAndMaybeEmit(ackWire: ByteArray, hasOutOfOrderGap: Boolean): ByteArray? = synchronized(lock) {
+        if (hasOutOfOrderGap || ++count >= intervalSegments) {
+            pendingAckWire = null
+            count = 0
+            ackWire
+        } else {
+            pendingAckWire = ackWire
+            null
+        }
+    }
+
+    fun takePending(): ByteArray? = synchronized(lock) {
+        pendingAckWire.also {
+            pendingAckWire = null
+            count = 0
+        }
     }
 }
 

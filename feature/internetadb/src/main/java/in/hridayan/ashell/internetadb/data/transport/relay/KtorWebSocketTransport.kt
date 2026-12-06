@@ -54,6 +54,7 @@ private const val HEALTH_POLL_INTERVAL_MS = 1_500L
 private const val WS_PING_INTERVAL_MS = 20_000L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 400L
 private const val NANOS_PER_MILLI = 1_000_000L
+private const val INCOMING_BINARY_QUEUE_CAPACITY = 32
 
 /** Ktor WebSocket connection wrapping encrypted binary relay frames and JSON signaling control messages. */
 class KtorWebSocketTransport private constructor(
@@ -65,7 +66,7 @@ class KtorWebSocketTransport private constructor(
     private val openFlag = AtomicBoolean(true)
     private val sendMutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
-    private val incomingBinary = Channel<ByteArray>(Channel.UNLIMITED)
+    private val incomingBinary = Channel<ByteArray>(INCOMING_BINARY_QUEUE_CAPACITY)
     private val incomingSignals = Channel<RelaySignalMessage>(Channel.UNLIMITED)
     private val closeDetail = AtomicReference("")
 
@@ -165,9 +166,9 @@ class KtorWebSocketTransport private constructor(
         }
     }
 
-    private fun dispatchIncomingFrame(frame: Frame): Boolean = when (frame) {
+    private suspend fun dispatchIncomingFrame(frame: Frame): Boolean = when (frame) {
         is Frame.Binary -> {
-            incomingBinary.trySend(frame.readBytes())
+            incomingBinary.send(frame.readBytes())
             true
         }
         is Frame.Text -> {

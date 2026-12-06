@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.quality
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 
@@ -12,7 +13,9 @@ data class QualityRequest(
     val viewer: ViewerProfile,
 
     /** The long edge this device's encoder fell back to in an earlier session, if it did. */
-    val encoderLimit: Int?
+    val encoderLimit: Int?,
+    val internetTransportMode: InternetAdbTransportMode? = null,
+    val fallbackToH264: Boolean = false
 )
 
 /**

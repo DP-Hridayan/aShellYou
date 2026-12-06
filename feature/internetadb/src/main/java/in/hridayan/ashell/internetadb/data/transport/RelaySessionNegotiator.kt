@@ -20,12 +20,17 @@ import java.io.IOException
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private const val SESSION_HANDSHAKE_TIMEOUT_MS = 25_000L
 private const val PUNCH_UPGRADE_TIMEOUT_MS = 1800L
+private const val UDP_RELAY_HANDSHAKE_TIMEOUT_MS = 1800L
 private const val IPV4_PORT_PARTS = 2
+private const val HEX_PAIR_CHARS = 2
+private const val UDP_RELAY_TOKEN_BYTES = 8
+private const val HEX_RADIX = 16
 
 internal data class TransportSelectionRequest(
     val relay: KtorWebSocketTransport,
@@ -33,7 +38,11 @@ internal data class TransportSelectionRequest(
     val peerPunchAddress: String,
     val handshake: HandshakeResult,
     val isClient: Boolean,
-    val preference: InternetAdbTransportMode
+    val preference: InternetAdbTransportMode,
+    val peerAlternatePunchAddresses: List<String> = emptyList(),
+    val udpRelayAddress: String = "",
+    val udpRelayToken: String = "",
+    val relayUrl: String = ""
 )
 
 internal class RelaySessionNegotiator(
@@ -65,13 +74,17 @@ internal class RelaySessionNegotiator(
             runQuietly { req.udpSocket?.close() }
             return Result.success(req.relay)
         }
-        val upgraded = attemptKcpUpgrade(req)
-        return when {
-            upgraded != null -> Result.success(upgraded)
-            req.preference == InternetAdbTransportMode.DIRECT_P2P_KCP ->
-                Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("direct_p2p_unavailable")))
-            else -> Result.success(req.relay)
+        val directP2p = attemptKcpUpgrade(req)
+        if (directP2p != null) return Result.success(directP2p)
+
+        if (req.preference == InternetAdbTransportMode.DIRECT_P2P_KCP) {
+            return Result.failure(
+                InternetAdbException(InternetAdbError.TransportDisconnected("direct_p2p_unavailable"))
+            )
         }
+
+        val udpRelay = attemptUdpRelayUpgrade(req)
+        return Result.success(udpRelay ?: req.relay)
     }
 
     fun prepareUdpSocket(enabled: Boolean): DatagramSocket? {
@@ -104,7 +117,7 @@ internal class RelaySessionNegotiator(
         challenge: RelaySignalMessage.PowChallenge
     ): Result<RelaySignalMessage.SessionReady> {
         val nonce = RelayPowSolver.solve(challenge.challenge, challenge.difficultyBits)
-        val retrySignal = attachPowSolution(signal, challenge.challenge, nonce)
+        val retrySignal = withPowSolution(signal, challenge.challenge, nonce)
         relay.sendSignal(retrySignal).getOrElse { return Result.failure(it) }
         return when (val second = awaitControlSignal(relay)) {
             is RelaySignalMessage.SessionReady -> Result.success(second)
@@ -113,16 +126,6 @@ internal class RelaySessionNegotiator(
             )
             else -> Result.failure(InternetAdbException(InternetAdbError.RelayPolicyRejected("pow")))
         }
-    }
-
-    private fun attachPowSolution(
-        signal: RelaySignalMessage,
-        challenge: String,
-        nonce: String
-    ): RelaySignalMessage = when (signal) {
-        is RelaySignalMessage.CreateSession -> signal.copy(powChallenge = challenge, powNonce = nonce)
-        is RelaySignalMessage.JoinSession -> signal.copy(powChallenge = challenge, powNonce = nonce)
-        else -> signal
     }
 
     private suspend fun runHandshakeLoop(
@@ -155,16 +158,50 @@ internal class RelaySessionNegotiator(
     }?.let(session::onMessage) ?: timeoutFailure()
 
     private suspend fun attemptKcpUpgrade(req: TransportSelectionRequest): KcpP2pTransport? {
-        val target = parsePunchEndpoint(req.peerPunchAddress)
+        val candidates = (listOf(req.peerPunchAddress) + req.peerAlternatePunchAddresses)
+            .mapNotNull(::parsePunchEndpoint)
+            .distinct()
         val socket = req.udpSocket
-        if (socket == null || target == null) {
+        if (socket == null || candidates.isEmpty()) {
             runQuietly { socket?.close() }
             return null
         }
         val conv = ByteBuffer.wrap(req.handshake.keys.sessionCookie).order(ByteOrder.BIG_ENDIAN).int
         val auth = PreKcpPacketAuthenticator(req.handshake.keys.preKcpKey, req.handshake.keys.sessionCookie)
-        val kcp = KcpP2pTransport(socket, target, auth, conv, ioDispatcher)
+        val kcp = KcpP2pTransport(
+            socket = socket,
+            initialPeer = candidates.first(),
+            authenticator = auth,
+            conversationId = conv,
+            ioDispatcher = ioDispatcher,
+            punchCandidates = candidates,
+            mode = InternetAdbTransportMode.DIRECT_P2P_KCP
+        )
         return if (kcp.awaitHolePunch(PUNCH_UPGRADE_TIMEOUT_MS)) {
+            kcp
+        } else {
+            kcp.close()
+            null
+        }
+    }
+
+    private suspend fun attemptUdpRelayUpgrade(req: TransportSelectionRequest): KcpP2pTransport? {
+        val endpoint = resolveUdpRelayEndpoint(req.relayUrl, req.udpRelayAddress) ?: return null
+        val token = decodeHexToken(req.udpRelayToken) ?: return null
+        val relaySocket = prepareUdpSocket(enabled = true) ?: return null
+        val conv = ByteBuffer.wrap(req.handshake.keys.sessionCookie).order(ByteOrder.BIG_ENDIAN).int
+        val auth = PreKcpPacketAuthenticator(req.handshake.keys.preKcpKey, req.handshake.keys.sessionCookie)
+        val kcp = KcpP2pTransport(
+            socket = relaySocket,
+            initialPeer = endpoint,
+            authenticator = auth,
+            conversationId = conv,
+            ioDispatcher = ioDispatcher,
+            punchCandidates = listOf(endpoint),
+            mode = InternetAdbTransportMode.UDP_RELAY,
+            relayRoutingPrefix = token
+        )
+        return if (kcp.awaitHolePunch(UDP_RELAY_HANDSHAKE_TIMEOUT_MS)) {
             kcp
         } else {
             kcp.close()
@@ -179,25 +216,74 @@ internal class RelaySessionNegotiator(
                 it is RelaySignalMessage.ServerError
         }
 
-    private fun parsePunchEndpoint(encoded: String): InetSocketAddress? {
-        if (encoded.isBlank()) return null
-        return try {
-            if (encoded.startsWith("[")) {
-                val closeIdx = encoded.indexOf(']')
-                if (closeIdx <= 1) return null
-                val host = encoded.substring(1, closeIdx)
-                val port = encoded.substring(closeIdx + IPV4_PORT_PARTS).toInt()
-                InetSocketAddress(InetAddress.getByName(host), port)
-            } else {
-                val parts = encoded.split(':')
-                if (parts.size != IPV4_PORT_PARTS) return null
-                InetSocketAddress(InetAddress.getByName(parts[0]), parts[1].toInt())
-            }
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
+    internal fun parsePunchEndpoint(encoded: String): InetSocketAddress? =
+        parsePunchEndpointAddr(encoded)
+
+    internal fun resolveUdpRelayEndpoint(relayUrl: String, udpRelayAddress: String): InetSocketAddress? =
+        resolveUdpRelayAddr(relayUrl, udpRelayAddress)
 
     private fun <T> timeoutFailure(): Result<T> =
         Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("timeout")))
+}
+
+private fun withPowSolution(
+    signal: RelaySignalMessage,
+    challenge: String,
+    nonce: String
+): RelaySignalMessage = when (signal) {
+    is RelaySignalMessage.CreateSession -> signal.copy(powChallenge = challenge, powNonce = nonce)
+    is RelaySignalMessage.JoinSession -> signal.copy(powChallenge = challenge, powNonce = nonce)
+    else -> signal
+}
+
+private fun parsePunchEndpointAddr(encoded: String): InetSocketAddress? {
+    if (encoded.isBlank()) return null
+    return try {
+        if (encoded.startsWith("[")) {
+            val closeIdx = encoded.indexOf(']')
+            val portStart = closeIdx + IPV4_PORT_PARTS
+            if (closeIdx <= 1 || portStart > encoded.length || encoded[closeIdx + 1] != ':') return null
+            val host = encoded.substring(1, closeIdx)
+            val port = encoded.substring(portStart).toInt()
+            InetSocketAddress(InetAddress.getByName(host), port)
+        } else {
+            val parts = encoded.split(':')
+            if (parts.size != IPV4_PORT_PARTS || parts[0].isBlank()) return null
+            InetSocketAddress(InetAddress.getByName(parts[0]), parts[1].toInt())
+        }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+private fun resolveUdpRelayAddr(relayUrl: String, udpRelayAddress: String): InetSocketAddress? {
+    val raw = udpRelayAddress.trim()
+    val hostPort = when {
+        raw.isEmpty() -> null
+        !raw.startsWith(":") -> parsePunchEndpointAddr(raw)
+        else -> {
+            val port = raw.substring(1).toIntOrNull()?.takeIf { it in 1..65_535 }
+            val host = runCatching { URI(relayUrl).host }.getOrNull()?.takeIf { it.isNotBlank() }
+            if (port != null && host != null) {
+                runCatching { InetSocketAddress(InetAddress.getByName(host), port) }.getOrNull()
+            } else {
+                null
+            }
+        }
+    }
+    return hostPort
+}
+
+private fun decodeHexToken(hex: String): ByteArray? {
+    val trimmed = hex.trim()
+    if (trimmed.length != UDP_RELAY_TOKEN_BYTES * HEX_PAIR_CHARS) return null
+    return try {
+        ByteArray(UDP_RELAY_TOKEN_BYTES) { idx ->
+            trimmed.substring(idx * HEX_PAIR_CHARS, idx * HEX_PAIR_CHARS + HEX_PAIR_CHARS)
+                .toInt(HEX_RADIX)
+                .toByte()
+        }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 }

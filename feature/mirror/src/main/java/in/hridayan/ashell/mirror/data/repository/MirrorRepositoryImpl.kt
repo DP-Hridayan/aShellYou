@@ -67,7 +67,12 @@ private enum class SessionOutcome { FINISHED, TRANSPORT_LOST }
 
 /** A server that was started, or the outcome that prevented it. */
 private sealed interface ServerLaunch {
-    data class Started(val server: ServerProcess, val scid: Int, val includeAudio: Boolean) : ServerLaunch
+    data class Started(
+        val server: ServerProcess,
+        val scid: Int,
+        val includeAudio: Boolean,
+        val initialBitRate: Int
+    ) : ServerLaunch
     data class Stopped(val outcome: SessionOutcome) : ServerLaunch
 }
 
@@ -205,7 +210,12 @@ class MirrorRepositoryImpl @Inject constructor(
 
         _state.value = MirrorState.Starting(StartStep.CONNECTING, serverAlreadyDeployed)
         _audioStatus.value = if (options.audioEnabled) AudioStatus.Starting else AudioStatus.Off
-        return ServerLaunch.Started(ServerProcess(server), scid, includeAudio = options.audioEnabled)
+        return ServerLaunch.Started(
+            server = ServerProcess(server),
+            scid = scid,
+            includeAudio = options.audioEnabled,
+            initialBitRate = options.videoBitRate
+        )
     }
 
     /** Reads the server's log for the whole session while connecting to it and streaming. */
@@ -214,29 +224,20 @@ class MirrorRepositoryImpl @Inject constructor(
         channel: ExternalDeviceChannel,
         launch: ServerLaunch.Started
     ): SessionOutcome = coroutineScope {
-        val signals = SessionSignalTracker(
-            onInjectionDenied = {
-                streamer.disableInput()
-                updateStreaming { it.copy(isControlAvailable = false) }
-            },
-            onAudioReasonRefined = { reason ->
-                _audioStatus.update { current ->
-                    if (current is AudioStatus.Unavailable) AudioStatus.Unavailable(reason) else current
-                }
-            }
-        )
+        val signals = createSessionSignals(streamer, _audioStatus) {
+            updateStreaming { it.copy(isControlAvailable = false) }
+        }
         val serverExited = CompletableDeferred<Unit>()
         val logReader = launch(ioDispatcher) {
             launch.server.pumpLogs(signals::onSignal)
             serverExited.complete(Unit)
         }
-
         try {
             val sockets = connectMirrorSockets(connector, channel, launch, serverExited, ioDispatcher)
             if (sockets == null) {
                 endFromServer(channel, launch.server, signals, connecting = true)
             } else {
-                streamThenEnd(transport, channel, sockets, launch.server, signals, serverExited)
+                streamThenEnd(transport, channel, sockets, launch, signals, serverExited)
             }
         } finally {
             logReader.cancel()
@@ -247,7 +248,7 @@ class MirrorRepositoryImpl @Inject constructor(
         transport: ExternalDeviceTransport,
         channel: ExternalDeviceChannel,
         sockets: ScrcpySockets,
-        server: ServerProcess,
+        launch: ServerLaunch.Started,
         signals: SessionSignalTracker,
         serverExited: CompletableDeferred<Unit>
     ): SessionOutcome {
@@ -260,7 +261,8 @@ class MirrorRepositoryImpl @Inject constructor(
                 },
                 onSession = { size -> updateStreaming { it.copy(videoSize = size) } },
                 onAudioStatus = { status -> _audioStatus.value = signals.resolveAudioStatus(status) },
-                onStats = { _stats.value = it }
+                onStats = { _stats.value = it },
+                initialBitRate = launch.initialBitRate
             )
         } finally {
             _stats.value = null
@@ -269,7 +271,7 @@ class MirrorRepositoryImpl @Inject constructor(
 
         if (error != null) return fail(channel, error)
         if (channel.isConnected) withTimeoutOrNull(SERVER_EXIT_GRACE_MS) { serverExited.await() }
-        return endFromServer(channel, server, signals, connecting = false)
+        return endFromServer(channel, launch.server, signals, connecting = false)
     }
 
     private fun endFromServer(
@@ -297,6 +299,22 @@ class MirrorRepositoryImpl @Inject constructor(
         _state.update { current -> if (current is MirrorState.Streaming) transform(current) else current }
     }
 }
+
+private fun createSessionSignals(
+    streamer: MirrorStreamer,
+    audioStatus: MutableStateFlow<AudioStatus>,
+    onControlDisabled: () -> Unit
+): SessionSignalTracker = SessionSignalTracker(
+    onInjectionDenied = {
+        streamer.disableInput()
+        onControlDisabled()
+    },
+    onAudioReasonRefined = { reason ->
+        audioStatus.update { current ->
+            if (current is AudioStatus.Unavailable) AudioStatus.Unavailable(reason) else current
+        }
+    }
+)
 
 private suspend fun connectMirrorSockets(
     connector: ScrcpySocketConnector,

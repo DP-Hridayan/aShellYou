@@ -225,7 +225,7 @@ internal class InternetAdbHostCoordinator(
         val pref = transportPrefFor(preferDirectP2p)
         val policy = hostController.currentAuthPolicy(trustedPeers.getAllKeys(), deviceName)
         val authSession = hybridTransport.acceptSingleClient(
-            HostAcceptRequest(reg, ready.peerPunchAddress, sessionId, identity, policy, pref)
+            ready.toHostAcceptRequest(reg, sessionId, identity, policy, pref, currentRelayUrl)
         ).getOrElse {
             hostController.recordFailedAuthAttempt()
             return hostController.canAcceptHandshakeAttempt()
@@ -245,6 +245,26 @@ internal class InternetAdbHostCoordinator(
 
 private fun transportPrefFor(preferDirectP2p: Boolean): InternetAdbTransportMode =
     if (preferDirectP2p) InternetAdbTransportMode.AUTO_HYBRID else InternetAdbTransportMode.WEBSOCKET_RELAY
+
+private fun RelaySignalMessage.SessionReady.toHostAcceptRequest(
+    reg: HostSessionRegistration,
+    sessionId: String,
+    identity: DeviceIdentity,
+    policy: `in`.hridayan.ashell.internetadb.data.crypto.HostAuthPolicy,
+    pref: InternetAdbTransportMode,
+    relayUrl: String
+) = HostAcceptRequest(
+    registration = reg,
+    peerPunchAddress = peerPunchAddress,
+    sessionId = sessionId,
+    localIdentity = identity,
+    authPolicy = policy,
+    preference = pref,
+    peerAlternatePunchAddresses = peerAlternatePunchAddresses,
+    udpRelayAddress = udpRelayAddress,
+    udpRelayToken = udpRelayToken,
+    relayUrl = relayUrl
+)
 
 private suspend fun HybridTunnelTransport.refreshHostOrFail(
     currentReg: HostSessionRegistration?,

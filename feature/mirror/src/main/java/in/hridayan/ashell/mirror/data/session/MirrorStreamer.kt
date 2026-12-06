@@ -2,6 +2,8 @@ package `in`.hridayan.ashell.mirror.data.session
 
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.logging.AppLogger
 import `in`.hridayan.ashell.mirror.data.audio.AudioOutputFactory
 import `in`.hridayan.ashell.mirror.data.audio.AudioStreamReader
@@ -17,6 +19,7 @@ import `in`.hridayan.ashell.mirror.domain.model.MirrorError
 import `in`.hridayan.ashell.mirror.domain.model.StreamStats
 import `in`.hridayan.ashell.mirror.domain.model.VideoOutput
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
+import `in`.hridayan.ashell.mirror.domain.quality.AdaptiveBitrateController
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,10 +31,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 private const val STATS_INTERVAL_MS = 1_000L
-private const val LOCAL_MAX_PENDING_PACKETS = 8
-private const val INTERNET_MAX_PENDING_PACKETS = 24
+private const val LOCAL_MAX_PENDING_PACKETS = 4
+private const val INTERNET_MAX_PENDING_PACKETS = 4
 private const val LOCAL_KEYFRAME_INTERVAL_MS = 1_000L
-private const val INTERNET_KEYFRAME_INTERVAL_MS = 2_500L
+private const val INTERNET_KEYFRAME_INTERVAL_MS = 5_000L
 
 /**
  * Moves video and optional audio from the device and input from the screen to the device, for one
@@ -78,18 +81,24 @@ class MirrorStreamer(
         onDeviceName: (String) -> Unit,
         onSession: (VideoSize) -> Unit,
         onAudioStatus: (AudioStatus) -> Unit,
-        onStats: (StreamStats) -> Unit
+        onStats: (StreamStats) -> Unit,
+        initialBitRate: Int = 0
     ): MirrorError? = coroutineScope {
         val decoderError = AtomicReference<Throwable?>(null)
         val counters = StreamCounters()
         val activeRenderer = createRenderer(transport, decoderError, counters)
         val reader = VideoStreamReader(activeRenderer, decoderError, onDeviceName, onSession)
+        val abr = if (transport == ExternalDeviceTransport.INTERNET_ADB && initialBitRate > 0) {
+            AdaptiveBitrateController(initialBitRate = initialBitRate, maxBitRate = initialBitRate)
+        } else {
+            null
+        }
 
         renderer = activeRenderer
         activeRenderer.setSurface(videoOutput.surfaceOrNull())
         val control = launch { controlLink.pump(sockets.control) }
         val audioJob = launchAudio(transport, sockets.audio, onAudioStatus)
-        val sampler = launchStats(counters, onStats)
+        val sampler = launchStats(counters, abr, onStats)
 
         try {
             withContext(ioDispatcher) { reader.read(sockets.video) }
@@ -117,11 +126,22 @@ class MirrorStreamer(
         return launch(ioDispatcher) { audioReader.read(audioStream) }
     }
 
-    private fun CoroutineScope.launchStats(counters: StreamCounters, onStats: (StreamStats) -> Unit): Job =
+    private fun CoroutineScope.launchStats(
+        counters: StreamCounters,
+        abr: AdaptiveBitrateController?,
+        onStats: (StreamStats) -> Unit
+    ): Job =
         launch {
             while (isActive) {
                 delay(STATS_INTERVAL_MS)
-                onStats(counters.drain())
+                val sample = counters.drain()
+                onStats(sample)
+                if (abr != null) {
+                    val rttMs = (InternetAdbConnection.currentState as? InternetAdbState.Connected)?.rttMs ?: 0L
+                    abr.onSample(sample, rttMs)?.let { targetBitRate ->
+                        send(ControlMessage.SetVideoBitrate(targetBitRate))
+                    }
+                }
             }
         }
 

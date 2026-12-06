@@ -292,6 +292,7 @@ private fun clientNotificationSignature(state: InternetAdbState): Any = when (st
 
 private fun modeLabel(context: Context, mode: InternetAdbTransportMode): String = when (mode) {
     InternetAdbTransportMode.DIRECT_P2P_KCP -> context.getString(R.string.internet_adb_status_p2p)
+    InternetAdbTransportMode.UDP_RELAY -> context.getString(R.string.internet_adb_status_udp_relay)
     InternetAdbTransportMode.WEBSOCKET_RELAY,
     InternetAdbTransportMode.AUTO_HYBRID -> context.getString(R.string.internet_adb_status_relay)
 }

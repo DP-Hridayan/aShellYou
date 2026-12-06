@@ -17,6 +17,7 @@ interface PeerAttachment {
   role: "host" | "client" | "unregistered";
   pubKey: string;
   punchAddress: string;
+  alternatePunchAddresses: string[];
   bytesRelayed: number;
   powChallenge: string;
   powVerified: boolean;
@@ -186,6 +187,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
       role: "unregistered",
       pubKey: "",
       punchAddress: "",
+      alternatePunchAddresses: [],
       bytesRelayed: 0,
       powChallenge: powPreverified ? "" : crypto.randomUUID(),
       powVerified: powPreverified,
@@ -201,6 +203,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
       role: "unregistered",
       pubKey: "",
       punchAddress: "",
+      alternatePunchAddresses: [],
       bytesRelayed: 0,
       powChallenge: crypto.randomUUID(),
       powVerified: false,
@@ -333,14 +336,33 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     const pubKey = String(msg.peerPublicKeyBase64 ?? "");
     const sessionId = extractSessionId(msg);
     const punchAddress = String(msg.punchAddress ?? "");
+    const alternatePunchAddresses = extractAlternatePunchAddresses(msg.alternatePunchAddresses);
     const ttlMs = Number.parseInt(this.env.SESSION_TTL_MS || this.env.ROOM_TTL_MS || "900000", 10);
 
     if (isCreate) {
-      await this.handleCreateSession(ws, meta, style, sessionId, pubKey, punchAddress, ttlMs);
+      await this.handleCreateSession(
+        ws,
+        meta,
+        style,
+        sessionId,
+        pubKey,
+        punchAddress,
+        alternatePunchAddresses,
+        ttlMs
+      );
       return;
     }
 
-    await this.handleJoinSession(ws, meta, style, sessionId, pubKey, punchAddress, ttlMs);
+    await this.handleJoinSession(
+      ws,
+      meta,
+      style,
+      sessionId,
+      pubKey,
+      punchAddress,
+      alternatePunchAddresses,
+      ttlMs
+    );
   }
 
   private async handleStopSession(ws: WebSocket, meta: PeerAttachment): Promise<void> {
@@ -369,6 +391,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     sessionId: string,
     pubKey: string,
     punchAddress: string,
+    alternatePunchAddresses: string[],
     ttlMs: number
   ): Promise<void> {
     if (!VALID_SESSION_ID.test(sessionId)) {
@@ -393,6 +416,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     meta.role = "host";
     meta.pubKey = pubKey;
     meta.punchAddress = punchAddress;
+    meta.alternatePunchAddresses = alternatePunchAddresses;
     meta.wireStyle = style;
     ws.serializeAttachment(meta);
     await this.ctx.storage.setAlarm(Date.now() + ttlMs);
@@ -404,7 +428,8 @@ export class SessionHubDurableObject extends DurableObject<Env> {
       sessionId,
       clientAttachment !== null,
       clientAttachment?.punchAddress ?? "",
-      clientAttachment?.pubKey ?? ""
+      clientAttachment?.pubKey ?? "",
+      clientAttachment?.alternatePunchAddresses ?? []
     );
   }
 
@@ -415,6 +440,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     sessionId: string,
     pubKey: string,
     punchAddress: string,
+    alternatePunchAddresses: string[],
     ttlMs: number
   ): Promise<void> {
     const hostEntry = this.findSocketAndAttachmentByRole("host");
@@ -439,12 +465,29 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     meta.role = "client";
     meta.pubKey = pubKey;
     meta.punchAddress = punchAddress;
+    meta.alternatePunchAddresses = alternatePunchAddresses;
     meta.wireStyle = style;
     ws.serializeAttachment(meta);
     await this.ctx.storage.setAlarm(Date.now() + ttlMs);
 
-    sendReady(hostEntry.socket, hostEntry.meta.wireStyle, sessionId, true, punchAddress, pubKey);
-    sendReady(ws, style, sessionId, true, hostEntry.meta.punchAddress, hostEntry.meta.pubKey);
+    sendReady(
+      hostEntry.socket,
+      hostEntry.meta.wireStyle,
+      sessionId,
+      true,
+      punchAddress,
+      pubKey,
+      alternatePunchAddresses
+    );
+    sendReady(
+      ws,
+      style,
+      sessionId,
+      true,
+      hostEntry.meta.punchAddress,
+      hostEntry.meta.pubKey,
+      hostEntry.meta.alternatePunchAddresses ?? []
+    );
   }
 
   async alarm(): Promise<void> {
@@ -499,13 +542,19 @@ function sendError(
   });
 }
 
+function extractAlternatePunchAddresses(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 128).slice(0, 4);
+}
+
 function sendReady(
   ws: WebSocket,
   style: WireStyle,
   sessionId: string,
   peerJoined: boolean,
   peerPunchAddress: string,
-  peerPublicKeyBase64: string
+  peerPublicKeyBase64: string,
+  peerAlternatePunchAddresses: string[]
 ): void {
   if (style === "legacy") {
     sendJson(ws, {
@@ -514,6 +563,7 @@ function sendReady(
       peerJoined,
       peerPunchAddress,
       peerPublicKeyBase64,
+      peerAlternatePunchAddresses,
     });
     return;
   }
@@ -523,6 +573,7 @@ function sendReady(
     peerJoined,
     peerPunchAddress,
     peerPublicKeyBase64,
+    peerAlternatePunchAddresses,
   });
 }
 

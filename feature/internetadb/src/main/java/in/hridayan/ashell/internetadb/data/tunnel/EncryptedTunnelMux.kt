@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Socket
 import java.nio.ByteBuffer
@@ -36,11 +35,13 @@ import java.util.concurrent.atomic.AtomicLong
 private const val CONTROL_STREAM_ID = 0
 private const val OPEN_STREAM_TIMEOUT_MS = 10_000L
 private const val PING_INTERVAL_MS = 15_000L
+private const val ACTIVE_PING_INTERVAL_MS = 2_000L
 private const val PING_MIN_SPACING_MS = 300L
 private const val HEARTBEAT_TIMEOUT_MS = 45_000L
 private const val CLOSE_NOTICE_TIMEOUT_MS = 500L
 private const val TIMESTAMP_BYTES = 8
 private const val NANOS_PER_MILLI = 1_000_000L
+private const val STREAM_INBOUND_CAPACITY = 64
 
 /** Client-facing logical stream handle backed by [EncryptedTunnelMux]. */
 class MuxStreamHandle internal constructor(
@@ -49,7 +50,7 @@ class MuxStreamHandle internal constructor(
     private val closeRemote: suspend () -> Unit
 ) {
     private val closed = AtomicBoolean(false)
-    internal val inboundQueue = Channel<ByteArray>(Channel.UNLIMITED)
+    internal val inboundQueue = Channel<ByteArray>(STREAM_INBOUND_CAPACITY)
 
     suspend fun write(data: ByteArray): Result<Unit> =
         if (closed.get()) {
@@ -86,6 +87,7 @@ class EncryptedTunnelMux(
     private val openFlag = AtomicBoolean(true)
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val txMutex = Mutex()
+    private val txScheduler = PriorityMuxTxScheduler(openFlag, txMutex, transport, cipher)
     private val nextStreamId = AtomicInteger(1)
     private val lastActivityAtMs = AtomicLong(System.currentTimeMillis())
     private val lastPingSentNano = AtomicLong(0L)
@@ -122,6 +124,7 @@ class EncryptedTunnelMux(
 
     fun start() {
         if (readerJob != null) return
+        txScheduler.start(scope)
         readerJob = scope.launch { consumeIncomingLoop() }
         pingJob = scope.launch { keepalivePingLoop() }
     }
@@ -166,6 +169,7 @@ class EncryptedTunnelMux(
         val err = InternetAdbException(InternetAdbError.TransportDisconnected("Session closed"))
         pendingOpens.values.forEach { it.complete(Result.failure(err)) }
         pendingOpens.clear()
+        txScheduler.shutdown()
         runQuietly { readerJob?.cancel() }
         runQuietly { pingJob?.cancel() }
         if (closeTransportOnClose) transport.close()
@@ -185,16 +189,8 @@ class EncryptedTunnelMux(
         sendFrame(MultiplexedFrame(FrameType.PING, CONTROL_STREAM_ID, payload = stamp))
     }
 
-    internal suspend fun sendFrame(frame: MultiplexedFrame): Result<Unit> = txMutex.withLock {
-        if (!openFlag.get()) {
-            return@withLock Result.failure(
-                InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed"))
-            )
-        }
-        val plain = MultiplexedFrameCodec.encode(frame).getOrElse { return@withLock Result.failure(it) }
-        val sealed = cipher.encrypt(plain).getOrElse { return@withLock Result.failure(it) }
-        transport.sendPacket(sealed)
-    }
+    internal suspend fun sendFrame(frame: MultiplexedFrame): Result<Unit> =
+        txScheduler.enqueueOrSend(frame)
 
     private suspend fun consumeIncomingLoop() {
         transport.incomingPackets.collect { packet ->
@@ -218,12 +214,28 @@ class EncryptedTunnelMux(
         when (frame.type) {
             FrameType.OPEN_STREAM -> hostForwarder.openStreamSocket(frame.streamId)
             FrameType.OPEN_OKAY -> completePendingOpen(frame.streamId)
-            FrameType.OPEN_FAIL -> failPendingOpen(frame.streamId, frame.payload.decodeToString())
-            FrameType.DATA ->
-                clientStreams[frame.streamId]?.inboundQueue?.trySend(frame.payload)
-                    ?: hostForwarder.writeToSocket(frame.streamId, frame.payload)
+            FrameType.OPEN_FAIL -> {
+                val err = mapRemoteErrorCode(frame.payload.decodeToString())
+                _lastRemoteError.value = err
+                pendingOpens.remove(frame.streamId)?.complete(Result.failure(InternetAdbException(err)))
+            }
+            FrameType.DATA -> handleDataFrame(frame)
             FrameType.CLOSE_STREAM -> handleRemoteClose(frame.streamId)
             else -> handleControlFrame(frame)
+        }
+    }
+
+    private suspend fun handleDataFrame(frame: MultiplexedFrame) {
+        val stream = clientStreams[frame.streamId]
+        if (stream == null) {
+            hostForwarder.writeToSocket(frame.streamId, frame.payload)
+            return
+        }
+        try {
+            stream.inboundQueue.send(frame.payload)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 
@@ -249,16 +261,6 @@ class EncryptedTunnelMux(
         }
     }
 
-    private fun failPendingOpen(streamId: Int, code: String) {
-        val error = if (code == HOST_ADBD_OFFLINE_CODE) {
-            InternetAdbError.HostAdbdUnavailable()
-        } else {
-            InternetAdbError.TransportDisconnected(code)
-        }
-        _lastRemoteError.value = error
-        pendingOpens.remove(streamId)?.complete(Result.failure(InternetAdbException(error)))
-    }
-
     private fun handleRemoteClose(streamId: Int) {
         clientStreams.remove(streamId)?.forceCloseLocally()
         hostForwarder.closeSocket(streamId)
@@ -271,16 +273,14 @@ class EncryptedTunnelMux(
             scope.launch { close(notifyPeer = false) }
             return
         }
-        _lastRemoteError.value = when (code) {
-            HOST_ADBD_OFFLINE_CODE -> InternetAdbError.HostAdbdUnavailable()
-            else -> InternetAdbError.TransportDisconnected(code)
-        }
+        _lastRemoteError.value = mapRemoteErrorCode(code)
     }
 
     private suspend fun keepalivePingLoop() {
         sendPingNow(minSpacingMs = 0L)
         while (scope.isActive && openFlag.get()) {
-            delay(PING_INTERVAL_MS)
+            val hasStreams = clientStreams.isNotEmpty() || hostForwarder.activeCount() > 0
+            delay(if (hasStreams) ACTIVE_PING_INTERVAL_MS else PING_INTERVAL_MS)
             if (System.currentTimeMillis() - lastActivityAtMs.get() > HEARTBEAT_TIMEOUT_MS) {
                 _lastRemoteError.compareAndSet(null, InternetAdbError.TransportDisconnected("Peer heartbeat timeout"))
                 close(notifyPeer = false)
@@ -293,6 +293,11 @@ class EncryptedTunnelMux(
     private fun updateStreamCount() {
         _activeStreamCount.value = clientStreams.size + hostForwarder.activeCount()
     }
+}
+
+private fun mapRemoteErrorCode(code: String): InternetAdbError = when (code) {
+    HOST_ADBD_OFFLINE_CODE -> InternetAdbError.HostAdbdUnavailable()
+    else -> InternetAdbError.TransportDisconnected(code)
 }
 
 private fun decodePongRttMs(payload: ByteArray): Long? {

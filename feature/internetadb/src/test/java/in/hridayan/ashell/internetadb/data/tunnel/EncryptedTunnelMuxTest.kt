@@ -233,14 +233,14 @@ class EncryptedTunnelMuxTest {
         assertEquals(0, toAdbd.size())
 
         val wrtePayload = ByteArray(8 * 1024) { 0x2A }
-        repeat(10) {
+        repeat(26) {
             pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 7, 11, wrtePayload))
         }
-        assertEquals(8 * 24, toAdbd.size())
+        assertEquals(24 * 24, toAdbd.size())
         toAdbd.reset()
 
         val clientOkay = adbPacket(0x59414b4f, 11, 7)
-        repeat(8) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
+        repeat(24) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
         assertEquals(0, toAdbd.size())
 
         pipeliner.writeClientBytes(toAdbd, clientOkay)
@@ -331,6 +331,51 @@ class EncryptedTunnelMuxTest {
             forwarder.cancel()
             clientMux.close()
             hostMux.close()
+        }
+    }
+
+    @Test
+    fun `high priority control frames preempt queued bulk data frames`() = runBlocking {
+        val keys = testKeys()
+        val c2h = Channel<ByteArray>(Channel.UNLIMITED)
+        val h2c = Channel<ByteArray>(Channel.UNLIMITED)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val sentTypes = mutableListOf<`in`.hridayan.ashell.internetadb.domain.model.FrameType>()
+        val gatedTransport = object : TunnelTransport {
+            override val mode = InternetAdbTransportMode.WEBSOCKET_RELAY
+            override val isOpen = true
+            override val incomingPackets: Flow<ByteArray> = h2c.receiveAsFlow()
+            override suspend fun sendPacket(data: ByteArray): Result<Unit> {
+                gate.await()
+                val plain = EncryptedFrameCipher.forHost(keys).decrypt(data).getOrThrow()
+                val frame = `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec.decode(plain).getOrThrow()
+                sentTypes += frame.type
+                c2h.send(data)
+                return Result.success(Unit)
+            }
+            override suspend fun close() { h2c.close() }
+        }
+        val mux = EncryptedTunnelMux(
+            transport = gatedTransport,
+            cipher = EncryptedFrameCipher.forClient(keys),
+            localTcpConnector = null,
+            closeTransportOnClose = false,
+            ioDispatcher = Dispatchers.IO
+        )
+        try {
+            mux.start()
+            val d1 = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA, 1, payload = ByteArray(100))) }
+            val d2 = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA, 1, payload = ByteArray(100))) }
+            kotlinx.coroutines.delay(50)
+            val pingJob = launch { mux.sendFrame(`in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(`in`.hridayan.ashell.internetadb.domain.model.FrameType.PING, 0, payload = ByteArray(8))) }
+            kotlinx.coroutines.delay(50)
+            gate.complete(Unit)
+            d1.join(); d2.join(); pingJob.join()
+
+            val pingIndex = sentTypes.indexOf(`in`.hridayan.ashell.internetadb.domain.model.FrameType.PING)
+            assertTrue("PING ($sentTypes) should preempt queued DATA frames", pingIndex in 0..1)
+        } finally {
+            mux.close(notifyPeer = false)
         }
     }
 

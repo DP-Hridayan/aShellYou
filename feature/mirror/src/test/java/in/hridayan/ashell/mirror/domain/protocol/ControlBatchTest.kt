@@ -64,10 +64,44 @@ class ControlBatchTest {
         assertArrayEquals(expected, ControlBatch.encode(messages))
     }
 
-    private fun touch(action: Int, pointer: Long, x: Int) = ControlMessage.InjectTouch(
+    @Test
+    fun `timed swipe run spanning 12ms or more keeps intermediate trajectory points`() {
+        val swipe = listOf(
+            touch(InputAction.MOVE, pointer = 0, x = 10, eventTimeMs = 100L),
+            touch(InputAction.MOVE, pointer = 0, x = 30, eventTimeMs = 115L),
+            touch(InputAction.MOVE, pointer = 0, x = 60, eventTimeMs = 130L),
+            touch(InputAction.MOVE, pointer = 0, x = 90, eventTimeMs = 145L),
+            touch(InputAction.MOVE, pointer = 0, x = 130, eventTimeMs = 160L),
+            touch(InputAction.UP, pointer = 0, x = 130, eventTimeMs = 165L)
+        )
+
+        val coalesced = ControlBatch.coalesce(swipe)
+
+        assertEquals(4, coalesced.size)
+        assertEquals(InputAction.UP, (coalesced.last() as ControlMessage.InjectTouch).action)
+        assertEquals(130, (coalesced[coalesced.lastIndex - 1] as ControlMessage.InjectTouch).position.x)
+        assertEquals(160L, (coalesced[coalesced.lastIndex - 1] as ControlMessage.InjectTouch).eventTimeMs)
+    }
+
+    @Test
+    fun `relative timing stamps sequential touch deltas across batches`() {
+        val batch = listOf(
+            touch(InputAction.MOVE, pointer = 0, x = 50, eventTimeMs = 1040L),
+            touch(InputAction.UP, pointer = 0, x = 80, eventTimeMs = 1075L)
+        )
+
+        val (timed, lastMs) = ControlBatch.withRelativeTiming(batch, previousTouchEventMs = 1000L)
+
+        assertEquals(1075L, lastMs)
+        assertEquals(40, (timed[0] as ControlMessage.InjectTouch).deltaMs)
+        assertEquals(35, (timed[1] as ControlMessage.InjectTouch).deltaMs)
+    }
+
+    private fun touch(action: Int, pointer: Long, x: Int, eventTimeMs: Long = 0L) = ControlMessage.InjectTouch(
         action = action,
         pointerId = pointer,
         position = DevicePosition(x, 0, screen),
-        pressure = 1f
+        pressure = 1f,
+        eventTimeMs = eventTimeMs
     )
 }

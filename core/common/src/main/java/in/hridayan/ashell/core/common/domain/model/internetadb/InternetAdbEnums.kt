@@ -17,5 +17,6 @@ enum class InternetAdbRole {
 enum class InternetAdbTransportMode {
     AUTO_HYBRID,
     DIRECT_P2P_KCP,
+    UDP_RELAY,
     WEBSOCKET_RELAY
 }
