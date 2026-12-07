@@ -20,6 +20,7 @@ private const val TYPE_RESET_VIDEO = 17
 private const val TYPE_INJECT_TIMED_TOUCH_EVENT = 100
 private const val TYPE_SET_VIDEO_BITRATE = 101
 private const val TYPE_REQUEST_SYNC_FRAME = 102
+private const val TYPE_SET_VIDEO_CONSTRAINTS = 103
 
 private const val MAX_TOUCH_DELTA_MS = 65_535
 
@@ -74,6 +75,13 @@ object ControlMessageEncoder {
 
             is ControlMessage.SetVideoBitrate -> {
                 writeByte(TYPE_SET_VIDEO_BITRATE)
+                writeInt(message.bitRate)
+            }
+
+            is ControlMessage.SetVideoConstraints -> {
+                writeByte(TYPE_SET_VIDEO_CONSTRAINTS)
+                writeInt(message.maxSize)
+                writeInt(message.maxFps)
                 writeInt(message.bitRate)
             }
 

@@ -35,12 +35,12 @@ public class SurfaceEncoder implements AsyncProcessor {
     // Keep the values in descending order
     private static final int[] MAX_SIZE_FALLBACK = {2560, 1920, 1600, 1280, 1024, 800};
     private static final int MAX_CONSECUTIVE_ERRORS = 3;
-    private static final long STALL_WRITE_THRESHOLD_MS = 750L;
-    private static final long SEVERE_STALL_DROP_THRESHOLD_MS = 1500L;
-    private static final long STALL_COOLDOWN_MS = 2500L;
+    private static final long STALL_WRITE_THRESHOLD_MS = 700L;
+    private static final long SEVERE_STALL_DROP_THRESHOLD_MS = 1400L;
+    private static final long STALL_COOLDOWN_MS = 2000L;
     private static final long MAX_STALL_DROP_WAIT_MS = 1500L;
     private static final int STALL_CONSECUTIVE_REQUIRED = 2;
-    private static final int STALL_MIN_BITRATE = 400_000;
+    private static final int STALL_MIN_BITRATE = 320_000;
 
     private final SurfaceCapture capture;
     private final Streamer streamer;
@@ -52,6 +52,7 @@ public class SurfaceEncoder implements AsyncProcessor {
     private final boolean downsizeOnError;
     private final int minSizeAlignment;
     private final boolean ignoreVideoEncoderConstraints;
+    private final boolean adaptiveStall;
 
     private boolean firstFrameSent;
     private int consecutiveErrors;
@@ -74,12 +75,12 @@ public class SurfaceEncoder implements AsyncProcessor {
         this.downsizeOnError = options.getDownsizeOnError();
         this.minSizeAlignment = options.getMinSizeAlignment();
         this.ignoreVideoEncoderConstraints = options.getIgnoreVideoEncoderConstraints();
+        this.adaptiveStall = options.getAdaptiveStall();
     }
 
     private void streamCapture() throws IOException, ConfigurationException {
         Codec codec = streamer.getCodec();
         MediaCodec mediaCodec = createMediaCodec(codec, encoderName);
-        MediaFormat format = createFormat(codec.getMimeType(), videoBitRate, maxFps, codecOptions);
 
         MediaCodecInfo.VideoCapabilities caps;
         int alignment;
@@ -99,6 +100,7 @@ public class SurfaceEncoder implements AsyncProcessor {
 
         // Do not constrain by the declared video encoder capabilities before encoding actually fails
         videoConstraints = new VideoConstraints(maxSize, alignment, null);
+        captureControl.initDefaultsIfUnset(maxSize, maxFps, videoBitRate);
 
         capture.init(captureControl, videoConstraints);
 
@@ -119,11 +121,19 @@ public class SurfaceEncoder implements AsyncProcessor {
                     resetReasons |= retainedResetReasons;
                     retainedResetReasons = 0;
                 }
+                if (captureControl.consumeConstraintsDirty()) {
+                    int nextMaxSize = captureControl.getTargetMaxSizeOrDefault(maxSize);
+                    videoConstraints = videoConstraints.withMaxSize(nextMaxSize);
+                    capture.applyNewVideoConstraints(videoConstraints);
+                }
 
                 capture.prepare();
                 Size size = capture.getSize();
 
-                format.setInteger(MediaFormat.KEY_BIT_RATE, captureControl.getTargetBitRateOrDefault(videoBitRate));
+                int targetBitRate = captureControl.getTargetBitRateOrDefault(videoBitRate);
+                float targetMaxFps = captureControl.getTargetMaxFpsOrDefault(maxFps);
+                MediaFormat format = createFormat(codec.getMimeType(), targetBitRate, targetMaxFps, codecOptions);
+                format.setInteger(MediaFormat.KEY_BIT_RATE, targetBitRate);
                 format.setInteger(MediaFormat.KEY_WIDTH, size.getWidth());
                 format.setInteger(MediaFormat.KEY_HEIGHT, size.getHeight());
 
@@ -300,15 +310,17 @@ public class SurfaceEncoder implements AsyncProcessor {
                                     && finishMs - lastStallAdjustAtMs >= STALL_COOLDOWN_MS) {
                                 lastStallAdjustAtMs = finishMs;
                                 consecutiveStalls = 0;
-                                int currentBps = captureControl.getTargetBitRateOrDefault(videoBitRate);
-                                int reducedBps = Math.max(STALL_MIN_BITRATE, (int) (currentBps * 0.8));
-                                captureControl.setVideoBitrate(reducedBps);
+                                if (adaptiveStall) {
+                                    int currentBps = captureControl.getTargetBitRateOrDefault(videoBitRate);
+                                    int reducedBps = Math.max(STALL_MIN_BITRATE, (int) (currentBps * 0.8));
+                                    captureControl.setVideoBitrate(reducedBps);
+                                    Ln.d("Write stall (" + writeElapsedMs + " ms); stepped bitrate to " + reducedBps + " bps");
+                                }
                                 if (writeElapsedMs >= SEVERE_STALL_DROP_THRESHOLD_MS) {
                                     dropUntilSyncFrame = true;
                                     dropStartedAtMs = finishMs;
                                     captureControl.requestSyncFrame();
                                 }
-                                Ln.d("Write stall (" + writeElapsedMs + " ms); stepped bitrate to " + reducedBps + " bps");
                             }
                         } else if (writeElapsedMs < STALL_WRITE_THRESHOLD_MS / 2) {
                             consecutiveStalls = 0;

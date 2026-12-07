@@ -36,8 +36,7 @@ private class LinkedFakeTransport(
 
     override suspend fun sendPacket(data: ByteArray): Result<Unit> {
         if (!isOpen) return Result.failure(IllegalStateException("closed"))
-        outboundSink.send(data)
-        return Result.success(Unit)
+        return runCatching { outboundSink.send(data) }
     }
 
     override suspend fun close() {
@@ -236,11 +235,11 @@ class EncryptedTunnelMuxTest {
         repeat(26) {
             pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 7, 11, wrtePayload))
         }
-        assertEquals(12 * 24, toAdbd.size())
+        assertEquals(8 * 24, toAdbd.size())
         toAdbd.reset()
 
         val clientOkay = adbPacket(0x59414b4f, 11, 7)
-        repeat(12) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
+        repeat(8) { pipeliner.writeClientBytes(toAdbd, clientOkay) }
         assertEquals(0, toAdbd.size())
 
         pipeliner.writeClientBytes(toAdbd, clientOkay)
@@ -419,7 +418,8 @@ class EncryptedTunnelMuxTest {
                 v1.join(); v2.join(); ctrl.join()
 
                 val ctrlIdx = sentOrder.indexOfFirst { it.first == 3 }
-                assertTrue("Interactive stream ($sentOrder) should precede queued bulk stream", ctrlIdx in 0..1)
+                val bulkIdx = sentOrder.indexOfFirst { it.first == 1 }
+                assertTrue("Interactive stream ($sentOrder) should precede queued bulk stream", ctrlIdx in 0 until bulkIdx)
                 val stream1Sizes = sentOrder.filter { it.first == 1 }.map { it.second }
                 assertEquals(listOf(16_384, 4_096), stream1Sizes)
             } finally {
@@ -481,7 +481,116 @@ class EncryptedTunnelMuxTest {
         repeat(20) {
             pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 11, 7, videoChunk))
         }
-        assertEquals(9 * 24, toAdbd.size())
+        assertEquals(6 * 24, toAdbd.size())
+    }
+
+    @Test
+    fun `host adb pipeliner pauses synthetic okays while transport backpressure is active`() {
+        val pipeliner = AdbStreamPipeliner(isTransportBackpressured = { true })
+        val toAdbd = ByteArrayOutputStream()
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x4e584e43, 0x01000001, 256 * 1024))
+        pipeliner.onOutboundSentToClient(toAdbd, adbPacket(0x45545257, 11, 7, ByteArray(8 * 1024) { 0x2A }))
+        assertEquals(0, toAdbd.size())
+    }
+
+    @Test
+    fun `mux window update bounds bulk relay backlog while interactive frames bypass`() = runBlocking {
+        val keys = testKeys()
+        val c2h = Channel<ByteArray>(Channel.UNLIMITED)
+        val h2c = Channel<ByteArray>(Channel.UNLIMITED)
+        val deliveredToClient = Channel<Pair<Int, Int>>(Channel.UNLIMITED)
+        val releaseWindowCredits = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val inspectH2cCipher = EncryptedFrameCipher.forClient(keys)
+        val inspectC2hCipher = EncryptedFrameCipher.forHost(keys)
+        val recordingRelay = object : TunnelTransport {
+            override val mode = InternetAdbTransportMode.WEBSOCKET_RELAY
+            override val isOpen = true
+            override val incomingPackets: Flow<ByteArray> = c2h.receiveAsFlow()
+            override suspend fun sendPacket(data: ByteArray): Result<Unit> {
+                val plain = inspectH2cCipher.decrypt(data).getOrThrow()
+                val frame = `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec.decode(plain).getOrThrow()
+                if (frame.type == `in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA) {
+                    deliveredToClient.trySend(frame.streamId to frame.payload.size)
+                }
+                return runCatching { h2c.send(data) }
+            }
+            override suspend fun close() { c2h.close() }
+        }
+        val gatedClientTransport = object : TunnelTransport {
+            override val mode = InternetAdbTransportMode.WEBSOCKET_RELAY
+            override val isOpen = true
+            override val incomingPackets: Flow<ByteArray> = h2c.receiveAsFlow()
+            override suspend fun sendPacket(data: ByteArray): Result<Unit> {
+                val plain = inspectC2hCipher.decrypt(data).getOrThrow()
+                val frame = `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec.decode(plain).getOrThrow()
+                if (frame.type == `in`.hridayan.ashell.internetadb.domain.model.FrameType.WINDOW_UPDATE) {
+                    val delta = `in`.hridayan.ashell.internetadb.data.tunnel.decodeWindowDelta(frame.payload) ?: 0
+                    if (delta > 0) releaseWindowCredits.await()
+                }
+                return runCatching { c2h.send(data) }
+            }
+            override suspend fun close() { h2c.close() }
+        }
+        val hostMux = EncryptedTunnelMux(
+            transport = recordingRelay,
+            cipher = EncryptedFrameCipher.forHost(keys),
+            localTcpConnector = null,
+            closeTransportOnClose = false,
+            ioDispatcher = Dispatchers.IO
+        )
+        val clientMux = EncryptedTunnelMux(
+            transport = gatedClientTransport,
+            cipher = EncryptedFrameCipher.forClient(keys),
+            localTcpConnector = null,
+            closeTransportOnClose = false,
+            ioDispatcher = Dispatchers.IO
+        )
+        try {
+            hostMux.start()
+            clientMux.start()
+            kotlinx.coroutines.delay(80)
+
+            val bulkJobs = List(30) {
+                launch {
+                    hostMux.sendFrame(
+                        `in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(
+                            `in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA,
+                            streamId = 1,
+                            payload = ByteArray(8 * 1024)
+                        )
+                    )
+                }
+            }
+            kotlinx.coroutines.delay(60)
+            val interactiveJob = launch {
+                hostMux.sendFrame(
+                    `in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(
+                        `in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA,
+                        streamId = 3,
+                        payload = ByteArray(64)
+                    )
+                )
+            }
+
+            var seenBulkBeforeInteractive = 0
+            val interactiveArrived = withTimeoutOrNull(1_500L) {
+                while (true) {
+                    val (sid, _) = deliveredToClient.receive()
+                    if (sid == 3) return@withTimeoutOrNull true
+                    if (sid == 1) seenBulkBeforeInteractive++
+                }
+                false
+            }
+            assertEquals(true, interactiveArrived)
+            assertEquals(24, seenBulkBeforeInteractive)
+            releaseWindowCredits.complete(Unit)
+            interactiveJob.join()
+            bulkJobs.forEach { it.join() }
+        } finally {
+            releaseWindowCredits.complete(Unit)
+            clientMux.close(notifyPeer = false)
+            hostMux.close(notifyPeer = false)
+        }
     }
 
     private fun adbPacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray = ByteArray(0)): ByteArray =

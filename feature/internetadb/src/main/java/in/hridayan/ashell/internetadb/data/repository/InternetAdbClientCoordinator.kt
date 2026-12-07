@@ -2,6 +2,8 @@ package `in`.hridayan.ashell.internetadb.data.repository
 
 import android.content.Context
 import android.os.Build
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyChannel
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbCommandOutput
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
@@ -58,13 +60,27 @@ internal class InternetAdbClientCoordinator(
     appLogger: AppLogger,
     private val ioDispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope
-) {
+) : DirectScrcpyChannel {
     private val connector = InternetAdbLoopbackConnector(adbManager, appLogger, ioDispatcher)
     private var activeMux: EncryptedTunnelMux? = null
     private var activeBridge: LocalhostAdbBridge? = null
     private var activeSignalingRelay: KtorWebSocketTransport? = null
     private var sessionWatcherJob: Job? = null
     private val clientStoppedManually = AtomicBoolean(false)
+
+    override val supportsDirectScrcpy: Boolean
+        get() = activeMux?.peerSupportsDirectMedia?.value == true
+
+    override suspend fun openDirectScrcpyStreams(
+        port: Int,
+        tokenHex: String,
+        includeAudio: Boolean
+    ): Result<DirectScrcpyStreams> {
+        val mux = activeMux ?: return Result.failure(
+            InternetAdbException(InternetAdbError.TransportDisconnected("No active mux"))
+        )
+        return mux.openDirectScrcpyStreams(port, tokenHex, includeAudio)
+    }
 
     suspend fun connectClient(request: ClientConnectionRequest): Result<InternetAdbDevice> {
         clientStoppedManually.set(false)
@@ -111,28 +127,19 @@ internal class InternetAdbClientCoordinator(
         InternetAdbClientService.stop(context)
     }
 
-    fun executeCommand(command: String): Flow<InternetAdbCommandOutput> = flow {
-        if (!deviceChannel.isConnected) {
-            emit(InternetAdbCommandOutput("Not connected", isError = true))
-            return@flow
-        }
-        val runner = AdbDuplexShellRunner(ioDispatcher)
-        try {
-            runner.executeShell(deviceChannel, command) { line ->
-                emit(InternetAdbCommandOutput(line.text, isError = line.isError))
-            }
-        } catch (e: IOException) {
-            emit(InternetAdbCommandOutput(e.message ?: "Stream error", isError = true))
-        } finally {
-            runner.closeActiveStream()
-        }
-    }.flowOn(ioDispatcher)
+    fun executeCommand(command: String): Flow<InternetAdbCommandOutput> =
+        executeClientShellCommand(deviceChannel, command, ioDispatcher)
 
     private suspend fun attachClientLoopback(
         session: AuthenticatedTunnelSession,
         request: ClientConnectionRequest
     ): Result<InternetAdbDevice> {
-        val mux = EncryptedTunnelMux(session.transport, session.cipher, ioDispatcher = ioDispatcher)
+        val mux = EncryptedTunnelMux(
+            transport = session.transport,
+            cipher = session.cipher,
+            ioDispatcher = ioDispatcher,
+            sessionKeys = session.handshake.keys
+        )
         mux.start()
         val bridge = LocalhostAdbBridge(mux, ioDispatcher)
         val port = bridge.start().getOrElse {
@@ -165,7 +172,7 @@ internal class InternetAdbClientCoordinator(
         mux: EncryptedTunnelMux,
         bridge: LocalhostAdbBridge
     ): Result<InternetAdbDevice> {
-        val device = buildConnectedDevice(session, request, port)
+        val device = buildConnectedClientDevice(connector, session, request, port)
         if (request.saveAsTrusted) trustedPeers.upsertTrustedPeer(device)
 
         val signalingRelay = session.controlRelay ?: (session.transport as? KtorWebSocketTransport)
@@ -176,28 +183,6 @@ internal class InternetAdbClientCoordinator(
         InternetAdbClientService.start(context)
         watchClientMuxHealth(mux, device, signalingRelay)
         return Result.success(device)
-    }
-
-    private suspend fun buildConnectedDevice(
-        session: AuthenticatedTunnelSession,
-        request: ClientConnectionRequest,
-        port: Int
-    ): InternetAdbDevice {
-        val meta = connector.readDeviceMetadata()
-        return InternetAdbDevice(
-            peerId = session.handshake.remotePeerId,
-            deviceName = session.handshake.remoteDeviceName.ifBlank { request.fallbackName },
-            model = meta.model,
-            androidVersion = meta.androidVersion,
-            serialNumber = meta.serialNumber,
-            peerPublicKeyBase64 = session.handshake.remotePublicKeyBase64,
-            relayUrl = request.relayUrl,
-            transportMode = session.activeMode,
-            localLoopbackPort = port,
-            lastConnectedAt = System.currentTimeMillis(),
-            lastSessionId = request.sessionId,
-            isTrusted = request.saveAsTrusted
-        )
     }
 
     private fun watchClientMuxHealth(
@@ -306,4 +291,48 @@ private fun CoroutineScope.launchRelayPeerLeftWatcher(
             mux.close(notifyPeer = false, peerClosedCleanly = true)
         }
     }
+}
+
+private fun executeClientShellCommand(
+    deviceChannel: InternetAdbDeviceChannel,
+    command: String,
+    ioDispatcher: CoroutineDispatcher
+): Flow<InternetAdbCommandOutput> = flow {
+    if (!deviceChannel.isConnected) {
+        emit(InternetAdbCommandOutput("Not connected", isError = true))
+        return@flow
+    }
+    val runner = AdbDuplexShellRunner(ioDispatcher)
+    try {
+        runner.executeShell(deviceChannel, command) { line ->
+            emit(InternetAdbCommandOutput(line.text, isError = line.isError))
+        }
+    } catch (e: IOException) {
+        emit(InternetAdbCommandOutput(e.message ?: "Stream error", isError = true))
+    } finally {
+        runner.closeActiveStream()
+    }
+}.flowOn(ioDispatcher)
+
+private suspend fun buildConnectedClientDevice(
+    connector: InternetAdbLoopbackConnector,
+    session: AuthenticatedTunnelSession,
+    request: ClientConnectionRequest,
+    port: Int
+): InternetAdbDevice {
+    val meta = connector.readDeviceMetadata()
+    return InternetAdbDevice(
+        peerId = session.handshake.remotePeerId,
+        deviceName = session.handshake.remoteDeviceName.ifBlank { request.fallbackName },
+        model = meta.model,
+        androidVersion = meta.androidVersion,
+        serialNumber = meta.serialNumber,
+        peerPublicKeyBase64 = session.handshake.remotePublicKeyBase64,
+        relayUrl = request.relayUrl,
+        transportMode = session.activeMode,
+        localLoopbackPort = port,
+        lastConnectedAt = System.currentTimeMillis(),
+        lastSessionId = request.sessionId,
+        isTrusted = request.saveAsTrusted
+    )
 }

@@ -10,21 +10,27 @@ internal const val SEG_TYPE_DATA: Byte = 0x01
 internal const val SEG_TYPE_ACK: Byte = 0x02
 internal const val SEG_TYPE_PUNCH: Byte = 0x03
 internal const val SEG_TYPE_CLOSE: Byte = 0x04
+internal const val SEG_TYPE_INPUT_DGRAM: Byte = 0x05
+internal const val SEG_TYPE_MEDIA_DGRAM: Byte = 0x06
 internal const val INITIAL_RTO_MS = 350L
-internal const val MIN_RTO_MS = 85L
-internal const val MAX_RTO_MS = 1200L
-internal const val MAX_IN_FLIGHT_WINDOW = 192
-internal const val INITIAL_CWND_SEGMENTS = 32
-internal const val MIN_CWND_SEGMENTS = 8
+internal const val MIN_RTO_MS = 60L
+internal const val MAX_RTO_MS = 900L
+internal const val MAX_IN_FLIGHT_WINDOW = 112
+internal const val INITIAL_CWND_SEGMENTS = 16
+internal const val MIN_CWND_SEGMENTS = 4
 internal const val FRAME_LEN_BYTES = 4
-private const val SLOW_START_CWND_THRESHOLD = 64
+private const val SLOW_START_CWND_THRESHOLD = 48
 private const val FAST_RETRANSMIT_MAX_SCAN = 16
 private const val FAST_RETRANSMIT_MAX_BURST = 4
 private const val CWND_REDUCTION_NUMERATOR = 3
 private const val CWND_REDUCTION_DENOMINATOR = 4
-private const val MIN_ACK_COALESCE_SLACK_MS = 20L
+private const val BASE_RTT_WINDOW_MS = 15_000L
+private const val TARGET_QUEUING_DELAY_MS = 75L
+private const val SEVERE_QUEUING_DELAY_MS = 140L
+private const val DELAY_STREAK_REQUIRED = 2
+private const val MIN_ACK_COALESCE_SLACK_MS = 25L
 private const val FAST_ACK_THRESHOLD = 3
-private const val RTT_VAR_FACTOR = 4L
+private const val RTT_VAR_FACTOR = 2L
 private const val SRTT_PREV_WEIGHT = 7L
 private const val SRTT_DENOMINATOR = 8L
 private const val RTTVAR_PREV_WEIGHT = 3L
@@ -85,7 +91,7 @@ internal class KcpArqState {
             .take(maxCount)
             .onEach { seg ->
                 seg.lastSentAtMs = nowMs
-                seg.rtoMs = minOf(seg.rtoMs * 2, MAX_RTO_MS)
+                seg.rtoMs = minOf(MAX_RTO_MS, seg.rtoMs + seg.rtoMs / 2)
                 seg.retransmitted = true
             }
             .map { it.wireSegment }
@@ -167,6 +173,7 @@ internal class KcpArqState {
             rttVarMs = (RTTVAR_PREV_WEIGHT * rttVarMs + delta) / RTTVAR_DENOMINATOR
             srttMs = (SRTT_PREV_WEIGHT * srttMs + sample) / SRTT_DENOMINATOR
         }
+        cwndState.onRttSample(sample, nowMs, currentRtoLocked())
     }
 
     fun buildControlSegment(type: Byte, seq: Int, ack: Int = 0): ByteArray =
@@ -202,9 +209,31 @@ internal class KcpCwndState {
         private set
     private var ackCredit: Int = 0
     private var lastReductionAtMs: Long = 0L
+    private var baseRttMs: Long = 0L
+    private var baseRttUpdatedAtMs: Long = 0L
+    private var delayStreak: Int = 0
+    private var lastDelayHigh: Boolean = false
+
+    fun onRttSample(rttMs: Long, nowMs: Long, rtoMs: Long) {
+        val expired = nowMs - baseRttUpdatedAtMs >= BASE_RTT_WINDOW_MS
+        if (baseRttMs == 0L || rttMs < baseRttMs || expired) {
+            baseRttMs = rttMs
+            baseRttUpdatedAtMs = nowMs
+        }
+        val queueDelay = rttMs - baseRttMs
+        lastDelayHigh = queueDelay > TARGET_QUEUING_DELAY_MS
+        if (!lastDelayHigh) {
+            delayStreak = 0
+            return
+        }
+        delayStreak++
+        if (queueDelay >= SEVERE_QUEUING_DELAY_MS || delayStreak >= DELAY_STREAK_REQUIRED) {
+            reduceCwnd(nowMs, rtoMs)
+        }
+    }
 
     fun onCleanAck(nowMs: Long, rtoMs: Long) {
-        if (nowMs - lastReductionAtMs < rtoMs || cwnd >= MAX_IN_FLIGHT_WINDOW) return
+        if (lastDelayHigh || nowMs - lastReductionAtMs < rtoMs || cwnd >= MAX_IN_FLIGHT_WINDOW) return
         ackCredit++
         val targetAcks = if (cwnd < SLOW_START_CWND_THRESHOLD) 2 else cwnd
         if (ackCredit >= targetAcks) {
@@ -214,9 +243,14 @@ internal class KcpCwndState {
     }
 
     fun onLossDetected(nowMs: Long, srttMs: Long) {
-        val cooldownMs = maxOf(srttMs, MIN_RTO_MS)
+        reduceCwnd(nowMs, srttMs)
+    }
+
+    private fun reduceCwnd(nowMs: Long, windowMs: Long) {
+        val cooldownMs = maxOf(windowMs, MIN_RTO_MS)
         if (nowMs - lastReductionAtMs < cooldownMs) return
         lastReductionAtMs = nowMs
+        delayStreak = 0
         ackCredit = 0
         cwnd = maxOf(MIN_CWND_SEGMENTS, cwnd * CWND_REDUCTION_NUMERATOR / CWND_REDUCTION_DENOMINATOR)
     }

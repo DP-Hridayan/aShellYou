@@ -1,6 +1,8 @@
 package `in`.hridayan.ashell.internetadb.data.channel
 
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyChannel
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
@@ -33,9 +35,29 @@ private const val STREAM_BUFFER_SIZE = 64 * 1024
 @Singleton
 class InternetAdbDeviceChannel @Inject constructor(
     private val adbManager: InternetAdbConnectionManager
-) : SyncBackedDeviceChannel() {
+) : SyncBackedDeviceChannel(), DirectScrcpyChannel {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var directDelegate: DirectScrcpyChannel? = null
+
+    internal fun attachDirectScrcpyDelegate(delegate: DirectScrcpyChannel) {
+        directDelegate = delegate
+    }
+
+    override val supportsDirectScrcpy: Boolean
+        get() = isConnected && directDelegate?.supportsDirectScrcpy == true
+
+    override suspend fun openDirectScrcpyStreams(
+        port: Int,
+        tokenHex: String,
+        includeAudio: Boolean
+    ): Result<DirectScrcpyStreams> {
+        val delegate = directDelegate
+            ?: return Result.failure(IllegalStateException("Direct scrcpy delegate unavailable"))
+        return delegate.openDirectScrcpyStreams(port, tokenHex, includeAudio)
+    }
 
     override val isConnected: Boolean
         get() = adbManager.isConnected && InternetAdbConnection.currentState is InternetAdbState.Connected

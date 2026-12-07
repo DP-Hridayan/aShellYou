@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec
 import `in`.hridayan.ashell.internetadb.data.crypto.EncryptedFrameCipher
@@ -25,9 +26,14 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-private const val TCP_READ_BUFFER_BYTES = 16 * 1024
+private const val TCP_READ_BUFFER_BYTES = 8 * 1024
 internal const val HOST_ADBD_OFFLINE_CODE = "HOST_ADBD_OFFLINE"
 internal const val PEER_DISCONNECTED_CODE = "PEER_DISCONNECTED"
+
+internal fun mapMuxRemoteErrorCode(code: String): InternetAdbError = when (code) {
+    HOST_ADBD_OFFLINE_CODE -> InternetAdbError.HostAdbdUnavailable()
+    else -> InternetAdbError.TransportDisconnected(code)
+}
 
 internal suspend fun sendPeerDisconnectNotice(
     txMutex: Mutex,
@@ -70,7 +76,8 @@ internal class HostTcpForwarder(
     private val openFlag: AtomicBoolean,
     private val sendFrame: suspend (MultiplexedFrame) -> Result<Unit>,
     private val onHostError: (InternetAdbError) -> Unit,
-    private val onSocketCountChanged: () -> Unit
+    private val onSocketCountChanged: () -> Unit,
+    private val isTransportBackpressured: () -> Boolean = { false }
 ) {
     private val sockets = ConcurrentHashMap<Int, Socket>()
     private val pipeliners = ConcurrentHashMap<Int, AdbStreamPipeliner>()
@@ -96,7 +103,7 @@ internal class HostTcpForwarder(
             return
         }
         runQuietly { socket.tcpNoDelay = true }
-        val pipeliner = AdbStreamPipeliner()
+        val pipeliner = AdbStreamPipeliner(isTransportBackpressured = isTransportBackpressured)
         sockets[streamId] = socket
         pipeliners[streamId] = pipeliner
         onSocketCountChanged()
@@ -178,8 +185,6 @@ internal data class PendingTx(
     val ack: CompletableDeferred<Result<Unit>> = CompletableDeferred()
 )
 
-private const val INTERACTIVE_DATA_BYTES = 1024
-
 internal class PriorityMuxTxScheduler(
     private val openFlag: AtomicBoolean,
     private val txMutex: Mutex,
@@ -190,6 +195,7 @@ internal class PriorityMuxTxScheduler(
     private val highQueue = Channel<PendingTx>(Channel.UNLIMITED)
     private val dataLock = Any()
     private val streamQueues = linkedMapOf<Int, ArrayDeque<PendingTx>>()
+    private val flowWindow = MuxFlowWindow(transport.mode == InternetAdbTransportMode.WEBSOCKET_RELAY)
     private val dataNotify = Channel<Unit>(Channel.CONFLATED)
     private var lastServedStreamId: Int = -1
     private var job: Job? = null
@@ -200,8 +206,28 @@ internal class PriorityMuxTxScheduler(
         job = scope.launch { txLoop(scope) }
     }
 
+    fun trySendControl(frame: MultiplexedFrame) {
+        if (!openFlag.get() || !started.get()) return
+        highQueue.trySend(PendingTx(frame))
+    }
+
+    fun onPeerWindowUpdate(deltaBytes: Int) {
+        synchronized(dataLock) { flowWindow.onPeerWindowUpdateLocked(deltaBytes) }
+        dataNotify.trySend(Unit)
+    }
+
+    fun onRttSample(rttMs: Long) {
+        synchronized(dataLock) { flowWindow.onRttSampleLocked(rttMs) }
+    }
+
+    fun isBulkBackpressured(): Boolean = synchronized(dataLock) {
+        flowWindow.isBackpressuredLocked() || streamQueues.values.any { queue ->
+            queue.any { flowWindow.isBulkFrame(it.frame) }
+        }
+    }
+
     suspend fun enqueueOrSend(frame: MultiplexedFrame): Result<Unit> {
-        if (!openFlag.get()) return closedResult()
+        if (!openFlag.get()) return muxClosedResult()
         if (!started.get()) return dispatchFrame(frame)
         val req = PendingTx(frame)
         val enqueued = if (frame.type != FrameType.DATA) {
@@ -209,7 +235,7 @@ internal class PriorityMuxTxScheduler(
         } else {
             enqueueDataLocked(req)
         }
-        return if (enqueued) req.ack.await() else closedResult()
+        return if (enqueued) req.ack.await() else muxClosedResult()
     }
 
     fun shutdown() {
@@ -240,7 +266,7 @@ internal class PriorityMuxTxScheduler(
     }
 
     private suspend fun dispatchFrame(frame: MultiplexedFrame): Result<Unit> = txMutex.withLock {
-        if (!openFlag.get()) return@withLock closedResult()
+        if (!openFlag.get()) return@withLock muxClosedResult()
         val plain = MultiplexedFrameCodec.encode(frame).getOrElse { return@withLock Result.failure(it) }
         val sealed = cipher.encrypt(plain).getOrElse { return@withLock Result.failure(it) }
         transport.sendPacket(sealed)
@@ -267,25 +293,23 @@ internal class PriorityMuxTxScheduler(
     private fun pollNextDataLocked(): PendingTx? = synchronized(dataLock) {
         if (streamQueues.isEmpty()) return null
         val orderedIds = rotateStreamIds(streamQueues.keys.toList(), lastServedStreamId)
-        val chosenId = orderedIds.firstOrNull { id ->
+        val interactiveId = orderedIds.firstOrNull { id ->
             val headSize = streamQueues[id]?.firstOrNull()?.frame?.payload?.size ?: Int.MAX_VALUE
             headSize <= INTERACTIVE_DATA_BYTES
-        } ?: orderedIds.first()
-        val queue = streamQueues[chosenId] ?: return null
+        }
+        val chosenId = interactiveId ?: orderedIds.takeIf { flowWindow.canSendBulkLocked() }?.firstOrNull()
+        val queue = chosenId?.let { streamQueues[it] } ?: return null
         val item = queue.removeFirst()
         if (queue.isEmpty()) streamQueues.remove(chosenId)
         lastServedStreamId = chosenId
+        if (flowWindow.isBulkFrame(item.frame)) {
+            flowWindow.onBulkSentLocked(item.frame.payload.size)
+        }
         item
     }
 
-    private fun rotateStreamIds(ids: List<Int>, afterId: Int): List<Int> {
-        val afterIdx = ids.indexOf(afterId)
-        if (afterIdx < 0 || afterIdx + 1 >= ids.size) return ids
-        return ids.subList(afterIdx + 1, ids.size) + ids.subList(0, afterIdx + 1)
-    }
-
     private fun failAll() {
-        val err = closedResult()
+        val err = muxClosedResult()
         while (true) highQueue.tryReceive().getOrNull()?.ack?.complete(err) ?: break
         synchronized(dataLock) {
             streamQueues.values.forEach { queue ->
@@ -295,11 +319,17 @@ internal class PriorityMuxTxScheduler(
         }
     }
 
-    private fun closedResult(): Result<Unit> =
-        Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed")))
-
     private sealed interface PendingOrWake {
         data class Item(val item: PendingTx) : PendingOrWake
         data object Signal : PendingOrWake
     }
 }
+
+private fun rotateStreamIds(ids: List<Int>, afterId: Int): List<Int> {
+    val afterIdx = ids.indexOf(afterId)
+    if (afterIdx < 0 || afterIdx + 1 >= ids.size) return ids
+    return ids.subList(afterIdx + 1, ids.size) + ids.subList(0, afterIdx + 1)
+}
+
+private fun muxClosedResult(): Result<Unit> =
+    Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed")))

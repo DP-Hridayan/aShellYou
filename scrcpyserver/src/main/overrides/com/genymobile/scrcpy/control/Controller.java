@@ -344,6 +344,9 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             case ControlMessage.TYPE_SET_VIDEO_BITRATE:
                 setVideoBitrate(msg.getBitRate());
                 return true;
+            case ControlMessage.TYPE_SET_VIDEO_CONSTRAINTS:
+                setVideoConstraints(msg.getMaxSize(), msg.getMaxFps(), msg.getBitRate());
+                return true;
             default:
                 // fall through
         }
@@ -915,6 +918,19 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
             CaptureControl control = surfaceCapture.getCaptureControl();
             if (control.setVideoBitrate(bitRate)) {
                 Ln.d("Live video bitrate adjusted to " + bitRate + " bps");
+            }
+        }
+    }
+
+    private void setVideoConstraints(int maxSize, int maxFps, int bitRate) {
+        if (surfaceCapture != null) {
+            CaptureControl control = surfaceCapture.getCaptureControl();
+            boolean resetNeeded = control.setVideoConstraints(maxSize, maxFps, bitRate);
+            if (resetNeeded) {
+                Ln.i("Live video tier adjusted: maxSize=" + maxSize + ", maxFps=" + maxFps + ", bitRate=" + bitRate);
+                control.reset(CaptureControl.RESET_REASON_CLIENT_RESET);
+            } else {
+                Ln.d("Live video bitrate adjusted: " + bitRate + " bps");
             }
         }
     }

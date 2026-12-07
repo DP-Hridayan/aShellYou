@@ -32,12 +32,6 @@ private val SAFE_CODEC_OPTIONS = Regex("^[A-Za-z0-9.,:=_-]+$")
 
 /**
  * Builds the shell command that starts the scrcpy server on the other device.
- *
- * Every value is a typed number or enum except the optional encoder name, which is allow-listed, so
- * nothing a device or user supplies can inject shell syntax.
- *
- * @param serverPath where the server jar was pushed on the device.
- * @param serverVersion the version the bundled jar was built as; the server refuses any other.
  */
 class ServerCommandBuilder(
     private val serverPath: String,
@@ -67,13 +61,18 @@ class ServerCommandBuilder(
         "keep_active=true"
     )
 
-    fun build(scid: Int, options: MirrorOptions): Result<String> {
+    fun build(
+        scid: Int,
+        options: MirrorOptions,
+        directTcp: Boolean = false,
+        directTcpBindAll: Boolean = false
+    ): Result<String> {
         if (scid < 0) return Result.failure(IllegalArgumentException("scid must not be negative"))
 
         val error = validateOptions(options)
         if (error != null) return Result.failure(IllegalArgumentException(error))
 
-        val arguments = buildArguments(scid, options)
+        val arguments = buildArguments(scid, options, directTcp, directTcpBindAll)
         val command = "echo $PID_ANNOUNCEMENT\$\$; export CLASSPATH=$serverPath; " +
             "exec app_process / --nice-name=$SERVER_PROCESS_NAME $SERVER_CLASS $serverVersion " +
             arguments.joinToString(" ")
@@ -92,7 +91,12 @@ class ServerCommandBuilder(
         return null
     }
 
-    private fun buildArguments(scid: Int, options: MirrorOptions): List<String> = buildList {
+    private fun buildArguments(
+        scid: Int,
+        options: MirrorOptions,
+        directTcp: Boolean,
+        directTcpBindAll: Boolean
+    ): List<String> = buildList {
         add("scid=${SCID_FORMAT.format(scid)}")
         addAll(fixedOptions)
         add("audio=${options.audioEnabled}")
@@ -101,6 +105,13 @@ class ServerCommandBuilder(
         add("max_size=${options.maxSize}")
         add("video_bit_rate=${options.videoBitRate}")
         add("max_fps=${options.maxFps}")
+        if (options.isAdaptive) {
+            add("adaptive_stall=true")
+        }
+        if (directTcp) {
+            add("direct_tcp=true")
+            if (directTcpBindAll) add("direct_tcp_bind_all=true")
+        }
         options.videoCodecOptions?.takeIf { it.isNotBlank() }?.let { add("video_codec_options=$it") }
         options.videoEncoder?.let { add("video_encoder=$it") }
         if (options.audioEnabled) {

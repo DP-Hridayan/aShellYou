@@ -4,8 +4,8 @@ import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.InputAction
 import java.io.ByteArrayOutputStream
 
-private const val MIN_SWIPE_PATH_SPAN_MS = 12L
-private const val MAX_MOVES_PER_RUN = 3
+private const val MIN_SWIPE_PATH_SPAN_MS = 8L
+private const val MAX_MOVES_PER_RUN = 10
 private const val MAX_DELTA_MS = 65_535L
 
 /**
@@ -96,20 +96,18 @@ object ControlBatch {
     }
 
     private fun sampleMoveRun(moves: List<ControlMessage.InjectTouch>): List<ControlMessage.InjectTouch> {
-        if (moves.size <= 2) return listOf(moves.last())
+        if (moves.size <= 1) return moves
         val firstTs = moves.first().eventTimeMs
         val lastTs = moves.last().eventTimeMs
         if (firstTs <= 0L || lastTs - firstTs < MIN_SWIPE_PATH_SPAN_MS) {
             return listOf(moves.last())
         }
         if (moves.size <= MAX_MOVES_PER_RUN) return moves
-        val midIdx = moves.size / 2
-        val earlyIdx = moves.size / 3
-        val lateIdx = (moves.size * 2) / 3
-        return if (earlyIdx != lateIdx && lateIdx < moves.lastIndex) {
-            listOf(moves[earlyIdx], moves[lateIdx], moves.last())
-        } else {
-            listOf(moves[midIdx], moves.last())
-        }
+        val lastIdx = moves.lastIndex
+        val stepCount = MAX_MOVES_PER_RUN - 1
+        return (0..stepCount).map { slot ->
+            val index = (slot * lastIdx) / stepCount
+            moves[index]
+        }.distinct()
     }
 }

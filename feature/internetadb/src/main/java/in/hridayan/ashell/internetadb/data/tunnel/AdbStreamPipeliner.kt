@@ -3,13 +3,13 @@ package `in`.hridayan.ashell.internetadb.data.tunnel
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 
-private const val MAX_PIPELINED_WRITES = 12
-private const val MAX_PIPELINED_BYTES = 96 * 1024
-private const val MIN_ADAPTIVE_WRITES = 4
-private const val MIN_ADAPTIVE_BYTES = 24 * 1024
+private const val MAX_PIPELINED_WRITES = 8
+private const val MAX_PIPELINED_BYTES = 64 * 1024
+private const val MIN_ADAPTIVE_WRITES = 1
+private const val MIN_ADAPTIVE_BYTES = 8 * 1024
 private const val ADAPTIVE_BYTES_STEP = 8 * 1024
-private const val LOW_QUEUE_DELAY_MS = 40L
-private const val HIGH_QUEUE_DELAY_MS = 120L
+private const val LOW_QUEUE_DELAY_MS = 25L
+private const val HIGH_QUEUE_DELAY_MS = 70L
 private const val MIN_RTT_UP_OLD_WEIGHT = 31L
 private const val MIN_RTT_UP_DIVISOR = 32L
 private const val RECOVERY_NUMERATOR = 3
@@ -37,7 +37,8 @@ private class ClientWriteGate {
  * paces pipelined client `A_WRTE` bursts per-stream so `adbd` never receives back-to-back writes.
  */
 internal class AdbStreamPipeliner(
-    private val clockMs: () -> Long = System::currentTimeMillis
+    private val clockMs: () -> Long = System::currentTimeMillis,
+    private val isTransportBackpressured: () -> Boolean = { false }
 ) {
     private val writeLock = Any()
 
@@ -99,6 +100,7 @@ internal class AdbStreamPipeliner(
     }
 
     private fun enqueueSyntheticAck(key: Long, clientId: Int, adbdId: Int, length: Int) {
+        if (isTransportBackpressured()) return
         val credit = streams.computeIfAbsent(key) { StreamCredit() }
         synchronized(writeLock) {
             val out = lastKnownOut

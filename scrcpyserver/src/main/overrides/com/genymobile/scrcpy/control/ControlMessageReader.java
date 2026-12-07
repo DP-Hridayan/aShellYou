@@ -35,6 +35,8 @@ public class ControlMessageReader {
                 return parseInjectTimedTouchEvent();
             case ControlMessage.TYPE_SET_VIDEO_BITRATE:
                 return parseSetVideoBitrate();
+            case ControlMessage.TYPE_SET_VIDEO_CONSTRAINTS:
+                return parseSetVideoConstraints();
             case ControlMessage.TYPE_INJECT_SCROLL_EVENT:
                 return parseInjectScrollEvent();
             case ControlMessage.TYPE_BACK_OR_SCREEN_ON:
@@ -137,6 +139,13 @@ public class ControlMessageReader {
     private ControlMessage parseSetVideoBitrate() throws IOException {
         int bitRate = dis.readInt();
         return ControlMessage.createSetVideoBitrate(bitRate);
+    }
+
+    private ControlMessage parseSetVideoConstraints() throws IOException {
+        int maxSize = dis.readInt();
+        int maxFps = dis.readInt();
+        int bitRate = dis.readInt();
+        return ControlMessage.createSetVideoConstraints(maxSize, maxFps, bitRate);
     }
 
     private ControlMessage parseInjectScrollEvent() throws IOException {

@@ -37,17 +37,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.net.InetAddress
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import javax.net.SocketFactory
 
 private const val TAG = "KtorRelayTransport"
-private const val ROUTE_CONNECT_TIMEOUT_MS = 3_500L
+private const val ROUTE_CONNECT_TIMEOUT_MS = 2_500L
 private const val WRITE_TIMEOUT_MS = 15_000L
 private const val HEALTH_POLL_INTERVAL_MS = 1_500L
 private const val WS_PING_INTERVAL_MS = 20_000L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 400L
 private const val INCOMING_BINARY_QUEUE_CAPACITY = 32
+private const val SOCKET_SEND_BUFFER_BYTES = 24 * 1024
+private const val IPTOS_LOWDELAY = 0x10
 
 /** Ktor WebSocket connection wrapping encrypted binary relay frames and JSON signaling control messages. */
 class KtorWebSocketTransport private constructor(
@@ -200,6 +205,7 @@ class KtorWebSocketTransport private constructor(
                     pingInterval(WS_PING_INTERVAL_MS, TimeUnit.MILLISECONDS)
                     retryOnConnectionFailure(true)
                     dns(DualStackInterleavedDns())
+                    socketFactory(LowLatencySocketFactory())
                 }
             }
         }
@@ -251,6 +257,30 @@ private fun appendSessionHint(baseUrl: String, sessionId: String?): String {
     if (normalized.isBlank()) return baseUrl
     val sep = if (baseUrl.contains('?')) '&' else '?'
     return "${baseUrl}${sep}session=$normalized"
+}
+
+private class LowLatencySocketFactory(
+    private val delegate: SocketFactory = getDefault()
+) : SocketFactory() {
+    override fun createSocket(): Socket = delegate.createSocket().configure()
+
+    override fun createSocket(host: String, port: Int): Socket =
+        delegate.createSocket(host, port).configure()
+
+    override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket =
+        delegate.createSocket(host, port, localHost, localPort).configure()
+
+    override fun createSocket(host: InetAddress, port: Int): Socket =
+        delegate.createSocket(host, port).configure()
+
+    override fun createSocket(address: InetAddress, port: Int, localAddress: InetAddress, localPort: Int): Socket =
+        delegate.createSocket(address, port, localAddress, localPort).configure()
+
+    private fun Socket.configure(): Socket = apply {
+        runQuietly { tcpNoDelay = true }
+        runQuietly { sendBufferSize = SOCKET_SEND_BUFFER_BYTES }
+        runQuietly { trafficClass = IPTOS_LOWDELAY }
+    }
 }
 
 private fun <T> drainChannelKeeping(channel: Channel<T>, keep: (T) -> Boolean) {

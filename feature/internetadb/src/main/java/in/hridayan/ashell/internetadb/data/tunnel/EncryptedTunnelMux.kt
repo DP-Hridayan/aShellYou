@@ -1,13 +1,16 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.internetadb.data.codec.MultiplexedFrameCodec
+import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
 import `in`.hridayan.ashell.internetadb.data.crypto.EncryptedFrameCipher
 import `in`.hridayan.ashell.internetadb.domain.model.FrameType
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import `in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +45,7 @@ private const val HEARTBEAT_TIMEOUT_MS = 45_000L
 private const val CLOSE_NOTICE_TIMEOUT_MS = 500L
 private const val TIMESTAMP_BYTES = 8
 private const val NANOS_PER_MILLI = 1_000_000L
-private const val STREAM_INBOUND_CAPACITY = 64
+private const val STREAM_INBOUND_CAPACITY = 16
 
 /** Client-facing logical stream handle backed by [EncryptedTunnelMux]. */
 class MuxStreamHandle internal constructor(
@@ -50,7 +54,7 @@ class MuxStreamHandle internal constructor(
     private val closeRemote: suspend () -> Unit
 ) {
     private val closed = AtomicBoolean(false)
-    internal val inboundQueue = Channel<ByteArray>(STREAM_INBOUND_CAPACITY)
+    internal val inboundQueue = Channel<MultiplexedFrame>(STREAM_INBOUND_CAPACITY)
 
     suspend fun write(data: ByteArray): Result<Unit> =
         if (closed.get()) {
@@ -59,7 +63,11 @@ class MuxStreamHandle internal constructor(
             sendData(data)
         }
 
-    suspend fun readChunk(): ByteArray? = inboundQueue.receiveCatching().getOrNull()
+    suspend fun readChunk(): ByteArray? = readRawFrame()?.payload
+
+    internal suspend fun readRawFrame(): MultiplexedFrame? = inboundQueue.receiveCatching().getOrNull()
+
+    internal fun isClosedLocally(): Boolean = closed.get()
 
     suspend fun close() {
         if (!closed.compareAndSet(false, true)) return
@@ -74,20 +82,23 @@ class MuxStreamHandle internal constructor(
 }
 
 /**
- * Encrypts, decrypts, and multiplexes concurrent ADB TCP streams over an authenticated
- * [TunnelTransport].
+ * Encrypts, decrypts, and multiplexes concurrent ADB TCP streams (and optional direct low-latency
+ * scrcpy media/input lanes) over an authenticated [TunnelTransport].
  */
 class EncryptedTunnelMux(
     private val transport: TunnelTransport,
     private val cipher: EncryptedFrameCipher,
     localTcpConnector: (() -> Socket)? = null,
     private val closeTransportOnClose: Boolean = true,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    sessionKeys: DirectionalSessionKeys? = null
 ) {
     private val openFlag = AtomicBoolean(true)
+    private val isHostRole = localTcpConnector != null
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val txMutex = Mutex()
     private val txScheduler = PriorityMuxTxScheduler(openFlag, txMutex, transport, cipher)
+    private val rxWindowCredits = RxWindowCreditAccumulator(CONTROL_STREAM_ID, txScheduler::trySendControl)
     private val nextStreamId = AtomicInteger(1)
     private val lastActivityAtMs = AtomicLong(System.currentTimeMillis())
     private val lastPingSentNano = AtomicLong(0L)
@@ -109,6 +120,9 @@ class EncryptedTunnelMux(
     private val _peerClosedCleanly = MutableStateFlow(false)
     val peerClosedCleanly: StateFlow<Boolean> = _peerClosedCleanly.asStateFlow()
 
+    private val _peerSupportsDirectMedia = MutableStateFlow(false)
+    val peerSupportsDirectMedia: StateFlow<Boolean> = _peerSupportsDirectMedia.asStateFlow()
+
     private val hostForwarder = HostTcpForwarder(
         localTcpConnector = localTcpConnector,
         ioDispatcher = ioDispatcher,
@@ -116,7 +130,54 @@ class EncryptedTunnelMux(
         openFlag = openFlag,
         sendFrame = ::sendFrame,
         onHostError = { _lastRemoteError.value = it },
-        onSocketCountChanged = ::updateStreamCount
+        onSocketCountChanged = ::updateStreamCount,
+        isTransportBackpressured = txScheduler::isBulkBackpressured
+    )
+    private val hostDirectBridge = if (isHostRole) {
+        HostDirectScrcpyBridge(
+            transport = transport,
+            sessionKeys = sessionKeys,
+            ioDispatcher = ioDispatcher,
+            scope = scope,
+            openFlag = openFlag,
+            sendFrame = ::sendFrame,
+            isBulkBackpressured = txScheduler::isBulkBackpressured
+        )
+    } else {
+        null
+    }
+    private val clientDirectBridge = if (!isHostRole) {
+        ClientDirectScrcpyBridge(
+            transport = transport,
+            sessionKeys = sessionKeys,
+            scope = scope,
+            openFlag = openFlag,
+            openMuxStream = { flags, payload -> openStream(flags, payload) },
+            sendFrame = ::sendFrame,
+            rttMsProvider = _rttMs::value
+        )
+    } else {
+        null
+    }
+
+    private val inboundDispatch = MuxInboundDispatch(
+        targets = MuxRoutingTargets(
+            clientStreams = clientStreams,
+            pendingOpens = pendingOpens,
+            hostForwarder = hostForwarder,
+            hostDirectBridge = hostDirectBridge,
+            rxWindowCredits = rxWindowCredits,
+            txScheduler = txScheduler
+        ),
+        signals = MuxStateSignals(
+            lastRemoteError = _lastRemoteError,
+            rttMs = _rttMs,
+            peerClosedCleanly = _peerClosedCleanly,
+            peerSupportsDirectMedia = _peerSupportsDirectMedia,
+            onStreamsChanged = ::updateStreamCount,
+            closeAsync = { scope.launch { close(notifyPeer = false) } }
+        ),
+        sendFrame = ::sendFrame
     )
 
     private var readerJob: Job? = null
@@ -125,11 +186,27 @@ class EncryptedTunnelMux(
     fun start() {
         if (readerJob != null) return
         txScheduler.start(scope)
+        rxWindowCredits.announceSupported()
+        hostDirectBridge?.startFastListeners()
+        clientDirectBridge?.startFastListeners()
         readerJob = scope.launch { consumeIncomingLoop() }
-        pingJob = scope.launch { keepalivePingLoop() }
+        pingJob = scope.launch {
+            runMuxKeepaliveLoop(
+                openFlag = openFlag,
+                hasStreams = { hasActiveMuxStreams() },
+                lastActivityAtMs = lastActivityAtMs,
+                sendPing = { sendPingNow(minSpacingMs = 0L) },
+                flushCredits = rxWindowCredits::flush,
+                onHeartbeatTimeout = {
+                    val timeoutErr = InternetAdbError.TransportDisconnected("Peer heartbeat timeout")
+                    _lastRemoteError.compareAndSet(null, timeoutErr)
+                    close(notifyPeer = false)
+                }
+            )
+        }
     }
 
-    suspend fun openStream(): Result<MuxStreamHandle> {
+    suspend fun openStream(flags: Int = 0, payload: ByteArray = ByteArray(0)): Result<MuxStreamHandle> {
         if (!openFlag.get() || !transport.isOpen) {
             return Result.failure(InternetAdbException(InternetAdbError.TransportDisconnected("Mux closed")))
         }
@@ -137,15 +214,27 @@ class EncryptedTunnelMux(
         val deferred = CompletableDeferred<Result<MuxStreamHandle>>()
         pendingOpens[streamId] = deferred
 
-        sendFrame(MultiplexedFrame(FrameType.OPEN_STREAM, streamId)).getOrElse { err ->
-            pendingOpens.remove(streamId)
-            return Result.failure(err)
-        }
+        sendFrame(MultiplexedFrame(FrameType.OPEN_STREAM, streamId, flags = flags, payload = payload))
+            .getOrElse { err ->
+                pendingOpens.remove(streamId)
+                return Result.failure(err)
+            }
         val outcome = withTimeoutOrNull(OPEN_STREAM_TIMEOUT_MS) { deferred.await() }
         pendingOpens.remove(streamId)
         return outcome ?: Result.failure(
             InternetAdbException(InternetAdbError.TransportDisconnected("Stream open timeout"))
         )
+    }
+
+    suspend fun openDirectScrcpyStreams(
+        port: Int,
+        tokenHex: String,
+        includeAudio: Boolean
+    ): Result<DirectScrcpyStreams> {
+        val bridge = clientDirectBridge ?: return Result.failure(
+            InternetAdbException(InternetAdbError.ProtocolViolation("Direct scrcpy is client-only"))
+        )
+        return bridge.openDirectStreams(port, tokenHex, includeAudio)
     }
 
     suspend fun close(
@@ -158,12 +247,12 @@ class EncryptedTunnelMux(
         if (!openFlag.compareAndSet(true, false)) return
         clientStreams.values.forEach { it.forceCloseLocally() }
         clientStreams.clear()
+        clientDirectBridge?.closeAll()
+        hostDirectBridge?.closeAll()
         hostForwarder.closeAll()
         updateStreamCount()
         if (notifyPeer && transport.isOpen) {
-            withTimeoutOrNull(CLOSE_NOTICE_TIMEOUT_MS) {
-                sendPeerDisconnectNotice(txMutex, transport, cipher)
-            }
+            withTimeoutOrNull(CLOSE_NOTICE_TIMEOUT_MS) { sendPeerDisconnectNotice(txMutex, transport, cipher) }
         }
         _isClosed.value = true
         val err = InternetAdbException(InternetAdbError.TransportDisconnected("Session closed"))
@@ -182,15 +271,10 @@ class EncryptedTunnelMux(
         val prevNs = lastPingSentNano.get()
         if (minSpacingMs > 0L && prevNs != 0L && (nowNs - prevNs) < minSpacingMs * NANOS_PER_MILLI) return
         lastPingSentNano.set(nowNs)
-        val stamp = ByteBuffer.allocate(TIMESTAMP_BYTES)
-            .order(ByteOrder.BIG_ENDIAN)
-            .putLong(nowNs)
-            .array()
-        sendFrame(MultiplexedFrame(FrameType.PING, CONTROL_STREAM_ID, payload = stamp))
+        sendFrame(MultiplexedFrame(FrameType.PING, CONTROL_STREAM_ID, payload = buildPingTimestamp(nowNs)))
     }
 
-    internal suspend fun sendFrame(frame: MultiplexedFrame): Result<Unit> =
-        txScheduler.enqueueOrSend(frame)
+    internal suspend fun sendFrame(frame: MultiplexedFrame): Result<Unit> = txScheduler.enqueueOrSend(frame)
 
     private suspend fun consumeIncomingLoop() {
         transport.incomingPackets.collect { packet ->
@@ -205,100 +289,176 @@ class EncryptedTunnelMux(
                 return@collect
             }
             lastActivityAtMs.set(System.currentTimeMillis())
-            handleFrame(frame)
+            dispatchMuxInboundFrame(frame, inboundDispatch)
         }
         if (openFlag.get()) close(notifyPeer = false)
     }
 
-    private suspend fun handleFrame(frame: MultiplexedFrame) {
-        when (frame.type) {
-            FrameType.OPEN_STREAM -> hostForwarder.openStreamSocket(frame.streamId)
-            FrameType.OPEN_OKAY -> completePendingOpen(frame.streamId)
-            FrameType.OPEN_FAIL -> {
-                val err = mapRemoteErrorCode(frame.payload.decodeToString())
-                _lastRemoteError.value = err
-                pendingOpens.remove(frame.streamId)?.complete(Result.failure(InternetAdbException(err)))
-            }
-            FrameType.DATA -> handleDataFrame(frame)
-            FrameType.CLOSE_STREAM -> handleRemoteClose(frame.streamId)
-            else -> handleControlFrame(frame)
-        }
-    }
-
-    private suspend fun handleDataFrame(frame: MultiplexedFrame) {
-        val stream = clientStreams[frame.streamId]
-        if (stream == null) {
-            hostForwarder.writeToSocket(frame.streamId, frame.payload)
-            return
-        }
-        try {
-            stream.inboundQueue.send(frame.payload)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
-    }
-
-    private suspend fun handleControlFrame(frame: MultiplexedFrame) {
-        when (frame.type) {
-            FrameType.PING -> sendFrame(MultiplexedFrame(FrameType.PONG, CONTROL_STREAM_ID, payload = frame.payload))
-            FrameType.PONG -> decodePongRttMs(frame.payload)?.let { _rttMs.value = it }
-            FrameType.ERROR_NOTICE -> mapErrorNotice(frame.payload.decodeToString())
-            else -> Unit
-        }
-    }
-
-    private fun completePendingOpen(streamId: Int) {
-        val handle = createClientStreamHandle(streamId, clientStreams, ::sendFrame, ::updateStreamCount)
-        clientStreams[streamId] = handle
-        updateStreamCount()
-        val deferred = pendingOpens.remove(streamId)
-        if (deferred != null) {
-            deferred.complete(Result.success(handle))
-        } else {
-            clientStreams.remove(streamId)
-            handle.forceCloseLocally()
-        }
-    }
-
-    private fun handleRemoteClose(streamId: Int) {
-        clientStreams.remove(streamId)?.forceCloseLocally()
-        hostForwarder.closeSocket(streamId)
-        updateStreamCount()
-    }
-
-    private fun mapErrorNotice(code: String) {
-        if (code == PEER_DISCONNECTED_CODE) {
-            _peerClosedCleanly.value = true
-            scope.launch { close(notifyPeer = false) }
-            return
-        }
-        _lastRemoteError.value = mapRemoteErrorCode(code)
-    }
-
-    private suspend fun keepalivePingLoop() {
-        sendPingNow(minSpacingMs = 0L)
-        while (scope.isActive && openFlag.get()) {
-            val hasStreams = clientStreams.isNotEmpty() || hostForwarder.activeCount() > 0
-            delay(if (hasStreams) ACTIVE_PING_INTERVAL_MS else PING_INTERVAL_MS)
-            if (System.currentTimeMillis() - lastActivityAtMs.get() > HEARTBEAT_TIMEOUT_MS) {
-                _lastRemoteError.compareAndSet(null, InternetAdbError.TransportDisconnected("Peer heartbeat timeout"))
-                close(notifyPeer = false)
-                break
-            }
-            sendPingNow(minSpacingMs = 0L)
-        }
-    }
+    private fun hasActiveMuxStreams(): Boolean =
+        clientStreams.isNotEmpty() || hostForwarder.activeCount() > 0 || (hostDirectBridge?.activeCount() ?: 0) > 0
 
     private fun updateStreamCount() {
-        _activeStreamCount.value = clientStreams.size + hostForwarder.activeCount()
+        _activeStreamCount.value = clientStreams.size + hostForwarder.activeCount() +
+            (hostDirectBridge?.activeCount() ?: 0)
     }
 }
 
-private fun mapRemoteErrorCode(code: String): InternetAdbError = when (code) {
-    HOST_ADBD_OFFLINE_CODE -> InternetAdbError.HostAdbdUnavailable()
-    else -> InternetAdbError.TransportDisconnected(code)
+private data class MuxRoutingTargets(
+    val clientStreams: ConcurrentHashMap<Int, MuxStreamHandle>,
+    val pendingOpens: ConcurrentHashMap<Int, CompletableDeferred<Result<MuxStreamHandle>>>,
+    val hostForwarder: HostTcpForwarder,
+    val hostDirectBridge: HostDirectScrcpyBridge?,
+    val rxWindowCredits: RxWindowCreditAccumulator,
+    val txScheduler: PriorityMuxTxScheduler
+)
+
+private data class MuxStateSignals(
+    val lastRemoteError: MutableStateFlow<InternetAdbError?>,
+    val rttMs: MutableStateFlow<Long>,
+    val peerClosedCleanly: MutableStateFlow<Boolean>,
+    val peerSupportsDirectMedia: MutableStateFlow<Boolean>,
+    val onStreamsChanged: () -> Unit,
+    val closeAsync: () -> Unit
+)
+
+private data class MuxInboundDispatch(
+    val targets: MuxRoutingTargets,
+    val signals: MuxStateSignals,
+    val sendFrame: suspend (MultiplexedFrame) -> Result<Unit>
+)
+
+private suspend fun dispatchMuxInboundFrame(frame: MultiplexedFrame, ctx: MuxInboundDispatch) {
+    val targets = ctx.targets
+    val signals = ctx.signals
+    when (frame.type) {
+        FrameType.OPEN_STREAM -> handleMuxOpenStream(frame, ctx)
+        FrameType.OPEN_OKAY -> completePendingStreamOpen(
+            frame.streamId,
+            targets.clientStreams,
+            targets.pendingOpens,
+            ctx.sendFrame,
+            signals.onStreamsChanged
+        )
+        FrameType.OPEN_FAIL -> {
+            val err = mapMuxRemoteErrorCode(frame.payload.decodeToString())
+            signals.lastRemoteError.value = err
+            targets.pendingOpens.remove(frame.streamId)?.complete(Result.failure(InternetAdbException(err)))
+        }
+        FrameType.DATA -> handleMuxDataFrame(frame, ctx)
+        FrameType.CLOSE_STREAM -> {
+            targets.clientStreams.remove(frame.streamId)?.forceCloseLocally()
+            targets.hostDirectBridge?.closeStream(frame.streamId)
+            targets.hostForwarder.closeSocket(frame.streamId)
+            signals.onStreamsChanged()
+        }
+        else -> handleMuxControlFrame(frame, ctx)
+    }
 }
+
+private suspend fun handleMuxOpenStream(frame: MultiplexedFrame, ctx: MuxInboundDispatch) {
+    val bridge = ctx.targets.hostDirectBridge
+    if (frame.flags in STREAM_FLAG_DIRECT_VIDEO..STREAM_FLAG_DIRECT_CONTROL) {
+        if (bridge?.openDirectStream(frame.streamId, frame.flags, frame.payload) == true) {
+            ctx.signals.onStreamsChanged()
+        } else if (bridge == null) {
+            ctx.sendFrame(MultiplexedFrame(FrameType.OPEN_FAIL, frame.streamId, payload = "NOT_HOST".toByteArray()))
+        }
+        return
+    }
+    ctx.targets.hostForwarder.openStreamSocket(frame.streamId)
+}
+
+private suspend fun handleMuxDataFrame(frame: MultiplexedFrame, ctx: MuxInboundDispatch) {
+    val targets = ctx.targets
+    val stream = targets.clientStreams[frame.streamId]
+    if (stream == null) {
+        if (targets.hostDirectBridge?.handlesStream(frame.streamId) == true) {
+            targets.hostDirectBridge.writeToControlOrVideo(frame.streamId, frame.payload)
+        } else {
+            targets.hostForwarder.writeToSocket(frame.streamId, frame.payload)
+        }
+        targets.rxWindowCredits.onDataDelivered(frame.payload.size)
+        return
+    }
+    try {
+        stream.inboundQueue.send(frame)
+        targets.rxWindowCredits.onDataDelivered(frame.payload.size)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+    }
+}
+
+private suspend fun handleMuxControlFrame(frame: MultiplexedFrame, ctx: MuxInboundDispatch) {
+    val targets = ctx.targets
+    val signals = ctx.signals
+    when (frame.type) {
+        FrameType.PING -> {
+            targets.rxWindowCredits.flush()
+            ctx.sendFrame(MultiplexedFrame(FrameType.PONG, CONTROL_STREAM_ID, payload = frame.payload))
+        }
+        FrameType.PONG -> decodePongRttMs(frame.payload)?.let { rtt ->
+            signals.rttMs.value = rtt
+            targets.txScheduler.onRttSample(rtt)
+        }
+        FrameType.WINDOW_UPDATE -> {
+            if ((frame.flags and MUX_CAP_DIRECT_MEDIA) != 0) signals.peerSupportsDirectMedia.value = true
+            decodeWindowDelta(frame.payload)?.let(targets.txScheduler::onPeerWindowUpdate)
+        }
+        FrameType.ERROR_NOTICE -> {
+            val code = frame.payload.decodeToString()
+            if (code == PEER_DISCONNECTED_CODE) {
+                signals.peerClosedCleanly.value = true
+                signals.closeAsync()
+            } else {
+                signals.lastRemoteError.value = mapMuxRemoteErrorCode(code)
+            }
+        }
+        else -> Unit
+    }
+}
+
+private suspend fun runMuxKeepaliveLoop(
+    openFlag: AtomicBoolean,
+    hasStreams: () -> Boolean,
+    lastActivityAtMs: AtomicLong,
+    sendPing: suspend () -> Unit,
+    flushCredits: () -> Unit,
+    onHeartbeatTimeout: suspend () -> Unit
+) {
+    sendPing()
+    while (currentCoroutineContext().isActive && openFlag.get()) {
+        delay(if (hasStreams()) ACTIVE_PING_INTERVAL_MS else PING_INTERVAL_MS)
+        if (System.currentTimeMillis() - lastActivityAtMs.get() > HEARTBEAT_TIMEOUT_MS) {
+            onHeartbeatTimeout()
+            break
+        }
+        sendPing()
+        flushCredits()
+    }
+}
+
+private fun completePendingStreamOpen(
+    streamId: Int,
+    clientStreams: ConcurrentHashMap<Int, MuxStreamHandle>,
+    pendingOpens: ConcurrentHashMap<Int, CompletableDeferred<Result<MuxStreamHandle>>>,
+    sendFrame: suspend (MultiplexedFrame) -> Result<Unit>,
+    onStreamsChanged: () -> Unit
+) {
+    val handle = createClientStreamHandle(streamId, clientStreams, sendFrame, onStreamsChanged)
+    clientStreams[streamId] = handle
+    onStreamsChanged()
+    val deferred = pendingOpens.remove(streamId)
+    if (deferred != null) {
+        deferred.complete(Result.success(handle))
+    } else {
+        clientStreams.remove(streamId)
+        handle.forceCloseLocally()
+    }
+}
+
+private fun buildPingTimestamp(nowNs: Long): ByteArray =
+    ByteBuffer.allocate(TIMESTAMP_BYTES).order(ByteOrder.BIG_ENDIAN).putLong(nowNs).array()
 
 private fun decodePongRttMs(payload: ByteArray): Long? {
     if (payload.size != TIMESTAMP_BYTES) return null

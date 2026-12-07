@@ -6,11 +6,17 @@ import `in`.hridayan.ashell.mirror.domain.protocol.LineSplitter
 import `in`.hridayan.ashell.mirror.domain.protocol.ServerCommandBuilder
 import `in`.hridayan.ashell.mirror.domain.protocol.ServerLogClassifier
 import `in`.hridayan.ashell.mirror.domain.protocol.ServerLogSignal
+import kotlinx.coroutines.CompletableDeferred
 import java.io.IOException
 
 private const val LOG_HISTORY_LINES = 50
 private const val ERROR_MARKER = "ERROR:"
 private const val TAG = "MirrorServer"
+private const val DIRECT_ENDPOINT_PREFIX = "ASHELLYOU_DIRECT="
+private const val MAX_TCP_PORT = 65_535
+private const val EXPECTED_TOKEN_HEX_LEN = 32
+
+internal data class DirectServerEndpoint(val port: Int, val tokenHex: String)
 
 /**
  * The running server, reached through the `shell:` stream that launched it.
@@ -21,6 +27,7 @@ private const val TAG = "MirrorServer"
 class ServerProcess(private val stream: AdbDuplexStream) {
 
     private val history = ArrayDeque<String>()
+    internal val directEndpoint = CompletableDeferred<DirectServerEndpoint>()
 
     /** The server's pid on the device, once the launch command has announced it. */
     @Volatile
@@ -43,8 +50,23 @@ class ServerProcess(private val stream: AdbDuplexStream) {
 
     private fun handleLine(line: String, onSignal: (ServerLogSignal) -> Unit) {
         ServerCommandBuilder.parseServerPid(line)?.let { pid = it }
+        if (line.startsWith(DIRECT_ENDPOINT_PREFIX)) {
+            parseDirectEndpoint(line)?.let(directEndpoint::complete)
+            return
+        }
         remember(line)
         ServerLogClassifier.classify(line)?.let(onSignal)
+    }
+
+    private fun parseDirectEndpoint(line: String): DirectServerEndpoint? {
+        val value = line.removePrefix(DIRECT_ENDPOINT_PREFIX).trim()
+        val sep = value.indexOf(':')
+        if (sep <= 0) return null
+        val port = value.substring(0, sep).toIntOrNull() ?: return null
+        val token = value.substring(sep + 1)
+        val validToken = token.length == EXPECTED_TOKEN_HEX_LEN &&
+            token.all { it in '0'..'9' || it in 'a'..'f' }
+        return if (port in 1..MAX_TCP_PORT && validToken) DirectServerEndpoint(port, token) else null
     }
 
     /**

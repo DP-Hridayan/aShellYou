@@ -11,19 +11,29 @@ import `in`.hridayan.ashell.mirror.presentation.model.QualityActions
 import `in`.hridayan.ashell.mirror.presentation.model.QualityUiState
 
 /**
- * The quality messages: an offer to lower quality when the video can't keep up, and a notice when
- * the device couldn't encode the chosen codec. Each is marked shown only after its snackbar closes,
- * because clearing the flag earlier would restart this effect and dismiss the snackbar at once.
+ * The quality messages: a notice when a struggling manual mode switches to Auto (with an undo to
+ * Keep manual), a prompt to switch to Auto when keeping manual struggles, and a codec fallback
+ * notice. Each flag clears only after its snackbar closes so recomposition doesn't dismiss it.
  */
 @Composable
 internal fun QualityHints(state: QualityUiState, hostState: SnackbarHostState, actions: QualityActions) {
+    val switched = stringResource(R.string.quality_switched_to_auto)
+    val keepManual = stringResource(R.string.keep_manual)
+    LaunchedEffect(state.autoSwitchNotice) {
+        if (!state.autoSwitchNotice) return@LaunchedEffect
+        val actionLabel = keepManual.takeIf { state.canUndoAutoSwitch }
+        val result = hostState.showSnackbar(switched, actionLabel = actionLabel, duration = SnackbarDuration.Long)
+        actions.onAutoSwitchNoticeShown()
+        if (result == SnackbarResult.ActionPerformed) actions.onKeepManual()
+    }
+
     val struggling = stringResource(R.string.video_struggling)
-    val lowerQuality = stringResource(R.string.lower_quality)
+    val switchToAuto = stringResource(R.string.switch_to_auto)
     LaunchedEffect(state.isStruggleHintPending) {
         if (!state.isStruggleHintPending) return@LaunchedEffect
-        val result = hostState.showSnackbar(struggling, actionLabel = lowerQuality, duration = SnackbarDuration.Long)
+        val result = hostState.showSnackbar(struggling, actionLabel = switchToAuto, duration = SnackbarDuration.Long)
         actions.onStruggleHintShown()
-        if (result == SnackbarResult.ActionPerformed) actions.onLowerQuality()
+        if (result == SnackbarResult.ActionPerformed) actions.onSwitchToAuto()
     }
 
     val fallback = state.codecFallback?.let { stringResource(R.string.codec_fallback, it.displayName) }

@@ -43,6 +43,16 @@ class AdaptiveBitrateControllerTest {
     }
 
     @Test
+    fun `idle 10fps repeat frames during RTT jitter never collapse bitrate to unreadable floor`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 1_500_000, maxBitRate = 1_500_000)
+
+        assertNull(abr.onSample(StreamStats(framesRendered = 10, framesDropped = 0, bitsPerSecond = 300_000), rttMs = 150L))
+        assertNull(abr.onSample(StreamStats(framesRendered = 10, framesDropped = 0, bitsPerSecond = 310_000), rttMs = 400L))
+        assertNull(abr.onSample(StreamStats(framesRendered = 10, framesDropped = 0, bitsPerSecond = 290_000), rttMs = 450L))
+        assertEquals(1_500_000, abr.currentTargetBitRate())
+    }
+
+    @Test
     fun `still screen with low fps does not false-trigger congestion downscale`() {
         val abr = AdaptiveBitrateController(initialBitRate = 1_500_000, maxBitRate = 1_500_000)
 
@@ -62,5 +72,34 @@ class AdaptiveBitrateControllerTest {
         val steppedUp = abr.onSample(StreamStats(framesRendered = 30, framesDropped = 0, bitsPerSecond = 950_000), rttMs = 58L)
 
         assertEquals(1_400_000, steppedUp)
+    }
+
+    @Test
+    fun `sustained moderate WAN queue bloat triggers cut toward measured throughput without waiting for 500ms`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 3_000_000, maxBitRate = 3_000_000)
+
+        assertNull(abr.onSample(StreamStats(framesRendered = 25, framesDropped = 0, bitsPerSecond = 880_000), rttMs = 240L))
+        // +140ms standing queue (380ms vs 240ms baseline) stays elevated over 2 ticks without creeping baseline.
+        assertNull(abr.onSample(StreamStats(framesRendered = 25, framesDropped = 0, bitsPerSecond = 880_000), rttMs = 380L))
+        val cut = abr.onSample(StreamStats(framesRendered = 25, framesDropped = 0, bitsPerSecond = 880_000), rttMs = 390L)
+
+        assertTrue("Expected fast convergence near 880 kbps uplink, got $cut", (cut ?: Int.MAX_VALUE) <= 900_000)
+    }
+
+    @Test
+    fun `minor two-frame burst drops at 60fps do not trigger bitrate slash`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 8_000_000, maxBitRate = 8_000_000)
+
+        assertNull(abr.onSample(StreamStats(framesRendered = 58, framesDropped = 2, bitsPerSecond = 6_000_000), rttMs = 0L))
+        assertEquals(8_000_000, abr.currentTargetBitRate())
+    }
+
+    @Test
+    fun `moderate drop ratio uses mild cut before severe drop ratio threshold`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 4_000_000, maxBitRate = 4_000_000)
+
+        val mild = abr.onSample(StreamStats(framesRendered = 56, framesDropped = 4, bitsPerSecond = 3_500_000), rttMs = 0L)
+
+        assertEquals(3_400_000, mild)
     }
 }

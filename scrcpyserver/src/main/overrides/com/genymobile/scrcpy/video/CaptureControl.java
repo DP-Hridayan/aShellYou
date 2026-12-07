@@ -16,9 +16,24 @@ public class CaptureControl {
 
     private int reset = 0;
     private int targetBitRate = 0;
+    private int targetMaxSize = -1;
+    private float targetMaxFps = -1f;
+    private boolean constraintsDirty = false;
 
     // Current instance of MediaCodec to "interrupt" on reset
     private MediaCodec runningMediaCodec;
+
+    public synchronized void initDefaultsIfUnset(int maxSize, float maxFps, int bitRate) {
+        if (targetMaxSize < 0) {
+            targetMaxSize = maxSize;
+        }
+        if (targetMaxFps < 0f) {
+            targetMaxFps = maxFps;
+        }
+        if (targetBitRate <= 0) {
+            targetBitRate = bitRate;
+        }
+    }
 
     public synchronized boolean isResetRequested() {
         return reset != 0;
@@ -51,6 +66,39 @@ public class CaptureControl {
             targetBitRate = initialBitRate;
         }
         return targetBitRate;
+    }
+
+    public synchronized int getTargetMaxSizeOrDefault(int initialMaxSize) {
+        return targetMaxSize >= 0 ? targetMaxSize : initialMaxSize;
+    }
+
+    public synchronized float getTargetMaxFpsOrDefault(float initialMaxFps) {
+        return targetMaxFps >= 0f ? targetMaxFps : initialMaxFps;
+    }
+
+    public synchronized boolean consumeConstraintsDirty() {
+        boolean dirty = constraintsDirty;
+        constraintsDirty = false;
+        return dirty;
+    }
+
+    public synchronized boolean setVideoConstraints(int maxSize, float maxFps, int bitRate) {
+        int clampedBitRate = Math.max(MIN_VIDEO_BITRATE, Math.min(MAX_VIDEO_BITRATE, bitRate));
+        int nextMaxSize = Math.max(0, maxSize);
+        float nextMaxFps = Math.max(0f, maxFps);
+        boolean sizeChanged = targetMaxSize >= 0 && nextMaxSize != targetMaxSize;
+        boolean fpsChanged = targetMaxFps >= 0f && Math.abs(nextMaxFps - targetMaxFps) > 0.1f;
+        targetMaxSize = nextMaxSize;
+        targetMaxFps = nextMaxFps;
+        if (sizeChanged) {
+            constraintsDirty = true;
+        }
+        if (sizeChanged || fpsChanged) {
+            targetBitRate = clampedBitRate;
+            return true;
+        }
+        setVideoBitrate(clampedBitRate);
+        return false;
     }
 
     public synchronized boolean setVideoBitrate(int bitRate) {

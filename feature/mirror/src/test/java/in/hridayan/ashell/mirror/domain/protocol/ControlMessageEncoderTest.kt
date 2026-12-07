@@ -176,6 +176,17 @@ class ControlMessageEncoderTest {
         assertBytes(ControlMessage.RequestSyncFrame, 102)
     }
 
+    @Test
+    fun `set video constraints encodes type 103 with maxSize maxFps and bitRate`() {
+        assertBytes(
+            ControlMessage.SetVideoConstraints(maxSize = 960, maxFps = 30, bitRate = 850_000),
+            103,
+            0x00, 0x00, 0x03, 0xc0,
+            0x00, 0x00, 0x00, 0x1e,
+            0x00, 0x0c, 0xf8, 0x50
+        )
+    }
+
     private fun ascii(text: String): IntArray = text.map { it.code }.toIntArray()
 
     private fun assertBytes(message: ControlMessage, vararg expected: Int) {

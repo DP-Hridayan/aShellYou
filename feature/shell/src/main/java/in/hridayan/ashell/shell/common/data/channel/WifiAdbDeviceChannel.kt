@@ -3,12 +3,15 @@ package `in`.hridayan.ashell.shell.common.data.channel
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyChannel
+import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.shell.ShellProtocolV2
 import `in`.hridayan.ashell.core.common.domain.sync.SyncBackedDeviceChannel
 import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.LibadbSyncTransport
 import io.github.muntashirakon.adb.AdbStream
@@ -21,8 +24,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runInterruptible
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val DIRECT_CONNECT_TIMEOUT_MS = 1_200
+private const val DIRECT_VIDEO_RECV_BUFFER_BYTES = 256 * 1024
+private const val DIRECT_AUX_RECV_BUFFER_BYTES = 64 * 1024
+private const val DIRECT_SEND_BUFFER_BYTES = 64 * 1024
+private const val DIRECT_READ_BUFFER_SIZE = 64 * 1024
+private const val IPTOS_LOWDELAY = 0x10
 
 /**
  * Reaches another device over Wireless Debugging. A connection to this phone itself is reported as
@@ -31,12 +44,55 @@ import javax.inject.Singleton
 @Singleton
 class WifiAdbDeviceChannel @Inject constructor(
     @param:ApplicationContext private val context: Context
-) : SyncBackedDeviceChannel() {
+) : SyncBackedDeviceChannel(), DirectScrcpyChannel {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override val isConnected: Boolean
         get() = isManagerConnected() && WifiAdbConnection.currentDevice.value?.isOwnDevice == false
+
+    override val supportsDirectScrcpy: Boolean
+        get() = isConnected && WifiAdbConnection.currentDevice.value?.ip?.isNotBlank() == true
+
+    override suspend fun openDirectScrcpyStreams(
+        port: Int,
+        tokenHex: String,
+        includeAudio: Boolean
+    ): Result<DirectScrcpyStreams> {
+        val deviceIp = resolvedLanHostIp()
+            ?: return Result.failure(IOException("Wi-Fi ADB host IP unavailable"))
+        if (port !in 1..UShort.MAX_VALUE.toInt()) {
+            return Result.failure(IllegalArgumentException("Invalid direct TCP port: $port"))
+        }
+
+        val tokenBytes = tokenHex.toByteArray(Charsets.US_ASCII)
+        val opened = mutableListOf<AdbDuplexStream>()
+        return runCatching {
+            val video = openTrackedSocket(deviceIp, port, tokenBytes, DIRECT_VIDEO_RECV_BUFFER_BYTES, opened)
+            val audio = if (includeAudio) {
+                openTrackedSocket(deviceIp, port, tokenBytes, DIRECT_AUX_RECV_BUFFER_BYTES, opened)
+            } else {
+                null
+            }
+            val control = openTrackedSocket(deviceIp, port, tokenBytes, DIRECT_AUX_RECV_BUFFER_BYTES, opened)
+            DirectScrcpyStreams(video = video, control = control, audio = audio)
+        }.onFailure {
+            opened.asReversed().forEach { stream -> runQuietly { stream.close() } }
+        }
+    }
+
+    private fun resolvedLanHostIp(): String? = WifiAdbConnection.currentDevice.value
+        ?.takeIf { !it.isOwnDevice }
+        ?.ip
+        ?.takeIf { it.isNotBlank() }
+
+    private suspend fun openTrackedSocket(
+        host: String,
+        port: Int,
+        tokenBytes: ByteArray,
+        receiveBufferBytes: Int,
+        opened: MutableList<AdbDuplexStream>
+    ): AdbDuplexStream = openDirectTcpStream(host, port, tokenBytes, receiveBufferBytes).also(opened::add)
 
     override val supportsShellV2: Boolean
         get() = runCatching {
@@ -67,6 +123,56 @@ class WifiAdbDeviceChannel @Inject constructor(
             ExternalDeviceState.Connected(deviceId = serialNumber, displayName = deviceName)
         }
 
+    private suspend fun openDirectTcpStream(
+        host: String,
+        port: Int,
+        tokenBytes: ByteArray,
+        receiveBufferBytes: Int
+    ): AdbDuplexStream = runInterruptible(Dispatchers.IO) {
+        val socket = Socket()
+        runCatching {
+            socket.tcpNoDelay = true
+            runCatching { socket.trafficClass = IPTOS_LOWDELAY }
+            runCatching { socket.receiveBufferSize = receiveBufferBytes }
+            runCatching { socket.sendBufferSize = DIRECT_SEND_BUFFER_BYTES }
+            socket.connect(InetSocketAddress(host, port), DIRECT_CONNECT_TIMEOUT_MS)
+            val output = socket.getOutputStream()
+            output.write(tokenBytes)
+            output.flush()
+            LanTcpDuplexStream(socket, Dispatchers.IO)
+        }.onFailure {
+            runQuietly { socket.close() }
+        }.getOrThrow()
+    }
+
     private fun isManagerConnected(): Boolean =
         runCatching { AdbConnectionManager.getInstance(context).isConnected }.getOrDefault(false)
+}
+
+private class LanTcpDuplexStream(
+    private val socket: Socket,
+    private val ioDispatcher: CoroutineDispatcher
+) : AdbDuplexStream {
+
+    private val input = socket.getInputStream()
+    private val output = socket.getOutputStream()
+    private val buffer = ByteArray(DIRECT_READ_BUFFER_SIZE)
+
+    override val isClosed: Boolean
+        get() = socket.isClosed || socket.isInputShutdown
+
+    override suspend fun read(): ByteArray = runInterruptible(ioDispatcher) {
+        val bytesRead = input.read(buffer, 0, buffer.size)
+        if (bytesRead < 0) throw IOException("Direct TCP stream closed by peer")
+        buffer.copyOf(bytesRead)
+    }
+
+    override suspend fun write(data: ByteArray) = runInterruptible(ioDispatcher) {
+        output.write(data)
+        output.flush()
+    }
+
+    override fun close() {
+        runQuietly { socket.close() }
+    }
 }

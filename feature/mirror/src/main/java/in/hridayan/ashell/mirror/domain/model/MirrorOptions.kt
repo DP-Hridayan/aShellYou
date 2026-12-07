@@ -16,6 +16,7 @@ const val INTERNET_AUDIO_BIT_RATE = 64_000
  * @property audioCodec the audio codec requested when [audioEnabled] is true.
  * @property audioBitRate target compressed audio bitrate in bits per second.
  * @property videoCodecOptions optional comma-separated scrcpy `video_codec_options` entries.
+ * @property isAdaptive true only in Auto mode on wireless transports, allowing live bitrate/FPS/resolution adaptation.
  */
 data class MirrorOptions(
     val maxSize: Int,
@@ -26,5 +27,13 @@ data class MirrorOptions(
     val audioEnabled: Boolean = false,
     val audioCodec: AudioCodec = AudioCodec.OPUS,
     val audioBitRate: Int = DEFAULT_AUDIO_BIT_RATE,
-    val videoCodecOptions: String? = null
+    val videoCodecOptions: String? = null,
+    val isAdaptive: Boolean = false
+)
+
+/** Active live capture tier reported while Auto mode adapts mid-session. */
+data class LiveVideoProfile(
+    val maxSize: Int,
+    val maxFps: Int,
+    val bitRate: Int
 )

@@ -66,4 +66,11 @@ sealed interface ControlMessage {
 
     /** Adjusts the live encoder bitrate mid-stream without tearing down MediaCodec. */
     data class SetVideoBitrate(val bitRate: Int) : ControlMessage
+
+    /** Adjusts live resolution, frame rate, and bitrate together in Auto mode without tearing down ADB. */
+    data class SetVideoConstraints(
+        val maxSize: Int,
+        val maxFps: Int,
+        val bitRate: Int
+    ) : ControlMessage
 }

@@ -65,7 +65,7 @@ class ControlBatchTest {
     }
 
     @Test
-    fun `timed swipe run spanning 12ms or more keeps intermediate trajectory points`() {
+    fun `timed swipe run spanning threshold keeps all trajectory points up to cap`() {
         val swipe = listOf(
             touch(InputAction.MOVE, pointer = 0, x = 10, eventTimeMs = 100L),
             touch(InputAction.MOVE, pointer = 0, x = 30, eventTimeMs = 115L),
@@ -77,10 +77,34 @@ class ControlBatchTest {
 
         val coalesced = ControlBatch.coalesce(swipe)
 
-        assertEquals(4, coalesced.size)
+        assertEquals(6, coalesced.size)
         assertEquals(InputAction.UP, (coalesced.last() as ControlMessage.InjectTouch).action)
         assertEquals(130, (coalesced[coalesced.lastIndex - 1] as ControlMessage.InjectTouch).position.x)
         assertEquals(160L, (coalesced[coalesced.lastIndex - 1] as ControlMessage.InjectTouch).eventTimeMs)
+    }
+
+    @Test
+    fun `dense timed swipe samples evenly up to ten points preserving start and end`() {
+        val denseSwipe = (0 until 15).map { idx ->
+            touch(InputAction.MOVE, pointer = 0, x = idx * 20, eventTimeMs = 200L + idx * 10L)
+        } + touch(InputAction.UP, pointer = 0, x = 280, eventTimeMs = 350L)
+
+        val coalesced = ControlBatch.coalesce(denseSwipe)
+
+        assertEquals(11, coalesced.size)
+        assertEquals(0, (coalesced.first() as ControlMessage.InjectTouch).position.x)
+        assertEquals(280, (coalesced[coalesced.lastIndex - 1] as ControlMessage.InjectTouch).position.x)
+        assertEquals(InputAction.UP, (coalesced.last() as ControlMessage.InjectTouch).action)
+    }
+
+    @Test
+    fun `pair of spaced timed moves preserves both points`() {
+        val moves = listOf(
+            touch(InputAction.MOVE, pointer = 0, x = 10, eventTimeMs = 100L),
+            touch(InputAction.MOVE, pointer = 0, x = 40, eventTimeMs = 112L)
+        )
+
+        assertEquals(moves, ControlBatch.coalesce(moves))
     }
 
     @Test

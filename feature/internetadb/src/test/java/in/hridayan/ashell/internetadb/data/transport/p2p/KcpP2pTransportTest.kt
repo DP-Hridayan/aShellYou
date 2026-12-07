@@ -304,4 +304,18 @@ class KcpP2pTransportTest {
         assertTrue(state.congestionWindow() < INITIAL_CWND_SEGMENTS)
         assertTrue(state.congestionWindow() >= MIN_CWND_SEGMENTS)
     }
+
+    @Test
+    fun `kcp arq shrinks cwnd proactively when queuing delay inflates even without packet loss`() {
+        val state = KcpArqState()
+        val initialCwnd = state.congestionWindow()
+
+        val s1 = state.enqueueDataChunk("base".toByteArray(), 1_000L)
+        state.processSegment(SEG_TYPE_ACK, seq = s1.seq, peerAck = s1.seq + 1, buf = ByteBuffer.allocate(0), nowMs = 1_060L)
+        assertEquals(initialCwnd, state.congestionWindow())
+
+        val s2 = state.enqueueDataChunk("bloat".toByteArray(), 2_000L)
+        state.processSegment(SEG_TYPE_ACK, seq = s2.seq, peerAck = s2.seq + 1, buf = ByteBuffer.allocate(0), nowMs = 2_240L)
+        assertTrue("Expected delay-based cwnd cut from $initialCwnd, got ${state.congestionWindow()}", state.congestionWindow() < initialCwnd)
+    }
 }

@@ -90,6 +90,10 @@ class InternetAdbRepositoryImpl @Inject constructor(
     override val state: StateFlow<InternetAdbState> = InternetAdbConnection.state
     override val currentDevice: StateFlow<InternetAdbDevice?> = InternetAdbConnection.currentDevice
 
+    init {
+        deviceChannel.attachDirectScrcpyDelegate(clientCoordinator)
+    }
+
     override suspend fun startHostSession(
         relayUrl: String,
         preferDirectP2p: Boolean

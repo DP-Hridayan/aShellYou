@@ -33,6 +33,7 @@ public final class ControlMessage {
     public static final int TYPE_INJECT_TIMED_TOUCH_EVENT = 100;
     public static final int TYPE_SET_VIDEO_BITRATE = 101;
     public static final int TYPE_REQUEST_SYNC_FRAME = 102;
+    public static final int TYPE_SET_VIDEO_CONSTRAINTS = 103;
 
     public static final long SEQUENCE_INVALID = 0;
 
@@ -65,6 +66,8 @@ public final class ControlMessage {
     private int height;
     private int deltaMs = -1;
     private int bitRate;
+    private int maxSize;
+    private int maxFps;
 
     private ControlMessage() {
     }
@@ -110,6 +113,15 @@ public final class ControlMessage {
     public static ControlMessage createSetVideoBitrate(int bitRate) {
         ControlMessage msg = new ControlMessage();
         msg.type = TYPE_SET_VIDEO_BITRATE;
+        msg.bitRate = bitRate;
+        return msg;
+    }
+
+    public static ControlMessage createSetVideoConstraints(int maxSize, int maxFps, int bitRate) {
+        ControlMessage msg = new ControlMessage();
+        msg.type = TYPE_SET_VIDEO_CONSTRAINTS;
+        msg.maxSize = maxSize;
+        msg.maxFps = maxFps;
         msg.bitRate = bitRate;
         return msg;
     }
@@ -313,5 +325,13 @@ public final class ControlMessage {
 
     public int getBitRate() {
         return bitRate;
+    }
+
+    public int getMaxSize() {
+        return maxSize;
+    }
+
+    public int getMaxFps() {
+        return maxFps;
     }
 }

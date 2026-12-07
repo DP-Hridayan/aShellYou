@@ -26,6 +26,7 @@ private val HOST_RECONNECT_BACKOFF_MS = longArrayOf(0L, 1_000L, 2_000L, 4_000L, 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val SESSION_TTL_SECONDS = 900L
 private const val LOOPBACK_HOST = "127.0.0.1"
+private const val HOST_ADB_SOCKET_BUFFER_BYTES = 32 * 1024
 
 internal fun nextExpiryEpochSeconds(): Long =
     (System.currentTimeMillis() / MILLIS_PER_SECOND) + SESSION_TTL_SECONDS
@@ -103,7 +104,8 @@ internal fun createHostMux(
     cipher = authSession.cipher,
     localTcpConnector = ::createHostAdbSocket,
     closeTransportOnClose = authSession.transport !== reg.relay,
-    ioDispatcher = ioDispatcher
+    ioDispatcher = ioDispatcher,
+    sessionKeys = authSession.handshake.keys
 )
 
 internal suspend fun runHostSessionMuxLifecycle(
@@ -158,6 +160,8 @@ private suspend fun awaitReconnectSignalAndClose(
 private fun createHostAdbSocket(): Socket =
     Socket(InetAddress.getByName(LOOPBACK_HOST), InternetAdbConst.HOST_TCP_PORT).apply {
         tcpNoDelay = true
+        receiveBufferSize = HOST_ADB_SOCKET_BUFFER_BYTES
+        sendBufferSize = HOST_ADB_SOCKET_BUFFER_BYTES
     }
 
 private fun isRegistrationReusable(

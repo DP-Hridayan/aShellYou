@@ -19,10 +19,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "KtorRelayTransport"
-private const val CONNECT_TIMEOUT_MS = 12_000L
+private const val CONNECT_TIMEOUT_MS = 10_000L
 private const val HEALTH_PING_TIMEOUT_MS = 5_000L
-private const val RETRY_CONNECT_DELAY_MS = 250L
-private const val MAX_CONNECT_ATTEMPTS = 2
+private const val RETRY_CONNECT_INITIAL_DELAY_MS = 250L
+private const val RETRY_CONNECT_SECOND_DELAY_MS = 600L
+private const val MAX_CONNECT_ATTEMPTS = 3
 private const val NANOS_PER_MILLI = 1_000_000L
 
 private data class HealthPollConfig(
@@ -47,7 +48,8 @@ internal suspend fun openRelayWebSocketWithRetry(
         val err = (res.exceptionOrNull() as? InternetAdbException)?.error
         val canRetry = attempt < MAX_CONNECT_ATTEMPTS && err is InternetAdbError.RelayUnreachable
         if (!canRetry) break
-        delay(RETRY_CONNECT_DELAY_MS)
+        val retryDelay = if (attempt == 1) RETRY_CONNECT_INITIAL_DELAY_MS else RETRY_CONNECT_SECOND_DELAY_MS
+        delay(retryDelay)
     }
     return lastFailure ?: Result.failure(
         InternetAdbException(InternetAdbError.RelayUnreachable(relayUrl, detail = "Connection failed"))

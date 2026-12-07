@@ -14,6 +14,20 @@ interface TunnelTransport {
     suspend fun close()
 }
 
+/**
+ * Optional low-latency datagram extension implemented by UDP transports to carry input events and
+ * media slices outside reliable ordered ARQ, eliminating head-of-line blocking across streams.
+ */
+interface FastLaneTunnelTransport : TunnelTransport {
+    val incomingInputDatagrams: Flow<ByteArray>
+    val incomingMediaDatagrams: Flow<ByteArray>
+    val isMediaPathCongested: Boolean
+
+    suspend fun sendInputDatagram(data: ByteArray): Result<Unit>
+
+    suspend fun sendMediaDatagram(data: ByteArray): Result<Unit>
+}
+
 /** Persistent storage abstraction for this device's long-term Ed25519 identity keypair. */
 interface DeviceIdentityStore {
     suspend fun getOrCreateIdentity(): `in`.hridayan.ashell.internetadb.data.crypto.DeviceIdentity

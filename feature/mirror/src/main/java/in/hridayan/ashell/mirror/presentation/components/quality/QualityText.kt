@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import `in`.hridayan.ashell.core.resources.R
+import `in`.hridayan.ashell.mirror.domain.model.LiveVideoProfile
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
 import `in`.hridayan.ashell.mirror.domain.quality.QualityLimit
 import `in`.hridayan.ashell.mirror.domain.quality.ResolvedQuality
@@ -21,6 +22,15 @@ internal fun qualitySummary(resolved: ResolvedQuality): String = stringResource(
     stringResource(R.string.frames_per_second, resolved.options.maxFps),
     megabitsText(resolved.options.videoBitRate.toLong()),
     resolved.options.videoCodec.displayName
+)
+
+/** For example "Live: 960 px · up to 30 fps · 0.9 Mbps". */
+@Composable
+internal fun liveQualitySummary(profile: LiveVideoProfile): String = stringResource(
+    R.string.quality_live_active,
+    videoSizeText(null, profile.maxSize),
+    stringResource(R.string.frames_per_second, profile.maxFps),
+    megabitsText(profile.bitRate.toLong())
 )
 
 /** The exact size when the device's screen is known, otherwise the long-edge limit or "Native". */

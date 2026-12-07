@@ -49,8 +49,8 @@ private const val AV1_BITS_PER_PIXEL = 0.04
 class QualityResolver @Inject constructor() {
 
     fun resolve(request: QualityRequest): ResolvedQuality = when (val choice = request.choice) {
-        QualityChoice.Auto -> resolveCustom(defaultAutoQuality(request), request)
-        is QualityChoice.Custom -> resolveCustom(choice.quality, request)
+        QualityChoice.Auto -> resolveCustom(defaultAutoQuality(request), request, isAutoMode = true)
+        is QualityChoice.Custom -> resolveCustom(choice.quality, request, isAutoMode = false)
         is QualityChoice.Preset -> resolvePreset(choice.preset, request)
     }
 
@@ -73,7 +73,11 @@ class QualityResolver @Inject constructor() {
         )
     }
 
-    private fun resolveCustom(quality: CustomQuality, request: QualityRequest): ResolvedQuality {
+    private fun resolveCustom(
+        quality: CustomQuality,
+        request: QualityRequest,
+        isAutoMode: Boolean
+    ): ResolvedQuality {
         val bounds = Bounds.of(quality, request)
         val shape = request.target.screen ?: request.viewer.screen
         val pick = search(
@@ -94,7 +98,7 @@ class QualityResolver @Inject constructor() {
             internetMode = request.internetTransportMode
         )
         return ResolvedQuality(
-            options = buildCustomOptions(quality, pick, bitRate.bits, request.transport),
+            options = buildCustomOptions(quality, pick, bitRate.bits, request.transport, isAutoMode),
             expectedSize = request.target.screen?.let { VideoScaling.scaled(it, pick.longEdge) },
             limit = limitOf(quality, request, bounds, pick, bitRate)
         )
@@ -104,7 +108,8 @@ class QualityResolver @Inject constructor() {
         quality: CustomQuality,
         pick: Pick,
         bitRateBits: Int,
-        transport: ExternalDeviceTransport
+        transport: ExternalDeviceTransport,
+        isAutoMode: Boolean
     ) = MirrorOptions(
         maxSize = pick.longEdge,
         videoBitRate = bitRateBits,
@@ -112,7 +117,8 @@ class QualityResolver @Inject constructor() {
         videoCodec = quality.codec,
         videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS.takeIf {
             transport == ExternalDeviceTransport.INTERNET_ADB
-        }
+        },
+        isAdaptive = isAutoMode && transport != ExternalDeviceTransport.OTG
     )
 
     private fun sizeCandidates(resolution: ResolutionChoice, fit: Int): List<Int> = when (resolution) {

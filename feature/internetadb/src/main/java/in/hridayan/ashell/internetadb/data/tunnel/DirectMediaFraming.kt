@@ -1,0 +1,289 @@
+package `in`.hridayan.ashell.internetadb.data.tunnel
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+internal const val STREAM_FLAG_ADB_TCP = 0
+internal const val STREAM_FLAG_DIRECT_VIDEO = 1
+internal const val STREAM_FLAG_DIRECT_AUDIO = 2
+internal const val STREAM_FLAG_DIRECT_CONTROL = 3
+
+internal const val MAX_INPUT_DGRAM_PAYLOAD = 480
+internal const val MAX_MEDIA_SLICE_BYTES = 1040
+internal const val DIRECT_TOKEN_HEX_LEN = 32
+internal const val INPUT_REDUNDANCY_WINDOW = 3
+internal const val MEDIA_SLICE_HEADER_BYTES = 18
+internal const val MEDIA_NACK_BYTES = 17
+internal const val MEDIA_PLI_BYTES = 13
+internal const val MEDIA_FEC_HEADER_BYTES = 18
+internal const val MAX_FEC_SLICE_COUNT = 31
+
+private const val MAX_UDP_PORT = 65_535
+private const val SHORT_MASK = 0xFFFF
+private const val KIND_MEDIA_SLICE: Byte = 1
+private const val KIND_MEDIA_NACK: Byte = 2
+private const val KIND_MEDIA_PLI: Byte = 3
+private const val KIND_MEDIA_FEC: Byte = 4
+private const val FLAG_KEY_FRAME = 1
+
+internal data class DirectEndpoint(val port: Int, val tokenHex: String)
+
+internal data class InputBatchEntry(val seq: Int, val bytes: ByteArray)
+
+internal sealed interface MediaDatagramMessage {
+    data class Slice(
+        val streamId: Int,
+        val epoch: Int,
+        val isKeyFrame: Boolean,
+        val frameSeq: Int,
+        val fragIdx: Int,
+        val fragTotal: Int,
+        val payload: ByteArray
+    ) : MediaDatagramMessage
+
+    data class Nack(
+        val streamId: Int,
+        val epoch: Int,
+        val frameSeq: Int,
+        val missingMask: Int
+    ) : MediaDatagramMessage
+
+    data class Pli(
+        val streamId: Int,
+        val epoch: Int,
+        val lastGoodSeq: Int
+    ) : MediaDatagramMessage
+
+    data class FecParity(
+        val streamId: Int,
+        val epoch: Int,
+        val isKeyFrame: Boolean,
+        val frameSeq: Int,
+        val fragTotal: Int,
+        val lengthXor: Int,
+        val parityPayload: ByteArray
+    ) : MediaDatagramMessage
+}
+
+internal object DirectEndpointCodec {
+    fun encode(port: Int, tokenHex: String): ByteArray = "$port:$tokenHex".toByteArray(Charsets.UTF_8)
+
+    fun decode(payload: ByteArray): DirectEndpoint? {
+        val text = payload.decodeToString()
+        val sep = text.indexOf(':')
+        if (sep <= 0) return null
+        val port = text.substring(0, sep).toIntOrNull() ?: return null
+        val token = text.substring(sep + 1)
+        val validToken = token.length == DIRECT_TOKEN_HEX_LEN &&
+            token.all { it in '0'..'9' || it in 'a'..'f' }
+        return if (port in 1..MAX_UDP_PORT && validToken) DirectEndpoint(port, token) else null
+    }
+}
+
+/**
+ * Encodes a rolling redundancy window of recent input batches (`[seq][count][entries...]`) so any
+ * single dropped UDP input datagram heals automatically on the very next sample with zero stalls.
+ */
+internal object InputDatagramCodec {
+    private const val HEADER_BYTES = 5
+    private const val ENTRY_LEN_BYTES = 6
+
+    fun encodeWindow(entries: List<InputBatchEntry>): ByteArray {
+        val totalPayload = entries.sumOf { ENTRY_LEN_BYTES + it.bytes.size }
+        val buf = ByteBuffer.allocate(HEADER_BYTES + totalPayload).order(ByteOrder.BIG_ENDIAN)
+        buf.putInt(entries.lastOrNull()?.seq ?: 0)
+        buf.put(entries.size.toByte())
+        for (entry in entries) {
+            buf.putInt(entry.seq)
+            buf.putShort(entry.bytes.size.toShort())
+            buf.put(entry.bytes)
+        }
+        return buf.array()
+    }
+
+    fun decodeWindow(wire: ByteArray): List<InputBatchEntry> {
+        if (wire.size < HEADER_BYTES) return emptyList()
+        val buf = ByteBuffer.wrap(wire).order(ByteOrder.BIG_ENDIAN)
+        buf.int // highest seq
+        val count = buf.get().toInt() and 0xFF
+        val out = ArrayList<InputBatchEntry>(count)
+        repeat(count) {
+            if (buf.remaining() < ENTRY_LEN_BYTES) return out
+            val seq = buf.int
+            val len = buf.short.toInt() and SHORT_MASK
+            if (len < 0 || buf.remaining() < len) return out
+            val payload = ByteArray(len).also { buf.get(it) }
+            out += InputBatchEntry(seq, payload)
+        }
+        return out
+    }
+}
+
+/** Deduplicates redundant input batches while strictly skipping duplicate replays on UDP recovery. */
+internal class InputDatagramDeduplicator {
+    private var lastAppliedSeq = 0
+
+    @Synchronized
+    fun collectUnseen(entries: List<InputBatchEntry>): List<ByteArray> {
+        val result = mutableListOf<ByteArray>()
+        for (entry in entries) {
+            if (entry.seq > lastAppliedSeq) {
+                lastAppliedSeq = entry.seq
+                result += entry.bytes
+            }
+        }
+        return result
+    }
+}
+
+internal object MediaSliceCodec {
+
+    fun encodeSlice(slice: MediaDatagramMessage.Slice): ByteArray {
+        val flags = if (slice.isKeyFrame) FLAG_KEY_FRAME else 0
+        return ByteBuffer.allocate(MEDIA_SLICE_HEADER_BYTES + slice.payload.size)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put(KIND_MEDIA_SLICE)
+            .putInt(slice.streamId)
+            .putInt(slice.epoch)
+            .put(flags.toByte())
+            .putInt(slice.frameSeq)
+            .putShort(slice.fragIdx.toShort())
+            .putShort(slice.fragTotal.toShort())
+            .put(slice.payload)
+            .array()
+    }
+
+    fun encodeNack(nack: MediaDatagramMessage.Nack): ByteArray =
+        ByteBuffer.allocate(MEDIA_NACK_BYTES)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put(KIND_MEDIA_NACK)
+            .putInt(nack.streamId)
+            .putInt(nack.epoch)
+            .putInt(nack.frameSeq)
+            .putInt(nack.missingMask)
+            .array()
+
+    fun encodePli(pli: MediaDatagramMessage.Pli): ByteArray =
+        ByteBuffer.allocate(MEDIA_PLI_BYTES)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put(KIND_MEDIA_PLI)
+            .putInt(pli.streamId)
+            .putInt(pli.epoch)
+            .putInt(pli.lastGoodSeq)
+            .array()
+
+    fun encodeFecParity(fec: MediaDatagramMessage.FecParity): ByteArray {
+        val flags = if (fec.isKeyFrame) FLAG_KEY_FRAME else 0
+        return ByteBuffer.allocate(MEDIA_FEC_HEADER_BYTES + fec.parityPayload.size)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put(KIND_MEDIA_FEC)
+            .putInt(fec.streamId)
+            .putInt(fec.epoch)
+            .put(flags.toByte())
+            .putInt(fec.frameSeq)
+            .putShort(fec.fragTotal.toShort())
+            .putShort(fec.lengthXor.toShort())
+            .put(fec.parityPayload)
+            .array()
+    }
+
+    fun buildXorParityPacket(
+        streamId: Int,
+        epoch: Int,
+        isKeyFrame: Boolean,
+        frameSeq: Int,
+        rawFrameBytes: ByteArray,
+        maxSliceBytes: Int = MAX_MEDIA_SLICE_BYTES
+    ): ByteArray? {
+        val total = maxOf(1, (rawFrameBytes.size + maxSliceBytes - 1) / maxSliceBytes)
+        if (total !in 2..MAX_FEC_SLICE_COUNT) return null
+        val sliceLen = minOf(maxSliceBytes, rawFrameBytes.size)
+        val parity = ByteArray(sliceLen)
+        var lengthXor = 0
+        for (idx in 0 until total) {
+            val start = idx * maxSliceBytes
+            val end = minOf(rawFrameBytes.size, start + maxSliceBytes)
+            val len = end - start
+            lengthXor = lengthXor xor len
+            for (pos in 0 until len) {
+                parity[pos] = (parity[pos].toInt() xor rawFrameBytes[start + pos].toInt()).toByte()
+            }
+        }
+        return encodeFecParity(
+            MediaDatagramMessage.FecParity(
+                streamId = streamId,
+                epoch = epoch,
+                isKeyFrame = isKeyFrame,
+                frameSeq = frameSeq,
+                fragTotal = total,
+                lengthXor = lengthXor,
+                parityPayload = parity
+            )
+        )
+    }
+
+    fun decode(bytes: ByteArray): MediaDatagramMessage? {
+        if (bytes.isEmpty()) return null
+        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
+        return when (buf.get()) {
+            KIND_MEDIA_SLICE -> decodeSlice(buf)
+            KIND_MEDIA_NACK -> decodeNack(buf)
+            KIND_MEDIA_PLI -> decodePli(buf)
+            KIND_MEDIA_FEC -> decodeFecParity(buf)
+            else -> null
+        }
+    }
+
+    private fun decodeSlice(buf: ByteBuffer): MediaDatagramMessage.Slice? {
+        if (buf.remaining() < MEDIA_SLICE_HEADER_BYTES - 1) return null
+        val streamId = buf.int
+        val epoch = buf.int
+        val flags = buf.get().toInt()
+        val frameSeq = buf.int
+        val fragIdx = buf.short.toInt() and SHORT_MASK
+        val fragTotal = buf.short.toInt() and SHORT_MASK
+        val validRange = fragTotal > 0 && fragIdx in 0 until fragTotal
+        if (!validRange) return null
+        val payload = ByteArray(buf.remaining()).also { buf.get(it) }
+        return MediaDatagramMessage.Slice(
+            streamId = streamId,
+            epoch = epoch,
+            isKeyFrame = (flags and FLAG_KEY_FRAME) != 0,
+            frameSeq = frameSeq,
+            fragIdx = fragIdx,
+            fragTotal = fragTotal,
+            payload = payload
+        )
+    }
+
+    private fun decodeNack(buf: ByteBuffer): MediaDatagramMessage.Nack? {
+        if (buf.remaining() < MEDIA_NACK_BYTES - 1) return null
+        return MediaDatagramMessage.Nack(buf.int, buf.int, buf.int, buf.int)
+    }
+
+    private fun decodePli(buf: ByteBuffer): MediaDatagramMessage.Pli? {
+        if (buf.remaining() < MEDIA_PLI_BYTES - 1) return null
+        return MediaDatagramMessage.Pli(buf.int, buf.int, buf.int)
+    }
+
+    private fun decodeFecParity(buf: ByteBuffer): MediaDatagramMessage.FecParity? {
+        if (buf.remaining() < MEDIA_FEC_HEADER_BYTES - 1) return null
+        val streamId = buf.int
+        val epoch = buf.int
+        val flags = buf.get().toInt()
+        val frameSeq = buf.int
+        val fragTotal = buf.short.toInt() and SHORT_MASK
+        val lengthXor = buf.short.toInt() and SHORT_MASK
+        if (fragTotal !in 2..MAX_FEC_SLICE_COUNT) return null
+        val parity = ByteArray(buf.remaining()).also { buf.get(it) }
+        return MediaDatagramMessage.FecParity(
+            streamId = streamId,
+            epoch = epoch,
+            isKeyFrame = (flags and FLAG_KEY_FRAME) != 0,
+            frameSeq = frameSeq,
+            fragTotal = fragTotal,
+            lengthXor = lengthXor,
+            parityPayload = parity
+        )
+    }
+}

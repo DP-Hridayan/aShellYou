@@ -51,6 +51,9 @@ internal class DecoderInstance(
 
     /** @return false when the packet was refused because the decoder is behind or it does not fit. */
     fun queue(packet: MediaPacket): Boolean = synchronized(lock) {
+        if (packet.isKeyFrame) {
+            pending.removeAll { !it.isConfig && !it.isKeyFrame }
+        }
         val isDroppable = !packet.isConfig && !packet.isKeyFrame
         if (isDroppable && pending.size >= maxPendingPackets) return false
         pending.addLast(packet)
