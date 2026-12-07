@@ -4,6 +4,7 @@ import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTran
 import `in`.hridayan.ashell.internetadb.data.crypto.PreKcpPacketAuthenticator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -317,5 +318,44 @@ class KcpP2pTransportTest {
         val s2 = state.enqueueDataChunk("bloat".toByteArray(), 2_000L)
         state.processSegment(SEG_TYPE_ACK, seq = s2.seq, peerAck = s2.seq + 1, buf = ByteBuffer.allocate(0), nowMs = 2_240L)
         assertTrue("Expected delay-based cwnd cut from $initialCwnd, got ${state.congestionWindow()}", state.congestionWindow() < initialCwnd)
+    }
+
+    @Test
+    fun `late peer starting after initial punch window still completes hole punch cleanly`() = runBlocking {
+        val rng = SecureRandom()
+        val key = ByteArray(32).also(rng::nextBytes)
+        val cookie = ByteArray(8).also(rng::nextBytes)
+        val loopback = InetAddress.getByName("127.0.0.1")
+
+        val socketA = DatagramSocket(0, loopback)
+        val socketB = DatagramSocket(0, loopback)
+        val epA = InetSocketAddress(loopback, socketA.localPort)
+        val epB = InetSocketAddress(loopback, socketB.localPort)
+
+        val transportA = KcpP2pTransport(
+            socket = socketA,
+            initialPeer = epB,
+            authenticator = PreKcpPacketAuthenticator(key, cookie),
+            conversationId = 19
+        )
+        val transportB = KcpP2pTransport(
+            socket = socketB,
+            initialPeer = epA,
+            authenticator = PreKcpPacketAuthenticator(key, cookie),
+            conversationId = 19
+        )
+
+        try {
+            val punchA = async { transportA.awaitHolePunch(2_000L) }
+            val punchB = async {
+                delay(900L)
+                transportB.awaitHolePunch(2_000L)
+            }
+            assertTrue("Expected client punch to remain active past 700ms", punchA.await())
+            assertTrue("Expected late peer punch to succeed", punchB.await())
+        } finally {
+            transportA.close()
+            transportB.close()
+        }
     }
 }

@@ -2,6 +2,7 @@ package `in`.hridayan.ashell.internetadb.data.repository
 
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
 import `in`.hridayan.ashell.core.common.logging.AppLogger
+import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.internetadb.data.adb.InternetAdbConnectionManager
 import `in`.hridayan.ashell.internetadb.data.tunnel.EncryptedTunnelMux
 import io.github.muntashirakon.adb.AdbAuthenticationFailedException
@@ -17,6 +18,7 @@ import java.io.InputStreamReader
 private const val TAG = "InternetAdbClient"
 private const val LOOPBACK_HOST = "127.0.0.1"
 private const val REMOTE_ERROR_SETTLE_MS = 60L
+private const val LOOPBACK_RETRY_DELAY_MS = 120L
 private const val METADATA_QUERY_TIMEOUT_MS = 4_000L
 private const val METADATA_LINE_COUNT = 3
 private const val SHELL_METADATA_CMD =
@@ -33,30 +35,43 @@ internal class InternetAdbLoopbackConnector(
     private val appLogger: AppLogger,
     private val ioDispatcher: CoroutineDispatcher
 ) {
-    @Suppress("TooGenericExceptionCaught")
     suspend fun connect(port: Int, mux: EncryptedTunnelMux): InternetAdbError? =
         withContext(ioDispatcher) {
-            val started = System.currentTimeMillis()
-            try {
-                if (adbManager.isConnected) adbManager.disconnect()
-                appLogger.d(TAG, "Loopback ADB connect $LOOPBACK_HOST:$port timeoutMs=${adbManager.timeout}")
-                val ok = adbManager.connect(LOOPBACK_HOST, port)
-                appLogger.d(TAG, "Loopback ADB ok=$ok ms=${System.currentTimeMillis() - started}")
-                if (ok) null else unresolvedAuthError(mux)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: AdbAuthenticationFailedException) {
-                appLogger.w(TAG, "ADB auth failed on $LOOPBACK_HOST:$port", e)
-                InternetAdbError.AuthenticationFailed(
-                    detail = "USB debugging authorization was rejected on the host device."
-                )
-            } catch (e: Exception) {
-                appLogger.w(TAG, "Loopback ADB connect failed on $LOOPBACK_HOST:$port", e)
-                delay(REMOTE_ERROR_SETTLE_MS)
-                val detail = e.message.orEmpty().ifBlank { e::class.java.simpleName }
-                mux.lastRemoteError.value ?: InternetAdbError.TransportDisconnected(detail)
-            }
+            val firstError = attemptLoopbackConnect(port, mux)
+            val canRetry = firstError != null &&
+                firstError is InternetAdbError.TransportDisconnected &&
+                !mux.isClosed.value &&
+                mux.lastRemoteError.value == null
+            if (!canRetry) return@withContext firstError
+            appLogger.w(TAG, "Retrying loopback ADB connect once on $LOOPBACK_HOST:$port after transient reset")
+            delay(LOOPBACK_RETRY_DELAY_MS)
+            attemptLoopbackConnect(port, mux)
         }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun attemptLoopbackConnect(port: Int, mux: EncryptedTunnelMux): InternetAdbError? {
+        val started = System.currentTimeMillis()
+        return try {
+            if (adbManager.isConnected) adbManager.disconnect()
+            appLogger.d(TAG, "Loopback ADB connect $LOOPBACK_HOST:$port timeoutMs=${adbManager.timeout}")
+            val ok = adbManager.connect(LOOPBACK_HOST, port)
+            appLogger.d(TAG, "Loopback ADB ok=$ok ms=${System.currentTimeMillis() - started}")
+            if (ok) null else unresolvedAuthError(mux)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AdbAuthenticationFailedException) {
+            appLogger.w(TAG, "ADB auth failed on $LOOPBACK_HOST:$port", e)
+            InternetAdbError.AuthenticationFailed(
+                detail = "USB debugging authorization was rejected on the host device."
+            )
+        } catch (e: Exception) {
+            appLogger.w(TAG, "Loopback ADB connect failed on $LOOPBACK_HOST:$port", e)
+            delay(REMOTE_ERROR_SETTLE_MS)
+            runQuietly { adbManager.disconnect() }
+            val detail = e.message.orEmpty().ifBlank { e::class.java.simpleName }
+            mux.lastRemoteError.value ?: InternetAdbError.TransportDisconnected(detail)
+        }
+    }
 
     suspend fun readDeviceMetadata(): RemoteDeviceMetadata =
         withTimeoutOrNull(METADATA_QUERY_TIMEOUT_MS) {

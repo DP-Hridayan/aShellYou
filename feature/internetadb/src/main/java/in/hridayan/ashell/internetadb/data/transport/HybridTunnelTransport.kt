@@ -14,6 +14,7 @@ import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMessage
 import `in`.hridayan.ashell.internetadb.data.transport.stun.StunClient
+import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import `in`.hridayan.ashell.internetadb.domain.model.toInternetAdbError
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
 import io.ktor.client.HttpClient
@@ -228,18 +229,10 @@ class HybridTunnelTransport(
     private suspend fun selectTransportForAcceptedHost(
         request: HostAcceptRequest,
         handshake: HandshakeResult
-    ): HostAcceptOutcome = negotiator.selectDataTransport(request.toSelectionRequest(handshake)).fold(
-        onSuccess = { transport ->
-            HostAcceptOutcome.Accepted(
-                AuthenticatedTunnelSession(
-                    transport = transport,
-                    cipher = EncryptedFrameCipher.forHost(handshake.keys),
-                    handshake = handshake,
-                    activeMode = transport.mode
-                )
-            )
-        },
-        onFailure = { HostAcceptOutcome.Rejected(it, abortedByPeerLeave = false) }
+    ): HostAcceptOutcome = resolveAcceptedHostOutcome(
+        negotiator.selectDataTransport(request.toSelectionRequest(handshake)),
+        request.registration.relay,
+        handshake
     )
 
     private fun HostAcceptRequest.toSelectionRequest(handshake: HandshakeResult) = TransportSelectionRequest(
@@ -301,6 +294,31 @@ class HybridTunnelTransport(
     private suspend fun cleanupOnFailure(relay: KtorWebSocketTransport, udpSocket: DatagramSocket?) =
         cleanupRelayAndUdp(relay, udpSocket)
 }
+
+private fun resolveAcceptedHostOutcome(
+    selected: Result<TunnelTransport>,
+    relay: KtorWebSocketTransport,
+    handshake: HandshakeResult
+): HostAcceptOutcome = selected.fold(
+    onSuccess = { transport ->
+        if (transport === relay && relay.consumeQueuedPeerLeft()) {
+            HostAcceptOutcome.Rejected(
+                error = InternetAdbException(InternetAdbError.PeerOffline()),
+                abortedByPeerLeave = true
+            )
+        } else {
+            HostAcceptOutcome.Accepted(
+                AuthenticatedTunnelSession(
+                    transport = transport,
+                    cipher = EncryptedFrameCipher.forHost(handshake.keys),
+                    handshake = handshake,
+                    activeMode = transport.mode
+                )
+            )
+        }
+    },
+    onFailure = { HostAcceptOutcome.Rejected(it, abortedByPeerLeave = false) }
+)
 
 private data class HostSessionEnv(
     val negotiator: RelaySessionNegotiator,
@@ -365,8 +383,6 @@ private suspend fun refreshHostRegistrationImpl(
         runQuietly { current.udpSocket?.close() }
         return openHostSessionDirect(env, params)
     }
-    current.relay.drainIncomingPackets(SecureHandshakeEngine::isInitialClientHandshake)
-    current.relay.drainIncomingSignals()
     val udpSocket = current.udpSocket?.takeUnless { it.isClosed }
         ?: env.negotiator.prepareUdpSocket(params.preferDirectP2p)
     return registerHostWithSignal(env, params, current.relay, udpSocket) {
@@ -397,6 +413,8 @@ private suspend inline fun registerHostWithSignal(
     onPowFailure: suspend (Throwable) -> Result<HostSessionRegistration>
 ): Result<HostSessionRegistration> {
     val (punchAddr, altPunchAddrs) = discoverStunPunchAddresses(env.stunClient, udpSocket)
+    relay.drainIncomingPackets(SecureHandshakeEngine::isInitialClientHandshake)
+    relay.drainIncomingSignals()
     val signal = RelaySignalMessage.CreateSession(
         sessionId = params.sessionId,
         peerPublicKeyBase64 = params.localIdentity.publicKeyBase64(),

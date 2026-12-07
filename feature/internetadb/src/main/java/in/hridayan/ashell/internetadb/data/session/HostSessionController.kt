@@ -32,6 +32,7 @@ class HostSessionController(
     private var localTcpPortReady: Boolean = false
     private var expiresAtEpochSeconds: Long = 0L
     private var activeControllerPubKey: String? = null
+    private var activeControllerName: String? = null
 
     fun beginHosting(
         sessionId: String,
@@ -55,6 +56,7 @@ class HostSessionController(
             this.localTcpPortReady = localTcpPortReady
             this.expiresAtEpochSeconds = expiresAtEpochSeconds
             this.activeControllerPubKey = null
+            this.activeControllerName = null
             publishWaitingLocked()
         }
     }
@@ -72,6 +74,7 @@ class HostSessionController(
             this.lockedOut = false
             this.inviteUri = newInviteUri
             this.activeControllerPubKey = null
+            this.activeControllerName = null
             publishWaitingLocked()
         }
     }
@@ -130,6 +133,7 @@ class HostSessionController(
             activeToken = null
             failedAttempts = 0
             activeControllerPubKey = handshake.remotePublicKeyBase64
+            activeControllerName = handshake.remoteDeviceName.ifBlank { handshake.remotePeerId }
             _state.value = InternetAdbState.HostConnected(
                 sessionId = activeSessionId,
                 controllerName = handshake.remoteDeviceName,
@@ -170,6 +174,7 @@ class HostSessionController(
             activeToken = null
             expiresAtEpochSeconds = 0L
             activeControllerPubKey = null
+            activeControllerName = null
         }
     }
 
@@ -183,7 +188,8 @@ class HostSessionController(
             failedPinAttempts = failedAttempts,
             isLockedOut = lockedOut,
             localTcpPortReady = localTcpPortReady,
-            expiresAtEpochSeconds = expiresAtEpochSeconds
+            expiresAtEpochSeconds = expiresAtEpochSeconds,
+            pairedControllerName = activeControllerName
         )
     }
 }

@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.internetadb.data.repository
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.internetadb.data.crypto.DeviceIdentity
+import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
 import `in`.hridayan.ashell.internetadb.data.transport.AuthenticatedTunnelSession
 import `in`.hridayan.ashell.internetadb.data.transport.HostAcceptOutcome
 import `in`.hridayan.ashell.internetadb.data.transport.HostAcceptRequest
@@ -113,6 +114,7 @@ private suspend fun waitForPeerOrReady(
     if (isStopped()) return null
     val initial = registration.initialReady
     if (initial.peerJoined && isPeerAllowed(initial.peerPublicKeyBase64)) return initial
+    registration.relay.drainIncomingPackets(SecureHandshakeEngine::isInitialClientHandshake)
     return registration.relay.signals.firstOrNull {
         it is RelaySignalMessage.SessionReady && it.peerJoined && isPeerAllowed(it.peerPublicKeyBase64)
     } as? RelaySignalMessage.SessionReady

@@ -101,6 +101,7 @@ class HostSessionControllerTest {
         assertNotNull(waitingAgain)
         assertEquals("SESS9999ABCD", waitingAgain?.sessionId)
         assertEquals("", waitingAgain?.pinCode)
+        assertEquals("ControllerAlpha", waitingAgain?.pairedControllerName)
         assertTrue(controller.state.value is InternetAdbState.HostingWaiting)
         assertTrue(controller.shouldAcceptIncomingPeer("ALPHA_PUB"))
         assertFalse(controller.shouldAcceptIncomingPeer("STRANGER_PUB"))
@@ -109,6 +110,15 @@ class HostSessionControllerTest {
                 .trustedClientPubKeys
                 .contains("ALPHA_PUB")
         )
+
+        controller.rotatePinInPlace(
+            newPinCode = "654321",
+            newPairingToken = ByteArray(16) { 3 },
+            newInviteUri = "https://ashellyou.com/connect#rotated"
+        )
+        val rotated = controller.state.value as InternetAdbState.HostingWaiting
+        assertNull(rotated.pairedControllerName)
+        assertEquals("654321", rotated.pinCode)
 
         controller.onDisconnected()
         assertNull(controller.onClientDisconnectedKeepHosting())

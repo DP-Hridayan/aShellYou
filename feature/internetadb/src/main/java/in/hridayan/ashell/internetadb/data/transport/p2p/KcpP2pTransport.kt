@@ -36,9 +36,7 @@ private const val ACK_COALESCE_INTERVAL = 2
 private const val UDP_BUFFER_BYTES = 2048
 private const val UDP_RECEIVE_BUFFER_BYTES = 512 * 1024
 private const val UDP_SEND_BUFFER_BYTES = 128 * 1024
-private const val PUNCH_BURST_COUNT = 8
 private const val PUNCH_INTERVAL_MS = 100L
-private const val POLL_INTERVAL_MS = 10L
 private const val WINDOW_WAIT_TIMEOUT_MS = 5L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 180L
 private const val CLOSE_SIGNAL_BURST_COUNT = 5
@@ -126,13 +124,9 @@ class KcpP2pTransport(
         val targets = punchCandidates.ifEmpty { listOf(peerAddress.get()) }
         val confirmed = withTimeoutOrNull(timeoutMs) {
             val punchSeg = arq.buildControlSegment(SEG_TYPE_PUNCH, 0)
-            repeat(PUNCH_BURST_COUNT) {
-                if (punchConfirmed.get()) return@withTimeoutOrNull true
+            while (!punchConfirmed.get() && isOpen) {
                 targets.forEach { target -> wireCtx.endpoint.sendRawTo(punchSeg, target) }
                 delay(PUNCH_INTERVAL_MS)
-            }
-            while (!punchConfirmed.get() && isOpen) {
-                delay(POLL_INTERVAL_MS)
             }
             punchConfirmed.get()
         }

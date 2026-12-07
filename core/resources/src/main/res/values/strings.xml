@@ -1702,6 +1702,7 @@
     <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Keeps remote Internet ADB sessions running reliably in the background</string>
     <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Hosting Internet ADB</string>
     <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Session %1$s waiting for connection</string>
+    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Session %1$s waiting for %2$s</string>
     <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">Connected to %1$s (%2$s)</string>
     <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">Internet ADB Connected</string>
     <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">Connected to %1$s via %2$s</string>
@@ -1746,6 +1747,12 @@
     <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">Failed PIN attempts: %1$d / %2$d</string>
     <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">PIN locked after 3 failed attempts. Tap New PIN to rotate credentials.</string>
     <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">Session active for paired device reconnect. Tap New PIN to pair a different device.</string>
+    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">Device connected</string>
+    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">Device disconnected</string>
+    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">Waiting for %1$s</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">Waiting for paired device</string>
+    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">Session %1$s stays open for 1-tap Reconnect from Trusted devices, or generate a new QR and PIN to pair again.</string>
+    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">New QR &amp; PIN</string>
     <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">Connected to %1$s</string>
     <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">Secure %1$s tunnel active via local port %2$d</string>
     <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">Open Shell</string>

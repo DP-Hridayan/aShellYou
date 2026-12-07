@@ -372,6 +372,53 @@ class KtorWebSocketTransportTest {
             }
         }
 
+    @Test
+    fun `consumeQueuedPeerLeft drops PeerLeft while preserving queued SessionReady`() = runBlocking {
+        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val client = KtorWebSocketTransport.createHttpClient()
+        val serverJob = launch(Dispatchers.IO) {
+            server.accept().use { socket ->
+                val out = socket.getOutputStream()
+                val (_, wsKey) = readHttpUpgradeAndGetKey(socket.getInputStream())
+                writeUpgradeResponse(out, wsKey)
+                writeWsTextFrame(
+                    out,
+                    RelaySignalingCodec.encode(RelaySignalMessage.PeerLeft(sessionId = "ABCDEF234567"))
+                )
+                writeWsTextFrame(
+                    out,
+                    RelaySignalingCodec.encode(
+                        RelaySignalMessage.SessionReady(
+                            sessionId = "ABCDEF234567",
+                            peerJoined = true,
+                            peerPublicKeyBase64 = "cGVlcl9rZXk="
+                        )
+                    )
+                )
+                delay(300)
+            }
+        }
+        try {
+            val transport = KtorWebSocketTransport.connect(
+                httpClient = client,
+                relayUrl = "ws://127.0.0.1:${server.localPort}/ws",
+                ioDispatcher = Dispatchers.IO
+            ).getOrThrow()
+            delay(120)
+            assertTrue(transport.consumeQueuedPeerLeft())
+            assertFalse(transport.consumeQueuedPeerLeft())
+            val ready = transport.awaitSignal(1_000L) {
+                it is RelaySignalMessage.SessionReady && it.peerJoined
+            } as? RelaySignalMessage.SessionReady
+            transport.close()
+            assertEquals("cGVlcl9rZXk=", ready?.peerPublicKeyBase64)
+        } finally {
+            serverJob.cancel()
+            client.close()
+            server.close()
+        }
+    }
+
     private fun readHttpUpgradeAndGetKey(input: InputStream): Pair<String, String> {
         val reader = BufferedReader(InputStreamReader(input))
         val requestLine = reader.readLine().orEmpty()

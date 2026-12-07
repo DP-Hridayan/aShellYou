@@ -17,7 +17,8 @@ sealed interface InternetAdbState {
         val failedPinAttempts: Int = 0,
         val isLockedOut: Boolean = false,
         val localTcpPortReady: Boolean = false,
-        val expiresAtEpochSeconds: Long = 0L
+        val expiresAtEpochSeconds: Long = 0L,
+        val pairedControllerName: String? = null
     ) : InternetAdbState
 
     data class HostConnected(

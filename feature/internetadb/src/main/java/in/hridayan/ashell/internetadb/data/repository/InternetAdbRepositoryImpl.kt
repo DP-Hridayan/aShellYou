@@ -177,7 +177,7 @@ class InternetAdbRepositoryImpl @Inject constructor(
                     relayUrl = peer.relayUrl.ifBlank { InternetAdbConst.DEFAULT_RELAY_URL },
                     authSpec = ClientAuthSpec.TrustedPeer(peer.peerPublicKeyBase64),
                     fallbackName = peer.deviceName,
-                    preference = peer.transportMode,
+                    preference = InternetAdbTransportMode.AUTO_HYBRID,
                     saveAsTrusted = true
                 )
             )

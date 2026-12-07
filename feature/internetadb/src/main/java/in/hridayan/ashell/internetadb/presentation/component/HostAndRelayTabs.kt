@@ -94,14 +94,22 @@ fun HostTabContent(
             )
 
             is InternetAdbState.HostingWaiting -> {
-                HostHintCards()
-                HostWaitingCard(
-                    waiting = sessionState,
-                    isStopping = uiState.isStoppingSession,
-                    onRotatePin = { onAction(InternetAdbUiAction.RotateHostPin) },
-                    onStopHosting = { onAction(InternetAdbUiAction.StopHosting) },
-                    onSessionExpired = { onAction(InternetAdbUiAction.HostSessionExpired) }
-                )
+                if (sessionState.pinCode.isBlank() && !sessionState.isLockedOut) {
+                    HostPairedWaitingCard(
+                        waiting = sessionState,
+                        uiState = uiState,
+                        onAction = onAction
+                    )
+                } else {
+                    HostHintCards()
+                    HostWaitingCard(
+                        waiting = sessionState,
+                        isStopping = uiState.isStoppingSession,
+                        onRotatePin = { onAction(InternetAdbUiAction.RotateHostPin) },
+                        onStopHosting = { onAction(InternetAdbUiAction.StopHosting) },
+                        onSessionExpired = { onAction(InternetAdbUiAction.HostSessionExpired) }
+                    )
+                }
             }
 
             else -> {
@@ -253,25 +261,18 @@ private fun HeroFeatureBadge(
 }
 
 @Composable
-private fun HostWaitingCard(
-    waiting: InternetAdbState.HostingWaiting,
-    isStopping: Boolean,
-    onRotatePin: () -> Unit,
-    onStopHosting: () -> Unit,
+private fun rememberSessionCountdownSeconds(
+    expiresAtEpochSeconds: Long,
+    sessionId: String,
     onSessionExpired: () -> Unit
-) {
-    val context = LocalContext.current
-    val qrBitmap = remember(waiting.inviteUri) {
-        waiting.inviteUri.takeIf { it.isNotBlank() }?.let { QrBitmapGenerator.generate(it) }
+): Long {
+    var remainingSeconds by remember(expiresAtEpochSeconds, sessionId) {
+        mutableLongStateOf(remainingSecondsUntil(expiresAtEpochSeconds))
     }
-    var remainingSeconds by remember(waiting.expiresAtEpochSeconds, waiting.sessionId) {
-        mutableLongStateOf(remainingSecondsUntil(waiting.expiresAtEpochSeconds))
-    }
-
-    LaunchedEffect(waiting.expiresAtEpochSeconds, waiting.sessionId) {
-        if (waiting.expiresAtEpochSeconds <= 0L) return@LaunchedEffect
+    LaunchedEffect(expiresAtEpochSeconds, sessionId) {
+        if (expiresAtEpochSeconds <= 0L) return@LaunchedEffect
         while (true) {
-            val left = remainingSecondsUntil(waiting.expiresAtEpochSeconds)
+            val left = remainingSecondsUntil(expiresAtEpochSeconds)
             remainingSeconds = left
             if (left <= 0L) {
                 onSessionExpired()
@@ -280,6 +281,132 @@ private fun HostWaitingCard(
             delay(MILLIS_PER_SECOND)
         }
     }
+    return remainingSeconds
+}
+
+@Composable
+private fun HostPairedWaitingCard(
+    waiting: InternetAdbState.HostingWaiting,
+    uiState: InternetAdbSetupUiState,
+    onAction: (InternetAdbUiAction) -> Unit
+) {
+    val remainingSeconds = rememberSessionCountdownSeconds(
+        waiting.expiresAtEpochSeconds,
+        waiting.sessionId
+    ) { onAction(InternetAdbUiAction.HostSessionExpired) }
+    val waitingTitle = waiting.pairedControllerName?.takeIf { it.isNotBlank() }?.let {
+        stringResource(R.string.internet_adb_host_paired_waiting_title, it)
+    } ?: stringResource(R.string.internet_adb_host_paired_waiting_generic)
+
+    CustomCard(
+        clickable = false,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroFeatureBadge(
+                    text = stringResource(R.string.internet_adb_host_status_disconnected),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+                if (waiting.expiresAtEpochSeconds > 0L) {
+                    SessionCountdownPill(remainingSeconds = remainingSeconds)
+                }
+                TcpPortStatusBadge(isReady = uiState.isLocalTcpPortReady)
+            }
+            Text(
+                text = waitingTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(
+                    R.string.internet_adb_host_paired_waiting_desc,
+                    InternetAdbInviteCodec.formatSessionId(waiting.sessionId)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = withHaptic { onAction(InternetAdbUiAction.RotateHostPin) },
+                enabled = !uiState.isStoppingSession && !uiState.isRotatingPin,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (uiState.isRotatingPin) {
+                    LoadingIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.internet_adb_host_rotating_pin))
+                } else {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.internet_adb_host_new_qr_pin))
+                }
+            }
+            StoppableOutlinedButton(
+                idleLabel = stringResource(R.string.internet_adb_host_stop),
+                isBusy = uiState.isStoppingSession,
+                enabled = !uiState.isRotatingPin,
+                style = StoppableOutlinedStyle.SURFACE_DISCONNECT,
+                onClick = { onAction(InternetAdbUiAction.StopHosting) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun TcpPortStatusBadge(isReady: Boolean) {
+    HeroFeatureBadge(
+        text = stringResource(
+            if (isReady) R.string.internet_adb_host_tcpip_ready else R.string.internet_adb_host_tcpip_missing
+        ),
+        containerColor = if (isReady) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.errorContainer
+        },
+        contentColor = if (isReady) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onErrorContainer
+        }
+    )
+}
+
+@Composable
+private fun HostWaitingCard(
+    waiting: InternetAdbState.HostingWaiting,
+    isStopping: Boolean,
+    onRotatePin: () -> Unit,
+    onStopHosting: () -> Unit,
+    onSessionExpired: () -> Unit
+) {
+    val context = LocalContext.current
+    val qrBitmap = remember(waiting.inviteUri, waiting.pinCode) {
+        if (waiting.pinCode.isNotBlank() && waiting.inviteUri.isNotBlank()) {
+            QrBitmapGenerator.generate(waiting.inviteUri)
+        } else {
+            null
+        }
+    }
+    val remainingSeconds = rememberSessionCountdownSeconds(
+        waiting.expiresAtEpochSeconds,
+        waiting.sessionId,
+        onSessionExpired
+    )
 
     CustomCard(
         clickable = false,
@@ -505,6 +632,21 @@ private fun HostConnectedCard(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroFeatureBadge(
+                    text = stringResource(R.string.internet_adb_host_status_connected),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                HeroFeatureBadge(
+                    text = InternetAdbInviteCodec.formatSessionId(connected.sessionId),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
             Text(
                 text = stringResource(R.string.internet_adb_connected_title, connected.controllerName),
                 style = MaterialTheme.typography.titleMedium,

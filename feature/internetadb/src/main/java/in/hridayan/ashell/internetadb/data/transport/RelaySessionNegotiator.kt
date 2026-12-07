@@ -25,7 +25,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private const val SESSION_HANDSHAKE_TIMEOUT_MS = 25_000L
-private const val PUNCH_UPGRADE_TIMEOUT_MS = 1_300L
+private const val PUNCH_UPGRADE_TIMEOUT_MS = 2_000L
 private const val UDP_RELAY_HANDSHAKE_TIMEOUT_MS = 1_500L
 private const val IPV4_PORT_PARTS = 2
 private const val HEX_PAIR_CHARS = 2

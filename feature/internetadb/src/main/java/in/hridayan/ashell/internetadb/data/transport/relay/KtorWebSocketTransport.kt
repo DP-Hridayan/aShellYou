@@ -100,6 +100,19 @@ class KtorWebSocketTransport private constructor(
     fun drainIncomingSignals() =
         drainChannelKeeping(incomingSignals) { false }
 
+    internal fun consumeQueuedPeerLeft(): Boolean {
+        var consumed = false
+        drainChannelKeeping(incomingSignals) { sig ->
+            if (!consumed && sig is RelaySignalMessage.PeerLeft) {
+                consumed = true
+                false
+            } else {
+                true
+            }
+        }
+        return consumed
+    }
+
     internal fun tryReceiveSignal(): RelaySignalMessage? = incomingSignals.tryReceive().getOrNull()
 
     internal fun signalChannelForSelect(): ReceiveChannel<RelaySignalMessage> = incomingSignals

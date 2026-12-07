@@ -104,20 +104,28 @@ class InternetAdbHostService : Service() {
         }
     }
 
-    private fun buildNotification(state: InternetAdbState): Notification {
-        val text = when (state) {
-            is InternetAdbState.HostingWaiting ->
+    private fun hostNotificationText(state: InternetAdbState): String = when (state) {
+        is InternetAdbState.HostingWaiting -> {
+            val controller = state.pairedControllerName?.takeIf { it.isNotBlank() }
+            if (controller != null && state.pinCode.isBlank()) {
+                getString(R.string.internet_adb_service_host_waiting_reconnect, state.sessionId, controller)
+            } else {
                 getString(R.string.internet_adb_service_host_waiting, state.sessionId)
-
-            is InternetAdbState.HostConnected ->
-                getString(
-                    R.string.internet_adb_service_host_connected,
-                    state.controllerName,
-                    modeLabel(this, state.transportMode)
-                )
-
-            else -> getString(R.string.internet_adb_service_host_title)
+            }
         }
+
+        is InternetAdbState.HostConnected ->
+            getString(
+                R.string.internet_adb_service_host_connected,
+                state.controllerName,
+                modeLabel(this, state.transportMode)
+            )
+
+        else -> getString(R.string.internet_adb_service_host_title)
+    }
+
+    private fun buildNotification(state: InternetAdbState): Notification {
+        val text = hostNotificationText(state)
         val stopIntent = PendingIntent.getService(
             this,
             HOST_NOTIFICATION_ID,
@@ -284,7 +292,8 @@ private fun launchAppPendingIntent(context: Context, requestCode: Int): PendingI
 }
 
 private fun hostNotificationSignature(state: InternetAdbState): Any = when (state) {
-    is InternetAdbState.HostingWaiting -> "waiting:${state.sessionId}"
+    is InternetAdbState.HostingWaiting ->
+        "waiting:${state.sessionId}:${state.pairedControllerName.orEmpty()}:${state.pinCode.isBlank()}"
     is InternetAdbState.HostConnected ->
         "host:${state.sessionId}:${state.controllerPeerId}:${state.transportMode}"
 
