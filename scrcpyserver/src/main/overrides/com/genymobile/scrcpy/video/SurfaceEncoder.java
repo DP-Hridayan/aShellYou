@@ -29,17 +29,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SurfaceEncoder implements AsyncProcessor {
 
     private static final int DEFAULT_I_FRAME_INTERVAL = 10; // seconds
+    private static final int ADAPTIVE_I_FRAME_INTERVAL = 3;
     private static final int REPEAT_FRAME_DELAY_US = 100_000; // repeat after 100ms
     private static final String KEY_MAX_FPS_TO_ENCODER = "max-fps-to-encoder";
 
     // Keep the values in descending order
     private static final int[] MAX_SIZE_FALLBACK = {2560, 1920, 1600, 1280, 1024, 800};
     private static final int MAX_CONSECUTIVE_ERRORS = 3;
-    private static final long STALL_WRITE_THRESHOLD_MS = 700L;
-    private static final long SEVERE_STALL_DROP_THRESHOLD_MS = 1400L;
+    private static final long STALL_WRITE_THRESHOLD_MS = 950L;
+    private static final long SEVERE_STALL_DROP_THRESHOLD_MS = 1800L;
     private static final long STALL_COOLDOWN_MS = 2000L;
     private static final long MAX_STALL_DROP_WAIT_MS = 1500L;
-    private static final int STALL_CONSECUTIVE_REQUIRED = 2;
+    private static final int STALL_CONSECUTIVE_REQUIRED = 3;
     private static final int STALL_MIN_BITRATE = 320_000;
 
     private final SurfaceCapture capture;
@@ -133,6 +134,9 @@ public class SurfaceEncoder implements AsyncProcessor {
                 int targetBitRate = captureControl.getTargetBitRateOrDefault(videoBitRate);
                 float targetMaxFps = captureControl.getTargetMaxFpsOrDefault(maxFps);
                 MediaFormat format = createFormat(codec.getMimeType(), targetBitRate, targetMaxFps, codecOptions);
+                if (adaptiveStall) {
+                    format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, ADAPTIVE_I_FRAME_INTERVAL);
+                }
                 format.setInteger(MediaFormat.KEY_BIT_RATE, targetBitRate);
                 format.setInteger(MediaFormat.KEY_WIDTH, size.getWidth());
                 format.setInteger(MediaFormat.KEY_HEIGHT, size.getHeight());

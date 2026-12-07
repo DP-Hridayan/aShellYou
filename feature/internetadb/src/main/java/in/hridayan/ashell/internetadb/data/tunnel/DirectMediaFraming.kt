@@ -16,7 +16,7 @@ internal const val MEDIA_SLICE_HEADER_BYTES = 18
 internal const val MEDIA_NACK_BYTES = 17
 internal const val MEDIA_PLI_BYTES = 13
 internal const val MEDIA_FEC_HEADER_BYTES = 18
-internal const val MAX_FEC_SLICE_COUNT = 31
+internal const val MAX_FEC_SLICE_COUNT = 64
 
 private const val MAX_UDP_PORT = 65_535
 private const val SHORT_MASK = 0xFFFF
@@ -81,16 +81,18 @@ internal object DirectEndpointCodec {
 }
 
 /**
- * Encodes a rolling redundancy window of recent input batches (`[seq][count][entries...]`) so any
- * single dropped UDP input datagram heals automatically on the very next sample with zero stalls.
+ * Encodes a rolling redundancy window of recent input batches (`[streamId][seq][count][entries...]`)
+ * so any dropped UDP input datagram heals automatically with zero stalls while stream switches
+ * (e.g., quality changes) isolate old datagrams cleanly from the new sequence counter.
  */
 internal object InputDatagramCodec {
-    private const val HEADER_BYTES = 5
+    private const val HEADER_BYTES = 9
     private const val ENTRY_LEN_BYTES = 6
 
-    fun encodeWindow(entries: List<InputBatchEntry>): ByteArray {
+    fun encodeWindow(entries: List<InputBatchEntry>, streamId: Int = 0): ByteArray {
         val totalPayload = entries.sumOf { ENTRY_LEN_BYTES + it.bytes.size }
         val buf = ByteBuffer.allocate(HEADER_BYTES + totalPayload).order(ByteOrder.BIG_ENDIAN)
+        buf.putInt(streamId)
         buf.putInt(entries.lastOrNull()?.seq ?: 0)
         buf.put(entries.size.toByte())
         for (entry in entries) {
@@ -101,30 +103,47 @@ internal object InputDatagramCodec {
         return buf.array()
     }
 
-    fun decodeWindow(wire: ByteArray): List<InputBatchEntry> {
-        if (wire.size < HEADER_BYTES) return emptyList()
+    fun decodeWindow(wire: ByteArray): List<InputBatchEntry> = decodeWindowWithStream(wire).second
+
+    fun decodeWindowWithStream(wire: ByteArray): Pair<Int, List<InputBatchEntry>> {
+        if (wire.size < HEADER_BYTES) return 0 to emptyList()
         val buf = ByteBuffer.wrap(wire).order(ByteOrder.BIG_ENDIAN)
+        val streamId = buf.int
         buf.int // highest seq
         val count = buf.get().toInt() and 0xFF
         val out = ArrayList<InputBatchEntry>(count)
         repeat(count) {
-            if (buf.remaining() < ENTRY_LEN_BYTES) return out
+            if (buf.remaining() < ENTRY_LEN_BYTES) return streamId to out
             val seq = buf.int
             val len = buf.short.toInt() and SHORT_MASK
-            if (len < 0 || buf.remaining() < len) return out
+            if (len < 0 || buf.remaining() < len) return streamId to out
             val payload = ByteArray(len).also { buf.get(it) }
             out += InputBatchEntry(seq, payload)
         }
-        return out
+        return streamId to out
     }
 }
 
-/** Deduplicates redundant input batches while strictly skipping duplicate replays on UDP recovery. */
+/** Deduplicates redundant input batches while resetting cleanly across direct control streams. */
 internal class InputDatagramDeduplicator {
+    private var activeStreamId = 0
     private var lastAppliedSeq = 0
 
     @Synchronized
-    fun collectUnseen(entries: List<InputBatchEntry>): List<ByteArray> {
+    fun activateStream(streamId: Int) {
+        if (streamId != activeStreamId) {
+            activeStreamId = streamId
+            lastAppliedSeq = 0
+        }
+    }
+
+    @Synchronized
+    fun collectUnseen(entries: List<InputBatchEntry>): List<ByteArray> =
+        collectUnseen(streamId = activeStreamId, entries = entries)
+
+    @Synchronized
+    fun collectUnseen(streamId: Int, entries: List<InputBatchEntry>): List<ByteArray> {
+        if (activeStreamId != 0 && streamId != activeStreamId) return emptyList()
         val result = mutableListOf<ByteArray>()
         for (entry in entries) {
             if (entry.seq > lastAppliedSeq) {

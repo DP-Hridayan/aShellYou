@@ -548,7 +548,9 @@ class EncryptedTunnelMuxTest {
         try {
             hostMux.start()
             clientMux.start()
-            kotlinx.coroutines.delay(80)
+            withTimeoutOrNull(1_500L) {
+                while (!clientMux.peerSupportsDirectMedia.value) kotlinx.coroutines.delay(10)
+            }
 
             val bulkJobs = List(30) {
                 launch {
@@ -561,7 +563,12 @@ class EncryptedTunnelMuxTest {
                     )
                 }
             }
-            kotlinx.coroutines.delay(60)
+            var seenBulkBeforeInteractive = 0
+            withTimeoutOrNull(1_500L) {
+                repeat(24) {
+                    if (deliveredToClient.receive().first == 1) seenBulkBeforeInteractive++
+                }
+            }
             val interactiveJob = launch {
                 hostMux.sendFrame(
                     `in`.hridayan.ashell.internetadb.domain.model.MultiplexedFrame(
@@ -572,7 +579,6 @@ class EncryptedTunnelMuxTest {
                 )
             }
 
-            var seenBulkBeforeInteractive = 0
             val interactiveArrived = withTimeoutOrNull(1_500L) {
                 while (true) {
                     val (sid, _) = deliveredToClient.receive()

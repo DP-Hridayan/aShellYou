@@ -7,7 +7,7 @@ private const val NACK_COOLDOWN_MS = 40L
 private const val PLI_COOLDOWN_MS = 260L
 private const val SLICE_MASK_BITS = 32
 private const val ALL_SLICES_MASK = -1
-private const val MAX_INFLIGHT_FRAMES = 6
+private const val MAX_INFLIGHT_FRAMES = 10
 
 internal data class ReassemblyOutcome(
     val readyFrames: List<ByteArray> = emptyList(),

@@ -102,4 +102,13 @@ class AdaptiveBitrateControllerTest {
 
         assertEquals(3_400_000, mild)
     }
+
+    @Test
+    fun `partial-second swipe burst with moderate RTT wobble does not crash 6Mbps bitrate`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 6_000_000, maxBitRate = 6_000_000)
+
+        assertNull(abr.onSample(StreamStats(framesRendered = 18, framesDropped = 0, bitsPerSecond = 900_000), rttMs = 45L))
+        assertNull(abr.onSample(StreamStats(framesRendered = 18, framesDropped = 0, bitsPerSecond = 1_100_000), rttMs = 135L))
+        assertEquals(6_000_000, abr.currentTargetBitRate())
+    }
 }

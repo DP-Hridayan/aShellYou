@@ -29,11 +29,11 @@ private const val AUDIO_READ_BUFFER_BYTES = 8 * 1024
 private const val SCRCPY_REQUEST_SYNC_FRAME_CODE = 102
 private const val UDP_SLICE_PACING_BURST = 4
 private const val UDP_SLICE_PACING_DELAY_MS = 1L
-private const val UDP_MAX_PENDING_BEFORE_SHED = 3
-private const val UDP_MAX_QUEUED_DELTA_AGE_MS = 220L
-private const val RELIABLE_MAX_PENDING_BEFORE_SHED = 5
-private const val RELIABLE_MAX_QUEUED_DELTA_AGE_MS = 400L
-private const val RELIABLE_SYNC_REQUEST_COOLDOWN_MS = 1_000L
+private const val UDP_MAX_PENDING_BEFORE_SHED = 5
+private const val UDP_MAX_QUEUED_DELTA_AGE_MS = 320L
+private const val RELIABLE_MAX_PENDING_BEFORE_SHED = 8
+private const val RELIABLE_MAX_QUEUED_DELTA_AGE_MS = 650L
+private const val SYNC_REQUEST_COOLDOWN_MS = 550L
 private const val DIRECT_OPEN_FAIL_CODE = "DIRECT_SCRCPY_CONNECT_FAILED"
 
 internal const val FLAG_DIRECT_SESSION_EPOCH = 0x1000
@@ -112,8 +112,8 @@ internal class HostDirectScrcpyBridge(
 
     fun closeStream(streamId: Int) {
         sheddingQueues.remove(streamId)
-        if (controlSocketId == streamId) {
-            synchronized(controlWriteLock) {
+        synchronized(controlWriteLock) {
+            if (controlSocketId == streamId) {
                 controlOutput = null
                 controlSocketId = -1
             }
@@ -137,6 +137,7 @@ internal class HostDirectScrcpyBridge(
                 synchronized(controlWriteLock) {
                     controlSocketId = streamId
                     controlOutput = socket.getOutputStream()
+                    inputDeduplicator.activateStream(streamId)
                 }
                 scope.launch { pumpDirectRawStream(streamId, socket, pumpEnv) }
             }
@@ -158,7 +159,8 @@ internal class HostDirectScrcpyBridge(
         val cipher = inputCipher ?: return
         fast.incomingInputDatagrams.collect { packet ->
             val plain = cipher.decrypt(packet).getOrNull() ?: return@collect
-            for (batch in inputDeduplicator.collectUnseen(InputDatagramCodec.decodeWindow(plain))) {
+            val (streamId, entries) = InputDatagramCodec.decodeWindowWithStream(plain)
+            for (batch in inputDeduplicator.collectUnseen(streamId, entries)) {
                 writeControlBytes(batch)
             }
         }
@@ -215,14 +217,13 @@ private fun createVideoSheddingQueue(
     val hasFastUdp = fastTransport != null
     val maxPending = if (hasFastUdp) UDP_MAX_PENDING_BEFORE_SHED else RELIABLE_MAX_PENDING_BEFORE_SHED
     val maxDeltaAgeMs = if (hasFastUdp) UDP_MAX_QUEUED_DELTA_AGE_MS else RELIABLE_MAX_QUEUED_DELTA_AGE_MS
-    val requestSync: () -> Unit = if (hasFastUdp) onRequestSyncFrame else ({})
     return HostMediaSheddingQueue(
         streamId = streamId,
         isPathCongested = { hasFastUdp && (fastTransport.isMediaPathCongested || isBulkBackpressured()) },
-        onRequestSyncFrame = requestSync,
+        onRequestSyncFrame = onRequestSyncFrame,
         maxPendingBeforeShed = maxPending,
         maxQueuedDeltaAgeMs = maxDeltaAgeMs,
-        syncRequestCooldownMs = RELIABLE_SYNC_REQUEST_COOLDOWN_MS
+        syncRequestCooldownMs = SYNC_REQUEST_COOLDOWN_MS
     )
 }
 

@@ -38,7 +38,7 @@ class TouchTranslator {
     ): List<ControlMessage> {
         if (samples.isEmpty()) return emptyList()
         if (samples.none { it.wasPressed }) tracked.clear()
-        return samples.mapNotNull { translateSample(it, isMoveEvent, viewport) }
+        return samples.flatMap { translateSample(it, isMoveEvent, viewport) }
     }
 
     /** Emits `UP` events for any pointers still held down when a gesture is interrupted. */
@@ -66,11 +66,11 @@ class TouchTranslator {
         sample: PointerSample,
         isMoveEvent: Boolean,
         viewport: VideoViewport
-    ): ControlMessage? = when {
-        !sample.wasPressed && sample.pressed -> start(sample, viewport)
+    ): List<ControlMessage> = when {
+        !sample.wasPressed && sample.pressed -> listOfNotNull(start(sample, viewport))
         sample.wasPressed && !sample.pressed -> lift(sample, viewport)
-        sample.wasPressed && sample.pressed -> moveIfNeeded(sample, isMoveEvent, viewport)
-        else -> null
+        sample.wasPressed && sample.pressed -> listOfNotNull(moveIfNeeded(sample, isMoveEvent, viewport))
+        else -> emptyList()
     }
 
     private fun start(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
@@ -79,10 +79,21 @@ class TouchTranslator {
         return touch(InputAction.DOWN, sample.id, position, sample.pressure, sample.eventTimeMs)
     }
 
-    private fun lift(sample: PointerSample, viewport: VideoViewport): ControlMessage? {
-        tracked.remove(sample.id) ?: return null
+    private fun lift(sample: PointerSample, viewport: VideoViewport): List<ControlMessage> {
+        val previous = tracked.remove(sample.id) ?: return emptyList()
         val position = viewport.mapContinuation(sample.x, sample.y)
-        return touch(InputAction.UP, sample.id, position, sample.pressure, sample.eventTimeMs)
+        val prevPosition = viewport.mapContinuation(previous.x, previous.y)
+        val upMsg = touch(InputAction.UP, sample.id, position, sample.pressure, sample.eventTimeMs)
+        if (position == prevPosition) return listOf(upMsg)
+        val preLiftTimeMs = preLiftMoveTimeMs(previous.eventTimeMs, sample.eventTimeMs)
+        val moveMsg = touch(InputAction.MOVE, sample.id, position, previous.pressure, preLiftTimeMs)
+        return listOf(moveMsg, upMsg)
+    }
+
+    private fun preLiftMoveTimeMs(prevMs: Long, liftMs: Long): Long = when {
+        liftMs <= 0L -> 0L
+        prevMs in 1L until liftMs -> liftMs - 1L
+        else -> liftMs
     }
 
     private fun moveIfNeeded(

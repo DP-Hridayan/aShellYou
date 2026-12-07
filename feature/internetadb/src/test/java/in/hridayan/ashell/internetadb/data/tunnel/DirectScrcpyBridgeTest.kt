@@ -314,4 +314,44 @@ class DirectScrcpyBridgeTest {
         relayWindow.onBulkSentLocked(8 * 1024)
         assertFalse(relayWindow.canSendBulkLocked())
     }
+
+    @Test
+    fun `control stream switch resets UDP input deduplicator and ignores stale stream datagrams`() {
+        val dedup = InputDatagramDeduplicator()
+        dedup.activateStream(streamId = 3)
+        val oldWire = InputDatagramCodec.encodeWindow(listOf(InputBatchEntry(42, "old-move".toByteArray())), streamId = 3)
+        val (oldId, oldEntries) = InputDatagramCodec.decodeWindowWithStream(oldWire)
+        assertEquals(1, dedup.collectUnseen(oldId, oldEntries).size)
+
+        // Simulate quality change opening a new control stream whose seqGen restarts at 1
+        dedup.activateStream(streamId = 7)
+        val staleOld = InputDatagramCodec.encodeWindow(
+            listOf(InputBatchEntry(43, "stale-old".toByteArray())),
+            streamId = 3
+        )
+        val (staleId, staleEntries) = InputDatagramCodec.decodeWindowWithStream(staleOld)
+        assertTrue(dedup.collectUnseen(staleId, staleEntries).isEmpty())
+
+        val freshNew = InputDatagramCodec.encodeWindow(
+            listOf(InputBatchEntry(1, "fresh-down".toByteArray())),
+            streamId = 7
+        )
+        val (freshId, freshEntries) = InputDatagramCodec.decodeWindowWithStream(freshNew)
+        val applied = dedup.collectUnseen(freshId, freshEntries)
+        assertEquals(1, applied.size)
+        assertArrayEquals("fresh-down".toByteArray(), applied[0])
+    }
+
+    @Test
+    fun `xor parity FEC protects large swipe keyframes up to 64 slices`() {
+        val frameBytes = ByteArray(46_000) { idx -> (idx * 17).toByte() }
+        val parityWire = MediaSliceCodec.buildXorParityPacket(
+            streamId = 9,
+            epoch = 1,
+            isKeyFrame = true,
+            frameSeq = 8,
+            rawFrameBytes = frameBytes
+        )
+        assertNotNull(parityWire)
+    }
 }

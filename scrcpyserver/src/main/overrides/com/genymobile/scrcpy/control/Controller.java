@@ -561,7 +561,8 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
         int pointerCount = pointersState.update(pointerProperties, pointerCoords);
         if (pointerCount == 1) {
             if (action == MotionEvent.ACTION_DOWN) {
-                eventTime = now;
+                long backdateMs = (deltaMs > 0 && deltaMs <= 200) ? deltaMs : 0L;
+                eventTime = now - backdateMs;
                 lastTouchDown = eventTime;
             } else {
                 eventTime = computeMonotonicTouchTime(now, deltaMs);

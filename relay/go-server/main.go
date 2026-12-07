@@ -367,8 +367,10 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 				_ = peer.writeText(map[string]any{"type": "server_error", "code": fullCode(style)})
 				return
 			}
+			var staleHost *peerConn
 			if rm.host != nil && rm.host != peer {
-				h.unregisterUdpSlot(rm.host)
+				staleHost = rm.host
+				h.unregisterUdpSlot(staleHost)
 			}
 			rm.hostPubKey = pubKey
 			peer.role = "host"
@@ -391,6 +393,9 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 				cAlt = rm.client.altAddresses
 			}
 			rm.mu.Unlock()
+			if staleHost != nil {
+				_ = staleHost.ws.Close()
+			}
 			_ = peer.writeText(h.buildReadyPayload(
 				style,
 				boundRoomID,
@@ -413,8 +418,10 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 			_ = peer.writeText(map[string]any{"type": "server_error", "code": fullCode(style)})
 			return
 		}
+		var staleClient *peerConn
 		if rm.client != nil && rm.client != peer {
-			h.unregisterUdpSlot(rm.client)
+			staleClient = rm.client
+			h.unregisterUdpSlot(staleClient)
 		}
 		rm.clientPubKey = pubKey
 		peer.role = "client"
@@ -436,6 +443,9 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 		hostToken := hostPeer.udpTokenHex
 		hostStyle := hostPeer.wireStyle
 		rm.mu.Unlock()
+		if staleClient != nil {
+			_ = staleClient.ws.Close()
+		}
 
 		_ = hostPeer.writeText(h.buildReadyPayload(
 			hostStyle,

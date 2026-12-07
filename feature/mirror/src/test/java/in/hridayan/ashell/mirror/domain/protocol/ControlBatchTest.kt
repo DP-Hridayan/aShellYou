@@ -121,6 +121,26 @@ class ControlBatchTest {
         assertEquals(35, (timed[1] as ControlMessage.InjectTouch).deltaMs)
     }
 
+    @Test
+    fun `short high-rate swipe run keeps all moves and backdates batched DOWN span`() {
+        val batch = listOf(
+            touch(InputAction.DOWN, pointer = 0, x = 10, eventTimeMs = 1000L),
+            touch(InputAction.MOVE, pointer = 0, x = 35, eventTimeMs = 1003L),
+            touch(InputAction.MOVE, pointer = 0, x = 70, eventTimeMs = 1006L),
+            touch(InputAction.UP, pointer = 0, x = 100, eventTimeMs = 1010L)
+        )
+
+        val coalesced = ControlBatch.coalesce(batch)
+        assertEquals(4, coalesced.size)
+
+        val (timed, lastMs) = ControlBatch.withRelativeTiming(coalesced, previousTouchEventMs = 500L)
+        assertEquals(1010L, lastMs)
+        assertEquals(10, (timed[0] as ControlMessage.InjectTouch).deltaMs)
+        assertEquals(3, (timed[1] as ControlMessage.InjectTouch).deltaMs)
+        assertEquals(3, (timed[2] as ControlMessage.InjectTouch).deltaMs)
+        assertEquals(4, (timed[3] as ControlMessage.InjectTouch).deltaMs)
+    }
+
     private fun touch(action: Int, pointer: Long, x: Int, eventTimeMs: Long = 0L) = ControlMessage.InjectTouch(
         action = action,
         pointerId = pointer,

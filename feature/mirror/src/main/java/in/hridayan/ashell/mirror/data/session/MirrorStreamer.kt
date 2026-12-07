@@ -39,10 +39,10 @@ private const val STATS_INTERVAL_MS = 1_000L
 private const val INITIAL_SAFE_START_DELAY_MS = 150L
 private const val INTERNET_WAN_SAFE_START_BPS = 1_250_000
 private const val HIGH_RTT_WAN_START_THRESHOLD_MS = 140L
-private const val WIFI_ABR_MIN_BITRATE_BPS = 1_200_000
+private const val WIFI_ABR_MIN_BITRATE_BPS = 1_500_000
 private const val INTERNET_ABR_MIN_BITRATE_BPS = 300_000
-private const val LOCAL_MAX_PENDING_PACKETS = 16
-private const val INTERNET_MAX_PENDING_PACKETS = 20
+private const val LOCAL_MAX_PENDING_PACKETS = 24
+private const val INTERNET_MAX_PENDING_PACKETS = 28
 private const val LOCAL_KEYFRAME_INTERVAL_MS = 350L
 private const val INTERNET_KEYFRAME_INTERVAL_MS = 350L
 

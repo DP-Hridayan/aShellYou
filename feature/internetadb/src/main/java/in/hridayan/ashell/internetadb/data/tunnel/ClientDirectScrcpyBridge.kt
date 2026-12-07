@@ -261,7 +261,7 @@ private class DirectControlDuplexStream(
             val next = InputBatchEntry(seqGen.incrementAndGet(), data)
             if (recentWindow.size >= INPUT_REDUNDANCY_WINDOW) recentWindow.removeFirst()
             recentWindow.addLast(next)
-            InputDatagramCodec.encodeWindow(recentWindow.toList())
+            InputDatagramCodec.encodeWindow(recentWindow.toList(), handle.streamId)
         }
         val sealed = cipher.encrypt(packed).getOrNull() ?: return false
         return fast.sendInputDatagram(sealed).isSuccess

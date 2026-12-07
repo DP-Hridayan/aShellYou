@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.internetadb.data.transport
 
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.logging.AppLogger
 import `in`.hridayan.ashell.core.common.logging.NoOpAppLogger
@@ -13,12 +14,14 @@ import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMessage
 import `in`.hridayan.ashell.internetadb.data.transport.stun.StunClient
+import `in`.hridayan.ashell.internetadb.domain.model.toInternetAdbError
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -56,6 +59,8 @@ data class HostSessionRegistration(
     val relayUrl: String = ""
 )
 
+private const val TRANSIENT_FULL_RETRY_DELAY_MS = 450L
+
 /**
  * Establishes signaling and mutual E2EE authentication via [KtorWebSocketTransport] first, then
  * upgrades seamlessly to P2P UDP using STUN hole punching whenever NAT permits direct UDP.
@@ -69,6 +74,21 @@ class HybridTunnelTransport(
     private val negotiator = RelaySessionNegotiator(ioDispatcher)
 
     suspend fun connectClient(
+        sessionId: String,
+        relayUrl: String,
+        localIdentity: DeviceIdentity,
+        localDeviceName: String,
+        authSpec: ClientAuthSpec,
+        preference: InternetAdbTransportMode
+    ): Result<AuthenticatedTunnelSession> {
+        val first = connectClientOnce(sessionId, relayUrl, localIdentity, localDeviceName, authSpec, preference)
+        val firstErr = first.exceptionOrNull()?.toInternetAdbError()
+        if (first.isSuccess || firstErr !is InternetAdbError.SessionFull) return first
+        delay(TRANSIENT_FULL_RETRY_DELAY_MS)
+        return connectClientOnce(sessionId, relayUrl, localIdentity, localDeviceName, authSpec, preference)
+    }
+
+    private suspend fun connectClientOnce(
         sessionId: String,
         relayUrl: String,
         localIdentity: DeviceIdentity,

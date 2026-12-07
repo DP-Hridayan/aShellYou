@@ -449,7 +449,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
       return;
     }
     const existingClient = this.findAttachmentByRole("client");
-    if (existingClient && existingClient.pubKey !== pubKey) {
+    if (existingClient && existingClient.pubKey && existingClient.pubKey !== pubKey) {
       sendError(ws, style, "SESSION_FULL", "ROOM_FULL", "Session locked to active peer");
       return;
     }
@@ -503,7 +503,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
 
   private findSocketByRole(role: "host" | "client", exclude?: WebSocket): WebSocket | null {
     for (const s of this.ctx.getWebSockets()) {
-      if (s === exclude) continue;
+      if (s === exclude || s.readyState !== WebSocket.OPEN) continue;
       const a = s.deserializeAttachment() as PeerAttachment | null;
       if (a?.role === role) return s;
     }

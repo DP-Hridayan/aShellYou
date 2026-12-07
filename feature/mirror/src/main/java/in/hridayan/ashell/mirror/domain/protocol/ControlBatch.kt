@@ -4,8 +4,9 @@ import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
 import `in`.hridayan.ashell.mirror.domain.model.InputAction
 import java.io.ByteArrayOutputStream
 
-private const val MIN_SWIPE_PATH_SPAN_MS = 8L
 private const val MAX_MOVES_PER_RUN = 10
+private const val TAIL_PRESERVE_MOVES = 5
+private const val MAX_DOWN_BACKDATE_MS = 200L
 private const val MAX_DELTA_MS = 65_535L
 
 /**
@@ -64,28 +65,48 @@ object ControlBatch {
     /**
      * Stamps each timed [ControlMessage.InjectTouch] (`eventTimeMs > 0`) with `deltaMs` relative
      * to [previousTouchEventMs], returning the updated messages and newest touch event timestamp.
+     * For batched `DOWN` touches followed by later events in the same batch, `DOWN.deltaMs` carries
+     * the intra-batch span so the host backdates `downTime` instead of clamping moves onto `0 ms`.
      */
     fun withRelativeTiming(
         messages: List<ControlMessage>,
         previousTouchEventMs: Long = 0L
     ): Pair<List<ControlMessage>, Long> {
         var lastEventMs = previousTouchEventMs
-        val timed = messages.map { message ->
+        val timed = messages.mapIndexed { index, message ->
             if (message is ControlMessage.InjectTouch && message.eventTimeMs > 0L) {
-                val delta = if (lastEventMs <= 0L) {
-                    0
+                val delta = if (message.action == InputAction.DOWN) {
+                    batchedDownBackdateMs(messages, index, message)
                 } else {
-                    (message.eventTimeMs - lastEventMs).coerceIn(0L, MAX_DELTA_MS).toInt()
+                    computeRelativeDeltaMs(lastEventMs, message.eventTimeMs)
                 }
-                if (message.eventTimeMs > lastEventMs) {
-                    lastEventMs = message.eventTimeMs
-                }
+                if (message.eventTimeMs > lastEventMs) lastEventMs = message.eventTimeMs
                 message.copy(deltaMs = delta)
             } else {
                 message
             }
         }
         return timed to lastEventMs
+    }
+
+    private fun computeRelativeDeltaMs(lastEventMs: Long, eventTimeMs: Long): Int =
+        if (lastEventMs <= 0L) 0 else (eventTimeMs - lastEventMs).coerceIn(0L, MAX_DELTA_MS).toInt()
+
+    private fun batchedDownBackdateMs(
+        messages: List<ControlMessage>,
+        downIndex: Int,
+        down: ControlMessage.InjectTouch
+    ): Int {
+        var tailMs = down.eventTimeMs
+        var stopped = false
+        for (i in downIndex + 1 until messages.size) {
+            val next = messages[i] as? ControlMessage.InjectTouch
+            if (!stopped && next != null && next.pointerId == down.pointerId) {
+                tailMs = maxOf(tailMs, next.eventTimeMs)
+                stopped = next.action == InputAction.UP
+            }
+        }
+        return (tailMs - down.eventTimeMs).coerceIn(0L, MAX_DOWN_BACKDATE_MS).toInt()
     }
 
     /** The scrcpy control socket is a byte stream, so messages can simply be concatenated. */
@@ -97,17 +118,15 @@ object ControlBatch {
 
     private fun sampleMoveRun(moves: List<ControlMessage.InjectTouch>): List<ControlMessage.InjectTouch> {
         if (moves.size <= 1) return moves
-        val firstTs = moves.first().eventTimeMs
-        val lastTs = moves.last().eventTimeMs
-        if (firstTs <= 0L || lastTs - firstTs < MIN_SWIPE_PATH_SPAN_MS) {
-            return listOf(moves.last())
-        }
+        if (moves.first().eventTimeMs <= 0L) return listOf(moves.last())
         if (moves.size <= MAX_MOVES_PER_RUN) return moves
-        val lastIdx = moves.lastIndex
-        val stepCount = MAX_MOVES_PER_RUN - 1
-        return (0..stepCount).map { slot ->
-            val index = (slot * lastIdx) / stepCount
+        val prefixCount = MAX_MOVES_PER_RUN - TAIL_PRESERVE_MOVES
+        val headEndIdx = moves.size - TAIL_PRESERVE_MOVES - 1
+        val prefix = (0 until prefixCount).map { slot ->
+            val index = if (prefixCount <= 1) 0 else (slot * headEndIdx) / (prefixCount - 1)
             moves[index]
-        }.distinct()
+        }
+        val tail = moves.subList(moves.size - TAIL_PRESERVE_MOVES, moves.size)
+        return (prefix + tail).distinct()
     }
 }
