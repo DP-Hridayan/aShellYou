@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -21,18 +22,138 @@ import (
 )
 
 const (
-	defaultPort         = "8080"
-	defaultUdpPort      = "8081"
-	defaultPowBits      = 10
-	maxFrameBytes       = 1048576
-	udpTokenBytes       = 8
-	udpSocketBuffer     = 4 * 1024 * 1024
-	maxUdpPacketBytes   = maxFrameBytes + udpTokenBytes
-	defaultSessionBytes = 2147483648 // 2 GB per session on Oracle Always Free / VPS
-	roomIdleTTL         = 15 * time.Minute
+	defaultPort            = "8080"
+	defaultUdpPort         = "8081"
+	defaultPowBits         = 12
+	maxFrameBytes          = 1048576
+	maxControlTextBytes    = 16384
+	maxChallengeLen        = 128
+	maxNonceLen            = 128
+	maxPubKeyLen           = 256
+	maxPunchAddrLen        = 128
+	maxPowFailures         = 3
+	maxPowChallenges       = 4
+	unregisteredMaxControl = 16
+	defaultMaxRooms        = 10000
+	maxTrackedIPs          = 10000
+	maxConnsPerIP          = 24
+	udpTokenBytes          = 8
+	udpSocketBuffer        = 4 * 1024 * 1024
+	maxUdpPacketBytes      = maxFrameBytes + udpTokenBytes
+	defaultSessionBytes    = 2147483648 // 2 GB per session on Oracle Always Free / VPS
+	roomIdleTTL            = 15 * time.Minute
+	ipEntryIdleTTL         = 5 * time.Minute
+	httpReadHeaderTimeout  = 10 * time.Second
+	httpIdleTimeout        = 60 * time.Second
+	httpMaxHeaderBytes     = 64 * 1024
+	wsReadIdleTimeout      = 90 * time.Second
+	wsWriteTimeout         = 10 * time.Second
 )
 
 var validRoomRegex = regexp.MustCompile(`^[A-Z2-9]{8,24}$`)
+
+type ipBucket struct {
+	wsLimiter     *rate.Limiter
+	healthLimiter *rate.Limiter
+	activeConns   int
+	lastSeen      time.Time
+}
+
+type ipGuard struct {
+	mu      sync.Mutex
+	buckets map[string]*ipBucket
+}
+
+func newIPGuard() *ipGuard {
+	return &ipGuard{buckets: make(map[string]*ipBucket)}
+}
+
+func (g *ipGuard) getOrCreateLocked(ip string, now time.Time) *ipBucket {
+	if b, ok := g.buckets[ip]; ok {
+		b.lastSeen = now
+		return b
+	}
+	if len(g.buckets) >= maxTrackedIPs {
+		for k, v := range g.buckets {
+			if v.activeConns == 0 && now.Sub(v.lastSeen) > ipEntryIdleTTL {
+				delete(g.buckets, k)
+			}
+		}
+		if len(g.buckets) >= maxTrackedIPs {
+			return nil
+		}
+	}
+	b := &ipBucket{
+		wsLimiter:     rate.NewLimiter(rate.Every(100*time.Millisecond), 30),
+		healthLimiter: rate.NewLimiter(rate.Every(200*time.Millisecond), 15),
+		lastSeen:      now,
+	}
+	g.buckets[ip] = b
+	return b
+}
+
+func (g *ipGuard) acquireWS(ip string) (func(), bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	b := g.getOrCreateLocked(ip, time.Now())
+	if b == nil || b.activeConns >= maxConnsPerIP || !b.wsLimiter.Allow() {
+		return nil, false
+	}
+	b.activeConns++
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			g.mu.Lock()
+			if cur, ok := g.buckets[ip]; ok {
+				if cur.activeConns > 0 {
+					cur.activeConns--
+				}
+				cur.lastSeen = time.Now()
+			}
+			g.mu.Unlock()
+		})
+	}, true
+}
+
+func (g *ipGuard) allowHealth(ip string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	b := g.getOrCreateLocked(ip, time.Now())
+	return b != nil && b.healthLimiter.Allow()
+}
+
+func (g *ipGuard) prune(now time.Time) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for k, v := range g.buckets {
+		if v.activeConns == 0 && now.Sub(v.lastSeen) > ipEntryIdleTTL {
+			delete(g.buckets, k)
+		}
+	}
+}
+
+func extractClientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err != nil || host == "" {
+		host = strings.TrimSpace(r.RemoteAddr)
+	}
+	remoteIP := net.ParseIP(host)
+	if remoteIP != nil && (remoteIP.IsLoopback() || remoteIP.IsPrivate()) {
+		for _, header := range []string{"CF-Connecting-IP", "X-Real-IP"} {
+			candidate := strings.TrimSpace(r.Header.Get(header))
+			if parsed := net.ParseIP(candidate); parsed != nil {
+				return parsed.String()
+			}
+		}
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			first, _, _ := strings.Cut(xff, ",")
+			if parsed := net.ParseIP(strings.TrimSpace(first)); parsed != nil {
+				return parsed.String()
+			}
+		}
+	}
+	return host
+}
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool { return true },
@@ -46,6 +167,7 @@ type peerConn struct {
 	pubKey        string
 	punchAddress  string
 	altAddresses  []string
+	powVerified   bool
 	udpToken      [udpTokenBytes]byte
 	udpTokenHex   string
 	hasUdpToken   bool
@@ -55,12 +177,14 @@ type peerConn struct {
 func (p *peerConn) writeText(payload map[string]any) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	_ = p.ws.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
 	return p.ws.WriteJSON(payload)
 }
 
 func (p *peerConn) writeBinary(data []byte) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	_ = p.ws.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
 	return p.ws.WriteMessage(websocket.BinaryMessage, data)
 }
 
@@ -88,18 +212,26 @@ type relayHub struct {
 	rooms         map[string]*room
 	udpMu         sync.RWMutex
 	udpSlots      map[[udpTokenBytes]byte]*udpSlot
+	guards        *ipGuard
 	powBits       int
+	maxRooms      int
 	sessionLimit  int64
 	udpPublicAddr string
 }
 
-func newRelayHub(udpPublicAddr string) *relayHub {
+func newRelayHub(udpPublicAddr string, guards *ipGuard) *relayHub {
 	bits := envInt("POW_DIFFICULTY_BITS", defaultPowBits)
+	roomsCap := envInt("MAX_ROOMS", defaultMaxRooms)
+	if roomsCap <= 0 {
+		roomsCap = defaultMaxRooms
+	}
 	limit := envInt64("MAX_SESSION_BYTES", defaultSessionBytes)
 	h := &relayHub{
 		rooms:         make(map[string]*room),
 		udpSlots:      make(map[[udpTokenBytes]byte]*udpSlot),
+		guards:        guards,
 		powBits:       bits,
+		maxRooms:      roomsCap,
 		sessionLimit:  limit,
 		udpPublicAddr: udpPublicAddr,
 	}
@@ -120,6 +252,9 @@ func (h *relayHub) gcLoop() {
 			r.mu.Unlock()
 		}
 		h.mu.Unlock()
+		if h.guards != nil {
+			h.guards.prune(now)
+		}
 	}
 }
 
@@ -224,11 +359,28 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn.SetReadLimit(maxFrameBytes + 4096)
+	_ = conn.SetReadDeadline(time.Now().Add(wsReadIdleTimeout))
+	conn.SetPongHandler(func(string) error {
+		_ = conn.SetReadDeadline(time.Now().Add(wsReadIdleTimeout))
+		return nil
+	})
+	conn.SetPingHandler(func(appData string) error {
+		_ = conn.SetReadDeadline(time.Now().Add(wsReadIdleTimeout))
+		err := conn.WriteControl(websocket.PongMessage, []byte(appData), time.Now().Add(wsWriteTimeout))
+		if errors.Is(err, websocket.ErrCloseSent) {
+			return nil
+		}
+		return err
+	})
 
 	peer := &peerConn{ws: conn}
 	var boundRoom *room
 	var boundRoomID string
 	challenge := randomChallenge()
+	powFailures := 0
+	powChallenges := 0
+	unregisteredControls := 0
+	ctrlLimiter := rate.NewLimiter(rate.Every(200*time.Millisecond), 12)
 
 	defer func() {
 		h.unregisterUdpSlot(peer)
@@ -261,8 +413,10 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return
 		}
+		_ = conn.SetReadDeadline(time.Now().Add(wsReadIdleTimeout))
+
 		if msgType == websocket.BinaryMessage {
-			if boundRoom == nil || len(data) > maxFrameBytes {
+			if boundRoom == nil || !peer.powVerified || peer.role == "" || len(data) > maxFrameBytes {
 				_ = peer.writeText(map[string]any{"type": "server_error", "code": "POLICY_REJECTED"})
 				return
 			}
@@ -283,13 +437,35 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 			}
 			boundRoom.mu.Unlock()
 			if target != nil {
-				_ = target.writeBinary(data)
+				if writeErr := target.writeBinary(data); writeErr != nil {
+					_ = target.ws.Close()
+				}
 			}
 			continue
 		}
 
+		if len(data) > maxControlTextBytes {
+			_ = peer.writeText(map[string]any{"type": "server_error", "code": "POLICY_REJECTED"})
+			return
+		}
+		if !ctrlLimiter.Allow() {
+			_ = peer.writeText(map[string]any{
+				"type":          "server_error",
+				"code":          "RATE_LIMITED",
+				"detail":        "Control rate limit exceeded",
+				"retryAfterSec": 5,
+			})
+			return
+		}
+
 		var msg map[string]any
 		if json.Unmarshal(data, &msg) != nil {
+			if boundRoom == nil {
+				unregisteredControls++
+				if unregisteredControls > unregisteredMaxControl {
+					return
+				}
+			}
 			continue
 		}
 		kind, _ := msg["type"].(string)
@@ -316,6 +492,18 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if boundRoom == nil {
+			unregisteredControls++
+			if unregisteredControls > unregisteredMaxControl {
+				_ = peer.writeText(map[string]any{
+					"type":          "server_error",
+					"code":          "RATE_LIMITED",
+					"retryAfterSec": 5,
+				})
+				return
+			}
+		}
+
 		isCreate := kind == "create_session" || kind == "create_room"
 		isJoin := kind == "join_session" || kind == "join_room"
 		if !isCreate && !isJoin {
@@ -325,16 +513,36 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 		if kind == "create_room" || kind == "join_room" {
 			style = "legacy"
 		}
-		gotChal, _ := msg["powChallenge"].(string)
-		gotNonce, _ := msg["powNonce"].(string)
-		if gotChal != challenge || !verifyPow(challenge, gotNonce, h.powBits) {
-			challenge = randomChallenge()
-			_ = peer.writeText(map[string]any{
-				"type":           "pow_challenge",
-				"challenge":      challenge,
-				"difficultyBits": h.powBits,
-			})
-			continue
+
+		if !peer.powVerified {
+			gotChal, _ := msg["powChallenge"].(string)
+			gotNonce, _ := msg["powNonce"].(string)
+			badShape := len(gotChal) > maxChallengeLen || len(gotNonce) > maxNonceLen
+			if !badShape && challenge != "" && gotChal == challenge && len(gotNonce) > 0 && verifyPow(challenge, gotNonce, h.powBits) {
+				peer.powVerified = true
+				challenge = ""
+			} else {
+				if badShape || gotChal != "" || gotNonce != "" {
+					powFailures++
+				}
+				powChallenges++
+				if powFailures >= maxPowFailures || powChallenges > maxPowChallenges {
+					_ = peer.writeText(map[string]any{
+						"type":          "server_error",
+						"code":          "RATE_LIMITED",
+						"detail":        "Too many Proof-of-Work failures",
+						"retryAfterSec": 15,
+					})
+					return
+				}
+				challenge = randomChallenge()
+				_ = peer.writeText(map[string]any{
+					"type":           "pow_challenge",
+					"challenge":      challenge,
+					"difficultyBits": h.powBits,
+				})
+				continue
+			}
 		}
 
 		roomID := extractSessionID(msg)
@@ -349,11 +557,38 @@ func (h *relayHub) handleWS(w http.ResponseWriter, r *http.Request) {
 
 		pubKey, _ := msg["peerPublicKeyBase64"].(string)
 		punch, _ := msg["punchAddress"].(string)
+		if len(pubKey) > maxPubKeyLen || len(punch) > maxPunchAddrLen {
+			_ = peer.writeText(map[string]any{"type": "server_error", "code": "POLICY_REJECTED"})
+			return
+		}
 		altPunches := extractAltAddresses(msg["alternatePunchAddresses"])
+
+		if boundRoom != nil {
+			validHostRefresh := isCreate && peer.role == "host" && roomID == boundRoomID && pubKey == peer.pubKey
+			if !validHostRefresh {
+				_ = peer.writeText(map[string]any{"type": "server_error", "code": "POLICY_REJECTED"})
+				return
+			}
+		}
 
 		h.mu.Lock()
 		rm := h.rooms[roomID]
 		if rm == nil {
+			if !isCreate {
+				h.mu.Unlock()
+				_ = peer.writeText(map[string]any{"type": "server_error", "code": notFoundCode(style)})
+				return
+			}
+			if len(h.rooms) >= h.maxRooms {
+				h.mu.Unlock()
+				_ = peer.writeText(map[string]any{
+					"type":          "server_error",
+					"code":          "RATE_LIMITED",
+					"detail":        "Relay capacity reached",
+					"retryAfterSec": 15,
+				})
+				return
+			}
 			rm = &room{lastActive: time.Now()}
 			h.rooms[roomID] = rm
 		}
@@ -607,24 +842,38 @@ func main() {
 		log.Printf("aShell You UDP fast-forward relay listening on :%s (advertised as %s)", udpPort, udpPublicAddr)
 	}
 
-	hub := newRelayHub(udpPublicAddr)
+	guards := newIPGuard()
+	hub := newRelayHub(udpPublicAddr, guards)
 	if udpConn != nil {
 		go hub.startUdpLoop(udpConn)
 	}
 
-	ipLimiter := rate.NewLimiter(rate.Every(100*time.Millisecond), 30)
-
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"ok":true,"service":"ashellyou-go-relay"}`))
-	})
-	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
-		if !ipLimiter.Allow() {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !guards.allowHealth(extractClientIP(r)) {
 			w.Header().Set("Retry-After", "5")
 			http.Error(w, "rate limited", http.StatusTooManyRequests)
 			return
 		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true,"service":"ashellyou-go-relay"}`))
+	})
+	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		release, ok := guards.acquireWS(extractClientIP(r))
+		if !ok {
+			w.Header().Set("Retry-After", "5")
+			http.Error(w, "rate limited", http.StatusTooManyRequests)
+			return
+		}
+		defer release()
 		hub.handleWS(w, r)
 	})
 
@@ -632,6 +881,13 @@ func main() {
 	if port == "" {
 		port = defaultPort
 	}
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           mux,
+		ReadHeaderTimeout: httpReadHeaderTimeout,
+		IdleTimeout:       httpIdleTimeout,
+		MaxHeaderBytes:    httpMaxHeaderBytes,
+	}
 	log.Printf("aShell You Internet ADB Go relay listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	log.Fatal(server.ListenAndServe())
 }

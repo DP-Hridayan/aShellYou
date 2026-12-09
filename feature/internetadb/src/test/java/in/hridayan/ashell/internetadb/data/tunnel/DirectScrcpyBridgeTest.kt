@@ -6,8 +6,12 @@ import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
 import `in`.hridayan.ashell.internetadb.data.crypto.EncryptedFrameCipher
 import `in`.hridayan.ashell.internetadb.data.crypto.PreKcpPacketAuthenticator
 import `in`.hridayan.ashell.internetadb.data.transport.p2p.KcpP2pTransport
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -27,7 +31,9 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 class DirectScrcpyBridgeTest {
 
@@ -354,4 +360,120 @@ class DirectScrcpyBridgeTest {
         )
         assertNotNull(parityWire)
     }
+
+    @Test
+    fun `reliable video drain handles mux send failure without uncaught coroutine exception`() = runBlocking {
+        val uncaught = AtomicReference<Throwable?>(null)
+        val handler = CoroutineExceptionHandler { _, throwable -> uncaught.compareAndSet(null, throwable) }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
+        val openFlag = AtomicBoolean(true)
+        val sendAttempts = AtomicInteger(0)
+        val loopback = InetAddress.getByName("127.0.0.1")
+        val mockServer = ServerSocket(0, 2, loopback)
+        val bridge = HostDirectScrcpyBridge(
+            transport = FakeReliableTunnelTransport(),
+            sessionKeys = testKeys(),
+            ioDispatcher = Dispatchers.IO,
+            scope = scope,
+            openFlag = openFlag,
+            sendFrame = { frame ->
+                if (frame.type == `in`.hridayan.ashell.internetadb.domain.model.FrameType.DATA &&
+                    sendAttempts.incrementAndGet() >= 1
+                ) {
+                    Result.failure(java.io.IOException("Mux closed"))
+                } else {
+                    Result.success(Unit)
+                }
+            },
+            isBulkBackpressured = { false }
+        )
+
+        try {
+            val tokenHex = "0123456789abcdef0123456789abcdef"
+            val payload = DirectEndpointCodec.encode(mockServer.localPort, tokenHex)
+            val openedDeferred = async(Dispatchers.IO) {
+                bridge.openDirectStream(streamId = 9, flags = STREAM_FLAG_DIRECT_VIDEO, payload = payload)
+            }
+            val serverSock = mockServer.accept()
+            val tokenBuf = ByteArray(tokenHex.length)
+            serverSock.getInputStream().read(tokenBuf)
+            assertTrue(openedDeferred.await())
+
+            // Write 69B header + 12B+4B IDR frame so drainDirectVideoQueue executes sendReliableDirectVideoChunk.
+            val header = ByteArray(69) { idx -> if (idx == 0) 0 else 0x41 }
+            val keyFrame = ByteBuffer.allocate(16).order(ByteOrder.BIG_ENDIAN)
+                .putLong(1L shl 61).putInt(4).put("IDR!".toByteArray()).array()
+            serverSock.getOutputStream().write(header + keyFrame)
+            serverSock.getOutputStream().flush()
+
+            withTimeoutOrNull(2_000L) {
+                while (sendAttempts.get() < 1 || bridge.handlesStream(9)) delay(10L)
+            }
+            assertTrue(sendAttempts.get() >= 1)
+            assertFalse(bridge.handlesStream(9))
+            assertEquals(null, uncaught.get())
+        } finally {
+            bridge.closeAll()
+            scope.cancel()
+            mockServer.close()
+        }
+    }
+
+    @Test
+    fun `dual even-odd XOR parity recovers two contiguous dropped slices in 0 RTT`() {
+        val frameBytes = ByteArray(4 * 1040 + 300) { idx -> (idx * 29).toByte() }
+        val parityWires = MediaSliceCodec.buildXorParityPackets(
+            streamId = 9,
+            epoch = 1,
+            isKeyFrame = true,
+            frameSeq = 6,
+            rawFrameBytes = frameBytes
+        )
+        assertEquals(2, parityWires.size)
+
+        val reassembler = ClientMediaReassembler(streamId = 9, clockMs = { 1_000L })
+        reassembler.onNewSessionEpoch(1)
+
+        // Deliver slices 0, 3, 4 and both parities (dropping contiguous burst slices 1 & 2)
+        val total = 5
+        for (idx in listOf(0, 3, 4)) {
+            val start = idx * 1040
+            val end = minOf(frameBytes.size, start + 1040)
+            reassembler.onSlice(
+                MediaDatagramMessage.Slice(9, 1, true, 6, idx, total, frameBytes.copyOfRange(start, end))
+            )
+        }
+        val r0 = reassembler.onFecParity(MediaSliceCodec.decode(parityWires[0]) as MediaDatagramMessage.FecParity)
+        assertTrue(r0.readyFrames.isEmpty())
+        val r1 = reassembler.onFecParity(MediaSliceCodec.decode(parityWires[1]) as MediaDatagramMessage.FecParity)
+        assertEquals(1, r1.readyFrames.size)
+        assertArrayEquals(frameBytes, r1.readyFrames.first())
+    }
+
+    @Test
+    fun `bandwidth-aware deadline keeps slow trickling IDR alive past 420ms instead of PLI storming`() {
+        var nowMs = 1_000L
+        val reassembler = ClientMediaReassembler(
+            streamId = 3,
+            clockMs = { nowMs },
+            rttMsProvider = { 120L },
+            estimatedBpsProvider = { 200_000 }
+        )
+        reassembler.onNewSessionEpoch(1)
+
+        // 16-slice (~16 KB) IDR at 200 kbps takes ~665ms wire TX + RTT -> must NOT abort at 450ms
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, true, 1, 0, 16, ByteArray(1040)))
+        nowMs = 1_450L
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, true, 1, 8, 16, ByteArray(1040)))
+        val outcome = reassembler.sweepExpired()
+        assertFalse(outcome.outgoingFeedback.any { MediaSliceCodec.decode(it) is MediaDatagramMessage.Pli })
+    }
+}
+
+private class FakeReliableTunnelTransport : `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport {
+    override val mode = InternetAdbTransportMode.WEBSOCKET_RELAY
+    override val isOpen = true
+    override val incomingPackets = kotlinx.coroutines.flow.emptyFlow<ByteArray>()
+    override suspend fun sendPacket(data: ByteArray) = Result.success(Unit)
+    override suspend fun close() = Unit
 }

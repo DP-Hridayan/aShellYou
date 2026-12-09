@@ -23,7 +23,7 @@ tag = "v2"
 renamed_classes = [{ from = "RelayRoomDurableObject", to = "SessionHubDurableObject" }]
 
 [vars]
-POW_DIFFICULTY_BITS = "10"
+POW_DIFFICULTY_BITS = "12"
 MAX_SESSION_BYTES = "26214400"
 MAX_FRAME_BYTES = "1048576"
 SESSION_TTL_MS = "900000"

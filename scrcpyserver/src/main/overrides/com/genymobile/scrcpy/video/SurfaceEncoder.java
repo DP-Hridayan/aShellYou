@@ -29,8 +29,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SurfaceEncoder implements AsyncProcessor {
 
     private static final int DEFAULT_I_FRAME_INTERVAL = 10; // seconds
-    private static final int ADAPTIVE_I_FRAME_INTERVAL = 3;
+    private static final int ADAPTIVE_I_FRAME_INTERVAL = 20;
     private static final int REPEAT_FRAME_DELAY_US = 100_000; // repeat after 100ms
+    private static final int ADAPTIVE_REPEAT_FRAME_DELAY_US = 300_000; // cap static repeats to ~3.3 fps on wireless
     private static final String KEY_MAX_FPS_TO_ENCODER = "max-fps-to-encoder";
 
     // Keep the values in descending order
@@ -41,7 +42,7 @@ public class SurfaceEncoder implements AsyncProcessor {
     private static final long STALL_COOLDOWN_MS = 2000L;
     private static final long MAX_STALL_DROP_WAIT_MS = 1500L;
     private static final int STALL_CONSECUTIVE_REQUIRED = 3;
-    private static final int STALL_MIN_BITRATE = 320_000;
+    private static final int STALL_MIN_BITRATE = 120_000;
 
     private final SurfaceCapture capture;
     private final Streamer streamer;
@@ -84,12 +85,14 @@ public class SurfaceEncoder implements AsyncProcessor {
         MediaCodec mediaCodec = createMediaCodec(codec, encoderName);
 
         MediaCodecInfo.VideoCapabilities caps;
+        MediaCodecInfo.CodecCapabilities codecCaps = null;
         int alignment;
         if (ignoreVideoEncoderConstraints) {
             caps = null;
             alignment = 1;
         } else {
-            caps = mediaCodec.getCodecInfo().getCapabilitiesForType(codec.getMimeType()).getVideoCapabilities();
+            codecCaps = mediaCodec.getCodecInfo().getCapabilitiesForType(codec.getMimeType());
+            caps = codecCaps.getVideoCapabilities();
             assert caps != null; // caps cannot be null for a video codec
             alignment = Math.max(caps.getWidthAlignment(), caps.getHeightAlignment());
             Ln.d("Video codec size alignment requirement: " + alignment + "px");
@@ -111,6 +114,8 @@ public class SurfaceEncoder implements AsyncProcessor {
             streamer.writeVideoHeader();
 
             int retainedResetReasons = 0;
+            boolean intraRefreshSupported = isIntraRefreshSupported(codecCaps);
+            boolean intraRefreshDisabled = false;
 
             do {
                 int resetReasons = captureControl.consumeReset();
@@ -133,7 +138,15 @@ public class SurfaceEncoder implements AsyncProcessor {
 
                 int targetBitRate = captureControl.getTargetBitRateOrDefault(videoBitRate);
                 float targetMaxFps = captureControl.getTargetMaxFpsOrDefault(maxFps);
-                MediaFormat format = createFormat(codec.getMimeType(), targetBitRate, targetMaxFps, codecOptions);
+                boolean enableIntraRefresh = adaptiveStall && intraRefreshSupported && !intraRefreshDisabled;
+                MediaFormat format = createFormat(
+                        codec.getMimeType(),
+                        targetBitRate,
+                        targetMaxFps,
+                        codecOptions,
+                        adaptiveStall,
+                        enableIntraRefresh
+                );
                 if (adaptiveStall) {
                     format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, ADAPTIVE_I_FRAME_INTERVAL);
                 }
@@ -179,12 +192,18 @@ public class SurfaceEncoder implements AsyncProcessor {
                         throw e;
                     }
                     Ln.e("Capture/encoding error: " + e.getClass().getName() + ": " + e.getMessage());
-                    if (!prepareRetry(caps, size)) {
+                    if (adaptiveStall && intraRefreshSupported && !intraRefreshDisabled && !firstFrameSent) {
+                        // Some SoCs advertise FEATURE_IntraRefresh yet fail configure() when paired with virtual displays.
+                        intraRefreshDisabled = true;
+                        retainedResetReasons = resetReasons;
+                        alive = true;
+                    } else if (!prepareRetry(caps, size)) {
                         throw e;
+                    } else {
+                        // Keep the current resetReasons flags for the retry
+                        retainedResetReasons = resetReasons;
+                        alive = true;
                     }
-                    // Keep the current resetReasons flags for the retry
-                    retainedResetReasons = resetReasons;
-                    alive = true;
                 } finally {
                     captureControl.setRunningMediaCodec(null);
                     if (captureStarted) {
@@ -369,19 +388,37 @@ public class SurfaceEncoder implements AsyncProcessor {
         }
     }
 
-    private static MediaFormat createFormat(String videoMimeType, int bitRate, float maxFps, List<CodecOption> codecOptions) {
+    private static boolean isIntraRefreshSupported(MediaCodecInfo.CodecCapabilities codecCaps) {
+        return Build.VERSION.SDK_INT >= AndroidVersions.API_24_ANDROID_7_0
+                && codecCaps != null
+                && codecCaps.isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_IntraRefresh);
+    }
+
+    private static MediaFormat createFormat(
+            String videoMimeType,
+            int bitRate,
+            float maxFps,
+            List<CodecOption> codecOptions,
+            boolean adaptiveMode,
+            boolean enableIntraRefresh
+    ) {
+        int nominalFps = maxFps > 0 ? Math.max(1, Math.round(maxFps)) : 60;
         MediaFormat format = new MediaFormat();
         format.setString(MediaFormat.KEY_MIME, videoMimeType);
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
-        // must be present to configure the encoder, but does not impact the actual frame rate, which is variable
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, 60);
+        // Align KEY_FRAME_RATE with active maxFps so MediaCodec per-frame bit budgets scale cleanly below 60 FPS.
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, nominalFps);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         if (Build.VERSION.SDK_INT >= AndroidVersions.API_24_ANDROID_7_0) {
             format.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED);
         }
-        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, DEFAULT_I_FRAME_INTERVAL);
-        // display the very first frame, and recover from bad quality when no new frames
-        format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_FRAME_DELAY_US); // µs
+        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, adaptiveMode ? ADAPTIVE_I_FRAME_INTERVAL : DEFAULT_I_FRAME_INTERVAL);
+        // Reduce continuous idle static re-encodes on adaptive wireless sessions while keeping OTG untouched.
+        long repeatDelayUs = adaptiveMode ? ADAPTIVE_REPEAT_FRAME_DELAY_US : REPEAT_FRAME_DELAY_US;
+        format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, repeatDelayUs);
+        if (enableIntraRefresh && Build.VERSION.SDK_INT >= AndroidVersions.API_24_ANDROID_7_0) {
+            format.setInteger(MediaFormat.KEY_INTRA_REFRESH_PERIOD, Math.max(20, nominalFps));
+        }
         if (Build.VERSION.SDK_INT >= AndroidVersions.API_23_ANDROID_6_0) {
             // real-time priority
             format.setInteger(MediaFormat.KEY_PRIORITY, 0);

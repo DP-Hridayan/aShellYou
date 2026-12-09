@@ -6,13 +6,20 @@ import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 private const val DEFAULT_TOP_LONG_EDGE = 1920
 private const val DEFAULT_TOP_FPS = 60
 private const val DOWNGRADE_STREAK_REQUIRED = 3
+private const val SEVERE_DOWNGRADE_STREAK_REQUIRED = 2
 private const val UPGRADE_STREAK_REQUIRED = 4
 private const val DOWNGRADE_COOLDOWN_MS = 5_000L
+private const val SEVERE_DOWNGRADE_COOLDOWN_MS = 2_000L
 private const val UPGRADE_COOLDOWN_MS = 10_000L
+
+private const val TIER_480_EDGE = 480
+private const val TIER_480_FPS = 20
+private const val TIER_480_MIN_BPS = 110_000
+private const val TIER_480_PROMOTE_BPS = 210_000
 
 private const val TIER_640_EDGE = 640
 private const val TIER_640_FPS = 15
-private const val TIER_640_MIN_BPS = 280_000
+private const val TIER_640_MIN_BPS = 240_000
 private const val TIER_640_PROMOTE_BPS = 390_000
 
 private const val TIER_800_EDGE = 800
@@ -94,15 +101,18 @@ class JointQualityLadder(
     }
 
     private fun selectNextRung(currentRung: Rung, targetBitRate: Int, nowMs: Long): Int = when {
-        targetBitRate < currentRung.minBitRateBps && activeIndex > 0 -> evaluateDowngrade(targetBitRate, nowMs)
+        targetBitRate < currentRung.minBitRateBps && activeIndex > 0 ->
+            evaluateDowngrade(targetBitRate, nowMs, currentRung.minBitRateBps)
         else -> evaluateUpgrade(targetBitRate, nowMs)
     }
 
-    private fun evaluateDowngrade(targetBitRate: Int, nowMs: Long): Int {
+    private fun evaluateDowngrade(targetBitRate: Int, nowMs: Long, currentMinBps: Int): Int {
         upgradeStreak = 0
         downgradeStreak++
-        val ready = downgradeStreak >= DOWNGRADE_STREAK_REQUIRED &&
-            nowMs - lastResizeAtMs >= DOWNGRADE_COOLDOWN_MS
+        val severe = targetBitRate * 2 < currentMinBps
+        val reqStreak = if (severe) SEVERE_DOWNGRADE_STREAK_REQUIRED else DOWNGRADE_STREAK_REQUIRED
+        val reqCooldownMs = if (severe) SEVERE_DOWNGRADE_COOLDOWN_MS else DOWNGRADE_COOLDOWN_MS
+        val ready = downgradeStreak >= reqStreak && nowMs - lastResizeAtMs >= reqCooldownMs
         return if (ready) highestFittingRung(targetBitRate, activeIndex) else activeIndex
     }
 
@@ -125,6 +135,7 @@ class JointQualityLadder(
 
     companion object {
         private val BASE_RUNGS = listOf(
+            Rung(TIER_480_EDGE, TIER_480_FPS, TIER_480_MIN_BPS, TIER_480_PROMOTE_BPS),
             Rung(TIER_640_EDGE, TIER_640_FPS, TIER_640_MIN_BPS, TIER_640_PROMOTE_BPS),
             Rung(TIER_800_EDGE, TIER_800_FPS, TIER_800_MIN_BPS, TIER_800_PROMOTE_BPS),
             Rung(TIER_960_EDGE, TIER_960_FPS, TIER_960_MIN_BPS, TIER_960_PROMOTE_BPS),

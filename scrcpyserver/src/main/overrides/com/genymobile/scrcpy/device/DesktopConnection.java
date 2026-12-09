@@ -30,7 +30,7 @@ public final class DesktopConnection implements Closeable {
     private static final int DIRECT_TOKEN_BYTES = 16;
     private static final int DIRECT_AUTH_TIMEOUT_MS = 2500;
     private static final int DIRECT_ACCEPT_BACKLOG = 8;
-    private static final int DIRECT_VIDEO_SEND_BUFFER_BYTES = 256 * 1024;
+    private static final int DIRECT_VIDEO_SEND_BUFFER_BYTES = 64 * 1024;
     private static final int DIRECT_CONTROL_RECV_BUFFER_BYTES = 64 * 1024;
     private static final int IPTOS_LOWDELAY = 0x10;
 

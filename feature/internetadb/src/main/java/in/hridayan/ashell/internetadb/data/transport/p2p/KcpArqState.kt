@@ -58,6 +58,10 @@ internal data class ArqProcessOutcome(
         get() = fastRetransmits.firstOrNull()
 }
 
+private const val MIN_BWE_RTT_MS = 15L
+private const val BWE_CHUNK_BYTES = 1120L
+private const val BITS_PER_BYTE_LONG = 8_000L
+
 internal class KcpArqState {
     private val lock = Any()
     private var nextTxSeq = 1
@@ -77,6 +81,14 @@ internal class KcpArqState {
     fun congestionWindow(): Int = synchronized(lock) { cwndState.cwnd }
 
     fun currentRtoMs(): Long = synchronized(lock) { currentRtoLocked() }
+
+    val estimatedBweBps: Int
+        get() = synchronized(lock) {
+            if (!hasRttSample) return@synchronized 0
+            val effectiveRtt = maxOf(MIN_BWE_RTT_MS, srttMs)
+            val raw = (cwndState.cwnd.toLong() * BWE_CHUNK_BYTES * BITS_PER_BYTE_LONG) / effectiveRtt
+            raw.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        }
 
     fun enqueueDataChunk(chunk: ByteArray, nowMs: Long): InFlightSegment = synchronized(lock) {
         val seq = nextTxSeq++

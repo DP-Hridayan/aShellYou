@@ -1,5 +1,8 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
 private const val DEFAULT_MAX_QUEUED_DELTA_AGE_MS = 135L
 private const val RECENT_FRAME_CACHE_SIZE = 8
 private const val DEFAULT_SYNC_REQUEST_COOLDOWN_MS = 240L
@@ -41,6 +44,14 @@ internal class HostMediaSheddingQueue(
     private var nextSeqInEpoch: Int = 0
     private var awaitingCleanIdr: Boolean = false
     private var lastSyncRequestAtMs: Long = 0L
+    private val shedFrameCount = AtomicInteger(0)
+    private val activeKeyFrameTx = AtomicBoolean(false)
+
+    fun setActiveKeyFrameTx(active: Boolean) {
+        activeKeyFrameTx.set(active)
+    }
+
+    fun drainShedCount(): Int = shedFrameCount.getAndSet(0)
 
     fun advanceEpoch(): Int = synchronized(lock) {
         activeEpoch++
@@ -55,14 +66,17 @@ internal class HostMediaSheddingQueue(
     fun enqueue(isKeyFrame: Boolean, framedScrcpyBytes: ByteArray): Boolean = synchronized(lock) {
         val nowMs = clockMs()
         if (isKeyFrame) {
+            shedFrameCount.addAndGet(pending.count { !it.isKeyFrame })
             pending.clear()
             awaitingCleanIdr = false
             addFrameLocked(isKeyFrame = true, framedScrcpyBytes, nowMs)
             return true
         }
-        val staleHead = pending.firstOrNull()?.let { nowMs - it.enqueuedAtMs >= maxQueuedDeltaAgeMs } == true
+        val staleHead = !activeKeyFrameTx.get() &&
+            pending.firstOrNull()?.let { nowMs - it.enqueuedAtMs >= maxQueuedDeltaAgeMs } == true
         val congested = isPathCongested() && pending.size >= maxPendingBeforeShed
         if (awaitingCleanIdr || staleHead || congested) {
+            shedFrameCount.incrementAndGet()
             shedDeltaFramesLocked(nowMs)
             return false
         }
@@ -74,9 +88,11 @@ internal class HostMediaSheddingQueue(
         val nowMs = clockMs()
         while (pending.isNotEmpty()) {
             val head = pending.first()
-            val expired = !head.isKeyFrame && nowMs - head.enqueuedAtMs >= maxQueuedDeltaAgeMs
+            val expired = !head.isKeyFrame && !activeKeyFrameTx.get() &&
+                nowMs - head.enqueuedAtMs >= maxQueuedDeltaAgeMs
             if (!expired) return@synchronized pending.removeFirst()
             pending.removeFirst()
+            shedFrameCount.incrementAndGet()
             markShedAndRequestIdrLocked(nowMs)
         }
         null
@@ -84,14 +100,14 @@ internal class HostMediaSheddingQueue(
 
     fun sliceWithParity(frame: QueuedMediaFrame): List<ByteArray> {
         val dataSlices = sliceAndRemember(frame)
-        val parity = MediaSliceCodec.buildXorParityPacket(
+        val parities = MediaSliceCodec.buildXorParityPackets(
             streamId = streamId,
             epoch = frame.epoch,
             isKeyFrame = frame.isKeyFrame,
             frameSeq = frame.frameSeq,
             rawFrameBytes = frame.framedScrcpyBytes
-        ) ?: return dataSlices
-        return dataSlices + parity
+        )
+        return if (parities.isEmpty()) dataSlices else dataSlices + parities
     }
 
     fun sliceAndRemember(frame: QueuedMediaFrame): List<ByteArray> {
@@ -145,6 +161,8 @@ internal class HostMediaSheddingQueue(
     }
 
     private fun shedDeltaFramesLocked(nowMs: Long) {
+        val dropped = pending.count { !it.isKeyFrame }
+        if (dropped > 0) shedFrameCount.addAndGet(dropped)
         pending.removeAll { !it.isKeyFrame }
         markShedAndRequestIdrLocked(nowMs)
     }

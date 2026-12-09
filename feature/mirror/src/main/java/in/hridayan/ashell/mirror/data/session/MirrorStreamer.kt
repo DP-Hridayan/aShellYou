@@ -2,6 +2,7 @@ package `in`.hridayan.ashell.mirror.data.session
 
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.MediaTelemetryProvider
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.logging.AppLogger
@@ -37,14 +38,14 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val STATS_INTERVAL_MS = 1_000L
 private const val INITIAL_SAFE_START_DELAY_MS = 150L
-private const val INTERNET_WAN_SAFE_START_BPS = 1_250_000
-private const val HIGH_RTT_WAN_START_THRESHOLD_MS = 140L
-private const val WIFI_ABR_MIN_BITRATE_BPS = 1_500_000
-private const val INTERNET_ABR_MIN_BITRATE_BPS = 300_000
-private const val LOCAL_MAX_PENDING_PACKETS = 24
-private const val INTERNET_MAX_PENDING_PACKETS = 28
-private const val LOCAL_KEYFRAME_INTERVAL_MS = 350L
-private const val INTERNET_KEYFRAME_INTERVAL_MS = 350L
+private const val INTERNET_WAN_SAFE_START_BPS = 950_000
+private const val HIGH_RTT_WAN_START_THRESHOLD_MS = 100L
+private const val WIFI_ABR_MIN_BITRATE_BPS = 320_000
+private const val INTERNET_ABR_MIN_BITRATE_BPS = 120_000
+private const val LOCAL_MAX_PENDING_PACKETS = 12
+private const val INTERNET_MAX_PENDING_PACKETS = 14
+private const val LOCAL_KEYFRAME_INTERVAL_MS = 250L
+private const val INTERNET_KEYFRAME_INTERVAL_MS = 450L
 
 /**
  * Moves video and optional audio from the device and input from the screen to the device, for one
@@ -95,13 +96,16 @@ class MirrorStreamer(
         val counters = StreamCounters()
         val activeRenderer = createRenderer(transport, decoderError, counters)
         val reader = VideoStreamReader(activeRenderer, decoderError, callbacks.onDeviceName, callbacks.onSession)
-        val driver = createQualityDriver(transport, options, callbacks)
+        val telemetryProvider = sockets.video as? MediaTelemetryProvider
+        val driver = createQualityDriver(transport, options, callbacks) { nextBitRate ->
+            telemetryProvider?.updateTargetBitRateHint(nextBitRate)
+        }
 
         renderer = activeRenderer
         activeRenderer.setSurface(videoOutput.surfaceOrNull())
         val control = launch { controlLink.pump(sockets.control) }
         val audioJob = launchAudio(transport, sockets.audio, callbacks.onAudioStatus)
-        val sampler = launchStats(transport, counters, driver, callbacks.onStats)
+        val sampler = launchStats(transport, counters, telemetryProvider, driver, callbacks.onStats)
 
         try {
             withContext(ioDispatcher) { reader.read(sockets.video) }
@@ -133,7 +137,8 @@ class MirrorStreamer(
     private fun createQualityDriver(
         transport: ExternalDeviceTransport,
         options: MirrorOptions,
-        callbacks: StreamCallbacks
+        callbacks: StreamCallbacks,
+        onBitRateHint: (Int) -> Unit
     ): SessionQualityDriver? {
         if (transport == ExternalDeviceTransport.OTG) return null
         if (!options.isAdaptive) {
@@ -152,7 +157,8 @@ class MirrorStreamer(
         } else {
             WIFI_ABR_MIN_BITRATE_BPS
         }
-        val driver = AutoQualityDriver(options, startBps, minBps, callbacks.onLiveProfileChanged, ::send)
+        onBitRateHint(startBps)
+        val driver = AutoQualityDriver(options, startBps, minBps, callbacks.onLiveProfileChanged, onBitRateHint, ::send)
         callbacks.onLiveProfileChanged(driver.initialProfile)
         return driver
     }
@@ -160,6 +166,7 @@ class MirrorStreamer(
     private fun CoroutineScope.launchStats(
         transport: ExternalDeviceTransport,
         counters: StreamCounters,
+        telemetryProvider: MediaTelemetryProvider?,
         driver: SessionQualityDriver?,
         onStats: (StreamStats) -> Unit
     ): Job =
@@ -167,7 +174,13 @@ class MirrorStreamer(
             if (driver is AutoQualityDriver) driver.applyInitialAdjustmentIfNeeded()
             while (isActive) {
                 delay(STATS_INTERVAL_MS.milliseconds)
-                val sample = counters.drain()
+                val upstream = telemetryProvider?.drainTelemetry()
+                val raw = counters.drain(externalQueueDelayMs = upstream?.queueDelayMs ?: 0L)
+                val sample = if (upstream != null && upstream.transportDroppedFrames > 0) {
+                    raw.copy(framesDropped = raw.framesDropped + upstream.transportDroppedFrames)
+                } else {
+                    raw
+                }
                 onStats(sample)
                 driver?.onSample(sample, currentPeerRttMs(transport))
             }
@@ -228,6 +241,7 @@ private class AutoQualityDriver(
     startBitRate: Int,
     minBitRate: Int,
     private val onLiveProfileChanged: (LiveVideoProfile?) -> Unit,
+    private val onBitRateHint: (Int) -> Unit,
     private val sendControl: (ControlMessage) -> Unit
 ) : SessionQualityDriver {
     private val abr = AdaptiveBitrateController(
@@ -254,6 +268,7 @@ private class AutoQualityDriver(
 
     override fun onSample(stats: StreamStats, rttMs: Long) {
         val nextBitRate = abr.onSample(stats, rttMs) ?: return
+        onBitRateHint(nextBitRate)
         val nextProfile = ladder.onBitRateTarget(nextBitRate) ?: return
         pushProfile(nextProfile)
     }

@@ -111,4 +111,38 @@ class AdaptiveBitrateControllerTest {
         assertNull(abr.onSample(StreamStats(framesRendered = 18, framesDropped = 0, bitsPerSecond = 1_100_000), rttMs = 135L))
         assertEquals(6_000_000, abr.currentTargetBitRate())
     }
+
+    @Test
+    fun `starved low-FPS slow internet never probes upward and steps down on drops or queue delay`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 1_500_000, maxBitRate = 2_000_000, minBitRate = 120_000)
+
+        // Stuck at 4 FPS / 180 kbps without decoder drops yet -> must NEVER ramp bitrate up
+        repeat(4) {
+            assertNull(
+                abr.onSample(StreamStats(framesRendered = 4, framesDropped = 0, bitsPerSecond = 180_000), rttMs = 200L)
+            )
+        }
+        assertEquals(1_500_000, abr.currentTargetBitRate())
+
+        // Upstream host/reassembler sheds reported in framesDropped -> fast convergence toward 180 kbps
+        val droppedDown = abr.onSample(
+            StreamStats(framesRendered = 4, framesDropped = 5, bitsPerSecond = 200_000, queueDelayMs = 280L),
+            rttMs = 220L
+        )
+        assertTrue("Expected fast convergence near 170 kbps, got $droppedDown", (droppedDown ?: Int.MAX_VALUE) <= 200_000)
+    }
+
+    @Test
+    fun `wifi adb with zero peer rtt still adapts downward on standing queue delay`() {
+        val abr = AdaptiveBitrateController(initialBitRate = 6_000_000, maxBitRate = 8_000_000, minBitRate = 320_000)
+
+        assertNull(
+            abr.onSample(StreamStats(framesRendered = 45, framesDropped = 0, bitsPerSecond = 3_000_000, queueDelayMs = 160L), rttMs = 0L)
+        )
+        val reduced = abr.onSample(
+            StreamStats(framesRendered = 45, framesDropped = 0, bitsPerSecond = 2_800_000, queueDelayMs = 180L),
+            rttMs = 0L
+        )
+        assertTrue("Expected Wi-Fi cut from standing queue delay, got $reduced", (reduced ?: Int.MAX_VALUE) <= 2_500_000)
+    }
 }

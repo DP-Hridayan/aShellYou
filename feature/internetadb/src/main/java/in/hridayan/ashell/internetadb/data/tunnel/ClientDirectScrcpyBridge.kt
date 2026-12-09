@@ -2,6 +2,8 @@ package `in`.hridayan.ashell.internetadb.data.tunnel
 
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
+import `in`.hridayan.ashell.core.common.domain.model.MediaStreamTelemetrySnapshot
+import `in`.hridayan.ashell.core.common.domain.model.MediaTelemetryProvider
 import `in`.hridayan.ashell.internetadb.data.crypto.DatagramFrameCipher
 import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
 import `in`.hridayan.ashell.internetadb.domain.model.FrameType
@@ -18,9 +20,11 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SWEEP_EXPIRED_TICK_MS = 20L
 private const val SCRCPY_REQUEST_SYNC_FRAME_CODE = 102
+private const val DEFAULT_ESTIMATED_LINK_BPS = 1_200_000
 
 /**
  * Client-side direct scrcpy bridge assembling Lane 0 reliable headers/configs cleanly with Lane 2
@@ -69,7 +73,7 @@ internal class ClientDirectScrcpyBridge(
             }
             val control = openMuxStream(STREAM_FLAG_DIRECT_CONTROL, payload).getOrThrow().also(opened::add)
             DirectScrcpyStreams(
-                video = DirectVideoDuplexStream(video, reassemblers, scope, rttMsProvider),
+                video = DirectVideoDuplexStream(video, reassemblers, scope, fastTransport, mediaCipher, rttMsProvider),
                 control = DirectControlDuplexStream(control, scope, fastTransport, inputCipher),
                 audio = audio?.let { DirectMuxDuplexStream(it, scope) }
             )
@@ -93,6 +97,9 @@ internal class ClientDirectScrcpyBridge(
                     val outcome = stream.onFecParity(msg)
                     emitFeedback(fast, cipher, outcome.outgoingFeedback, msg.streamId)
                 }
+                is MediaDatagramMessage.HostTelemetry -> {
+                    reassemblers[msg.streamId]?.onHostTelemetry(msg.shedFrames, msg.targetBps)
+                }
                 else -> Unit
             }
         }
@@ -101,7 +108,7 @@ internal class ClientDirectScrcpyBridge(
     private suspend fun sweepLoop(fast: FastLaneTunnelTransport) {
         val cipher = mediaCipher ?: return
         while (scope.isActive && openFlag.get()) {
-            delay(SWEEP_EXPIRED_TICK_MS)
+            delay(SWEEP_EXPIRED_TICK_MS.milliseconds)
             for ((streamId, stream) in reassemblers) {
                 val feedback = stream.sweepExpired()
                 if (feedback.isNotEmpty()) emitFeedback(fast, cipher, feedback, streamId)
@@ -135,10 +142,18 @@ private class DirectVideoDuplexStream(
     private val handle: MuxStreamHandle,
     private val registry: ConcurrentHashMap<Int, DirectVideoDuplexStream>,
     private val scope: CoroutineScope,
+    private val fastTransport: FastLaneTunnelTransport?,
+    private val mediaCipher: DatagramFrameCipher?,
     rttMsProvider: () -> Long
-) : AdbDuplexStream {
+) : AdbDuplexStream, MediaTelemetryProvider {
     private val mergedOut = Channel<ByteArray>(Channel.UNLIMITED)
-    private val reassembler = ClientMediaReassembler(handle.streamId, rttMsProvider = rttMsProvider)
+    private val estimatedBps = AtomicInteger(DEFAULT_ESTIMATED_LINK_BPS)
+    private val hostShedFrames = AtomicInteger(0)
+    private val reassembler = ClientMediaReassembler(
+        streamId = handle.streamId,
+        rttMsProvider = rttMsProvider,
+        estimatedBpsProvider = estimatedBps::get
+    )
     private val closedFlag = AtomicBoolean(false)
     private val epochLock = Any()
     private var configReadyEpoch = 0
@@ -150,6 +165,33 @@ private class DirectVideoDuplexStream(
     init {
         registry[handle.streamId] = this
         scope.launch { pumpReliableChunks() }
+    }
+
+    fun onHostTelemetry(shedFrames: Int, hostTargetBps: Int) {
+        if (shedFrames > 0) hostShedFrames.addAndGet(shedFrames)
+        if (hostTargetBps > 0) estimatedBps.set(hostTargetBps)
+    }
+
+    override fun drainTelemetry(): MediaStreamTelemetrySnapshot {
+        val (expiredFrames, queueDelayMs) = reassembler.drainTelemetrySnapshot()
+        val hostSheds = hostShedFrames.getAndSet(0)
+        return MediaStreamTelemetrySnapshot(
+            transportDroppedFrames = maxOf(hostSheds, expiredFrames),
+            queueDelayMs = queueDelayMs,
+            estimatedLinkBps = estimatedBps.get()
+        )
+    }
+
+    override fun updateTargetBitRateHint(bitRateBps: Int) {
+        if (bitRateBps <= 0) return
+        estimatedBps.set(bitRateBps)
+        val fast = fastTransport ?: return
+        val cipher = mediaCipher ?: return
+        val raw = MediaSliceCodec.encodeHostTelemetry(
+            MediaDatagramMessage.HostTelemetry(handle.streamId, 0, bitRateBps)
+        )
+        val sealed = cipher.encrypt(raw).getOrNull() ?: return
+        scope.launch { fast.sendMediaDatagram(sealed) }
     }
 
     fun onMediaSlice(slice: MediaDatagramMessage.Slice): ReassemblyOutcome {

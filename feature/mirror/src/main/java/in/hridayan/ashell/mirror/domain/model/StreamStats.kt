@@ -11,5 +11,6 @@ package `in`.hridayan.ashell.mirror.domain.model
 data class StreamStats(
     val framesRendered: Int,
     val framesDropped: Int,
-    val bitsPerSecond: Long
+    val bitsPerSecond: Long,
+    val queueDelayMs: Long = 0L
 )

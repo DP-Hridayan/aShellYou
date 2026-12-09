@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test test/worker.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",

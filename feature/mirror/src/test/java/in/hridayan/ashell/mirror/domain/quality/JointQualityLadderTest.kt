@@ -70,4 +70,19 @@ class JointQualityLadderTest {
         assertEquals(1600, stepped?.maxSize)
         assertEquals(60, stepped?.maxFps)
     }
+
+    @Test
+    fun `severe bandwidth starvation plunges rapidly to 480p 20fps rung within two seconds`() {
+        var nowMs = 1_000L
+        val ladder = JointQualityLadder(
+            initialOptions = MirrorOptions(maxSize = 1280, videoBitRate = 1_500_000, maxFps = 30, isAdaptive = true),
+            clockMs = { nowMs }
+        )
+
+        assertEquals(1280, ladder.onBitRateTarget(180_000)?.maxSize)
+        nowMs = 3_100L
+        val stepped = ladder.onBitRateTarget(160_000)
+        assertEquals(480, stepped?.maxSize)
+        assertEquals(20, stepped?.maxFps)
+    }
 }

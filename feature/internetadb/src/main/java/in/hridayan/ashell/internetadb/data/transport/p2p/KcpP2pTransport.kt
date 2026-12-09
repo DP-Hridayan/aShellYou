@@ -111,6 +111,9 @@ class KcpP2pTransport(
         get() = arq.windowSize() * CONGESTION_DENOMINATOR >= maxOf(MIN_CWND_SEGMENTS, arq.congestionWindow()) *
             CONGESTION_NUMERATOR
 
+    override val estimatedMediaBweBps: Int
+        get() = arq.estimatedBweBps
+
     fun start() {
         if (tickJob != null) return
         runQuietly { socket.receiveBufferSize = UDP_RECEIVE_BUFFER_BYTES }

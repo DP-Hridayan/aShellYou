@@ -29,7 +29,7 @@ private const val INTERNET_UDP_MEGABITS_CAP = 2
 private const val INTERNET_P2P_MEGABITS_CAP = 4
 private const val MIN_MEGABITS = 2
 private const val INTERNET_MIN_MEGABITS = 1
-private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=3"
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=20"
 private const val MEGABIT = 1_000_000
 private const val FULL_WEIGHT_FPS = 60
 private const val EXTRA_FRAME_WEIGHT = 0.5

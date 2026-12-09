@@ -10,7 +10,8 @@ docker run -d --name ashellyou-relay --restart unless-stopped \
   -p 8081:8081/udp \
   -e UDP_PORT=8081 \
   -e MAX_SESSION_BYTES=2147483648 \
-  -e POW_DIFFICULTY_BITS=10 \
+  -e MAX_ROOMS=10000 \
+  -e POW_DIFFICULTY_BITS=12 \
   ashellyou-relay
 ```
 

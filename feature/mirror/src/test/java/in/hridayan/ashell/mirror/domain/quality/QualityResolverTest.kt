@@ -194,7 +194,7 @@ class QualityResolverTest {
         assertEquals(1280, result.options.maxSize)
         assertEquals(30, result.options.maxFps)
         assertEquals(1_000_000, result.options.videoBitRate)
-        assertEquals("i-frame-interval=3", result.options.videoCodecOptions)
+        assertEquals("i-frame-interval=20", result.options.videoCodecOptions)
         assertEquals(QualityLimit.CONNECTION, result.limit)
     }
 
@@ -212,7 +212,7 @@ class QualityResolverTest {
         assertEquals(1280, sharp.maxSize)
         assertEquals(30, sharp.maxFps)
         assertEquals(2_000_000, sharp.videoBitRate)
-        assertEquals("i-frame-interval=3", balanced.videoCodecOptions)
+        assertEquals("i-frame-interval=20", balanced.videoCodecOptions)
     }
 
     @Test

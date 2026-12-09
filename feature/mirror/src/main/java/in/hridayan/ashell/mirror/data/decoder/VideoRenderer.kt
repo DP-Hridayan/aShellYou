@@ -51,10 +51,12 @@ class VideoRenderer(
         size = newSize
         releaseDecoderLocked()
         awaitingConfig = true
+        counters.onSessionStarted()
     }
 
     fun onPacket(packet: MediaPacket): Unit = synchronized(lock) {
         counters.onReceived(packet.data.size)
+        counters.onPacketArrival(packet.isConfig, packet.ptsMicros)
         val target = surface ?: return
 
         if (packet.isConfig) {

@@ -22,6 +22,8 @@ interface FastLaneTunnelTransport : TunnelTransport {
     val incomingInputDatagrams: Flow<ByteArray>
     val incomingMediaDatagrams: Flow<ByteArray>
     val isMediaPathCongested: Boolean
+    val estimatedMediaBweBps: Int
+        get() = 0
 
     suspend fun sendInputDatagram(data: ByteArray): Result<Unit>
 

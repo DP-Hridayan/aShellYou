@@ -16,7 +16,7 @@ private const val INTERNET_SAVER_KBPS = 800
 private const val INTERNET_BALANCED_KBPS = 1_500
 private const val INTERNET_SHARP_KBPS = 2_000
 private const val INTERNET_P2P_SHARP_KBPS = 4_000
-private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=3"
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=20"
 
 /**
  * Named quality levels, each defined per transport because Wi-Fi has less headroom than a cable.

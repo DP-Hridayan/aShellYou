@@ -6,7 +6,7 @@ import android.os.Bundle;
 
 public class CaptureControl {
 
-    private static final int MIN_VIDEO_BITRATE = 150_000;
+    private static final int MIN_VIDEO_BITRATE = 100_000;
     private static final int MAX_VIDEO_BITRATE = 50_000_000;
 
     public static final int RESET_REASON_TERMINATED = 1;

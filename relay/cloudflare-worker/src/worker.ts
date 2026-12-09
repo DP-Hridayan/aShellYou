@@ -13,18 +13,44 @@ export interface Env {
 
 type WireStyle = "session" | "legacy";
 
-interface PeerAttachment {
+interface ControlGuardState {
+  powChallenge: string;
+  powVerified: boolean;
+  powFailures: number;
+  powChallengesIssued: number;
+  unregisteredControlCount: number;
+  controlWindowStartMs: number;
+  controlCountInWindow: number;
+  lastPingAtMs: number;
+  rapidPingBurst: number;
+}
+
+interface PeerAttachment extends ControlGuardState {
   role: "host" | "client" | "unregistered";
+  boundSessionId: string;
   pubKey: string;
   punchAddress: string;
   alternatePunchAddresses: string[];
   bytesRelayed: number;
-  powChallenge: string;
-  powVerified: boolean;
   wireStyle: WireStyle;
 }
 
 const VALID_SESSION_ID = /^[A-Z2-9]{8,24}$/;
+const DEFAULT_POW_BITS = "12";
+const MAX_CONTROL_FRAME_CHARS = 16_384;
+const MAX_CHALLENGE_LEN = 128;
+const MAX_NONCE_LEN = 128;
+const MAX_PUBKEY_LEN = 256;
+const MAX_PUNCH_ADDR_LEN = 128;
+const MAX_POW_FAILURES = 3;
+const MAX_POW_CHALLENGES = 4;
+const UNREGISTERED_MAX_CONTROL_MSGS = 16;
+const CONTROL_WINDOW_MS = 10_000;
+const CONTROL_MAX_PER_WINDOW = 30;
+const PING_MIN_INTERVAL_MS = 200;
+const PING_BURST_ALLOWANCE = 4;
+const UNREGISTERED_IDLE_TTL_MS = 30_000;
+const MAX_DO_SOCKETS = 12;
 const WEBSITE_FALLBACK_URL = "https://ashellyou.com";
 const CONNECT_OG_BANNER_URL =
   "https://raw.githubusercontent.com/DP-Hridayan/aShellYou/master/assets/github_social_banner.jpg";
@@ -47,6 +73,10 @@ const DEFAULT_ASSET_LINKS = [
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
@@ -83,13 +113,19 @@ export default {
       return new Response("Not Found", { status: 404 });
     }
 
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+    if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("Expected WebSocket upgrade", { status: 426 });
+    }
+
+    // Reject malformed ?session=/room= values at the edge before instantiating any Durable Object.
+    const rawHint = url.searchParams.get("session") ?? url.searchParams.get("room");
+    const sessionHint = (rawHint ?? "").toUpperCase();
+    if (rawHint !== null && rawHint.length > 0 && !VALID_SESSION_ID.test(sessionHint)) {
+      return new Response("Invalid session id", { status: 400 });
     }
 
     // O(1) distributed hash lookup directly into the session's isolated Durable Object so
     // WebSocket Hibernation stays intact even across thousands of concurrent sessions.
-    const sessionHint = (url.searchParams.get("session") ?? url.searchParams.get("room") ?? "").toUpperCase();
     if (sessionHint && VALID_SESSION_ID.test(sessionHint)) {
       const id = env.SESSION_HUB.idFromName(sessionHint);
       return env.SESSION_HUB.get(id).fetch(request);
@@ -105,8 +141,8 @@ export default {
 function handlePreSessionSocket(client: WebSocket, server: WebSocket, env: Env): Response {
   server.accept();
   let delegatedSession: WebSocket | null = null;
-  let activeChallenge = crypto.randomUUID();
-  const difficultyBits = Number.parseInt(env.POW_DIFFICULTY_BITS || "10", 10);
+  const difficultyBits = Number.parseInt(env.POW_DIFFICULTY_BITS || DEFAULT_POW_BITS, 10);
+  const guardState: ControlGuardState = createInitialControlGuardState(crypto.randomUUID(), false);
 
   server.addEventListener("message", async (evt) => {
     if (delegatedSession) {
@@ -115,17 +151,33 @@ function handlePreSessionSocket(client: WebSocket, server: WebSocket, env: Env):
     }
     if (typeof evt.data !== "string") {
       sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: "Register session first" });
+      closeSafe(server, 1008, "Unregistered binary frame");
       return;
     }
-    let msg: Record<string, unknown>;
-    try {
-      msg = JSON.parse(evt.data);
-    } catch {
-      sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: "Malformed JSON" });
+    const parsed = parseControlJson(evt.data);
+    if (!parsed.ok && "detail" in parsed) {
+      if (parsed.oversized || !recordControlAttempt(guardState, false, false)) {
+        sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: parsed.detail });
+        closeSafe(server, 1008, parsed.detail);
+        return;
+      }
+      sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: parsed.detail });
+      return;
+    }
+    const msg = parsed.msg;
+    const isPing = msg.type === "ping_health";
+    if (!recordControlAttempt(guardState, false, isPing)) {
+      sendJson(server, {
+        type: "server_error",
+        code: "RATE_LIMITED",
+        detail: "Control rate limit exceeded",
+        retryAfterSec: 5,
+      });
+      closeSafe(server, 1008, "RATE_LIMITED");
       return;
     }
 
-    if (msg.type === "ping_health") {
+    if (isPing) {
       sendJson(server, {
         type: "ping_health",
         sentAtMs: msg.sentAtMs ?? Date.now(),
@@ -137,37 +189,58 @@ function handlePreSessionSocket(client: WebSocket, server: WebSocket, env: Env):
 
     const isCreate = msg.type === "create_session" || msg.type === "create_room";
     const isJoin = msg.type === "join_session" || msg.type === "join_room";
-    if (isCreate || isJoin) {
-      const challenge = String(msg.powChallenge ?? "");
-      const nonce = String(msg.powNonce ?? "");
-      if (challenge !== activeChallenge || !(await verifyPow(challenge, nonce, difficultyBits))) {
-        activeChallenge = crypto.randomUUID();
-        sendJson(server, { type: "pow_challenge", challenge: activeChallenge, difficultyBits });
-        return;
-      }
-      const sessionId = extractSessionId(msg);
-      if (!VALID_SESSION_ID.test(sessionId)) {
-        const code = msg.type === "create_room" || msg.type === "join_room" ? "ROOM_NOT_FOUND" : "SESSION_NOT_FOUND";
-        sendJson(server, { type: "server_error", code, detail: "Invalid session id" });
-        return;
-      }
+    if (!isCreate && !isJoin) return;
 
-      const id = env.SESSION_HUB.idFromName(sessionId);
-      const res = await env.SESSION_HUB.get(id).fetch("https://do.internal/ws?powPreverified=1", {
-        headers: { Upgrade: "websocket" },
+    const powOutcome = await evaluatePow(guardState, msg, difficultyBits);
+    if (powOutcome.status === "too_many_attempts") {
+      sendJson(server, {
+        type: "server_error",
+        code: "RATE_LIMITED",
+        detail: "Too many Proof-of-Work failures",
+        retryAfterSec: 15,
       });
-      if (!res.webSocket) {
-        sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: "Session upgrade failed" });
-        return;
-      }
-      const upstream = res.webSocket;
-      upstream.accept();
-      upstream.addEventListener("message", (upEvt) => server.send(upEvt.data));
-      upstream.addEventListener("close", (cEvt) => closeSafe(server, cEvt.code, cEvt.reason));
-      server.addEventListener("close", (cEvt) => closeSafe(upstream, cEvt.code, cEvt.reason));
-      delegatedSession = upstream;
-      upstream.send(evt.data);
+      closeSafe(server, 1008, "Too many PoW attempts");
+      return;
     }
+    if (powOutcome.status === "challenge") {
+      sendJson(server, { type: "pow_challenge", challenge: powOutcome.challenge, difficultyBits });
+      return;
+    }
+
+    const sessionId = extractSessionId(msg);
+    if (!VALID_SESSION_ID.test(sessionId)) {
+      const code = msg.type === "create_room" || msg.type === "join_room" ? "ROOM_NOT_FOUND" : "SESSION_NOT_FOUND";
+      sendJson(server, { type: "server_error", code, detail: "Invalid session id" });
+      return;
+    }
+    if (!validateSessionFields(msg)) {
+      sendJson(server, { type: "server_error", code: "POLICY_REJECTED", detail: "Invalid session field size" });
+      closeSafe(server, 1008, "Field too large");
+      return;
+    }
+
+    const id = env.SESSION_HUB.idFromName(sessionId);
+    const res = await env.SESSION_HUB.get(id).fetch("https://do.internal/ws?powPreverified=1", {
+      headers: { Upgrade: "websocket" },
+    });
+    if (!res.webSocket) {
+      const code = res.status === 429 ? "RATE_LIMITED" : "POLICY_REJECTED";
+      sendJson(server, {
+        type: "server_error",
+        code,
+        detail: res.status === 429 ? "Session busy" : "Session upgrade failed",
+        retryAfterSec: res.status === 429 ? 5 : 0,
+      });
+      closeSafe(server, 1008, "Session upgrade failed");
+      return;
+    }
+    const upstream = res.webSocket;
+    upstream.accept();
+    upstream.addEventListener("message", (upEvt) => server.send(upEvt.data));
+    upstream.addEventListener("close", (cEvt) => closeSafe(server, cEvt.code, cEvt.reason));
+    server.addEventListener("close", (cEvt) => closeSafe(upstream, cEvt.code, cEvt.reason));
+    delegatedSession = upstream;
+    upstream.send(evt.data);
   });
 
   return new Response(null, { status: 101, webSocket: client });
@@ -178,40 +251,64 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("Upgrade required", { status: 426 });
     }
+    const activeSockets = this.ctx.getWebSockets().filter((s) => s.readyState === WebSocket.OPEN).length;
+    if (activeSockets >= MAX_DO_SOCKETS) {
+      return new Response("Too many connections", {
+        status: 429,
+        headers: { "Retry-After": "5" },
+      });
+    }
     const url = new URL(request.url);
     const powPreverified = url.searchParams.get("powPreverified") === "1";
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const meta: PeerAttachment = {
+      ...createInitialControlGuardState(powPreverified ? "" : crypto.randomUUID(), powPreverified),
       role: "unregistered",
+      boundSessionId: "",
       pubKey: "",
       punchAddress: "",
       alternatePunchAddresses: [],
       bytesRelayed: 0,
-      powChallenge: powPreverified ? "" : crypto.randomUUID(),
-      powVerified: powPreverified,
       wireStyle: "session",
     };
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(Date.now() + UNREGISTERED_IDLE_TTL_MS);
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    const meta = (ws.deserializeAttachment() as PeerAttachment) ?? {
-      role: "unregistered",
-      pubKey: "",
-      punchAddress: "",
-      alternatePunchAddresses: [],
-      bytesRelayed: 0,
-      powChallenge: crypto.randomUUID(),
-      powVerified: false,
-      wireStyle: "session",
+    const rawMeta = ws.deserializeAttachment() as Partial<PeerAttachment> | null;
+    const meta: PeerAttachment = {
+      ...createInitialControlGuardState(rawMeta?.powChallenge ?? crypto.randomUUID(), rawMeta?.powVerified ?? false),
+      role: rawMeta?.role ?? "unregistered",
+      boundSessionId: rawMeta?.boundSessionId ?? "",
+      pubKey: rawMeta?.pubKey ?? "",
+      punchAddress: rawMeta?.punchAddress ?? "",
+      alternatePunchAddresses: rawMeta?.alternatePunchAddresses ?? [],
+      bytesRelayed: rawMeta?.bytesRelayed ?? 0,
+      wireStyle: rawMeta?.wireStyle ?? "session",
+      powFailures: rawMeta?.powFailures ?? 0,
+      powChallengesIssued: rawMeta?.powChallengesIssued ?? 0,
+      unregisteredControlCount: rawMeta?.unregisteredControlCount ?? 0,
+      controlWindowStartMs: rawMeta?.controlWindowStartMs ?? 0,
+      controlCountInWindow: rawMeta?.controlCountInWindow ?? 0,
+      lastPingAtMs: rawMeta?.lastPingAtMs ?? 0,
+      rapidPingBurst: rawMeta?.rapidPingBurst ?? 0,
     };
 
     if (typeof message === "string") {
       await this.handleControl(ws, meta, message);
+      return;
+    }
+
+    if (meta.role === "unregistered" || !meta.powVerified) {
+      sendJson(ws, { type: "server_error", code: "POLICY_REJECTED", detail: "Authenticate session first" });
+      closeSafe(ws, 1008, "Unregistered binary frame");
       return;
     }
 
@@ -259,6 +356,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     if (!meta) return;
     const prevRole = meta.role;
     meta.role = "unregistered";
+    meta.boundSessionId = "";
     ws.serializeAttachment(meta);
 
     if (prevRole === "client") {
@@ -290,14 +388,32 @@ export class SessionHubDurableObject extends DurableObject<Env> {
   }
 
   private async handleControl(ws: WebSocket, meta: PeerAttachment, raw: string): Promise<void> {
-    let msg: Record<string, unknown>;
-    try {
-      msg = JSON.parse(raw);
-    } catch {
+    const parsed = parseControlJson(raw);
+    if (!parsed.ok && "detail" in parsed) {
+      const allowed = !parsed.oversized && recordControlAttempt(meta, meta.role !== "unregistered", false);
+      ws.serializeAttachment(meta);
+      if (!allowed) {
+        sendJson(ws, { type: "server_error", code: "POLICY_REJECTED", detail: parsed.detail });
+        closeSafe(ws, 1008, parsed.detail);
+      }
       return;
     }
+    const msg = parsed.msg;
+    const isPing = msg.type === "ping_health";
+    if (!recordControlAttempt(meta, meta.role !== "unregistered", isPing)) {
+      ws.serializeAttachment(meta);
+      sendJson(ws, {
+        type: "server_error",
+        code: "RATE_LIMITED",
+        detail: "Control rate limit exceeded",
+        retryAfterSec: 5,
+      });
+      closeSafe(ws, 1008, "RATE_LIMITED");
+      return;
+    }
+    ws.serializeAttachment(meta);
 
-    if (msg.type === "ping_health") {
+    if (isPing) {
       sendJson(ws, {
         type: "ping_health",
         sentAtMs: msg.sentAtMs ?? Date.now(),
@@ -319,22 +435,45 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     const style: WireStyle = msg.type === "create_room" || msg.type === "join_room" ? "legacy" : "session";
     meta.wireStyle = style;
 
-    if (!meta.powVerified) {
-      const bits = Number.parseInt(this.env.POW_DIFFICULTY_BITS || "10", 10);
-      const challenge = String(msg.powChallenge ?? "");
-      const nonce = String(msg.powNonce ?? "");
-      if (!meta.powChallenge || challenge !== meta.powChallenge || !(await verifyPow(challenge, nonce, bits))) {
-        meta.powChallenge = crypto.randomUUID();
-        ws.serializeAttachment(meta);
-        sendJson(ws, { type: "pow_challenge", challenge: meta.powChallenge, difficultyBits: bits });
-        return;
-      }
-      meta.powVerified = true;
-      ws.serializeAttachment(meta);
+    const bits = Number.parseInt(this.env.POW_DIFFICULTY_BITS || DEFAULT_POW_BITS, 10);
+    const powOutcome = await evaluatePow(meta, msg, bits);
+    ws.serializeAttachment(meta);
+    if (powOutcome.status === "too_many_attempts") {
+      sendJson(ws, {
+        type: "server_error",
+        code: "RATE_LIMITED",
+        detail: "Too many Proof-of-Work failures",
+        retryAfterSec: 15,
+      });
+      closeSafe(ws, 1008, "Too many PoW attempts");
+      return;
+    }
+    if (powOutcome.status === "challenge") {
+      sendJson(ws, { type: "pow_challenge", challenge: powOutcome.challenge, difficultyBits: bits });
+      return;
+    }
+
+    if (!validateSessionFields(msg)) {
+      sendError(ws, style, "POLICY_REJECTED", "POLICY_REJECTED", "Invalid session field size");
+      closeSafe(ws, 1008, "Field too large");
+      return;
     }
 
     const pubKey = String(msg.peerPublicKeyBase64 ?? "");
     const sessionId = extractSessionId(msg);
+    if (meta.role !== "unregistered") {
+      const validHostRefresh =
+        isCreate &&
+        meta.role === "host" &&
+        sessionId === meta.boundSessionId &&
+        pubKey === meta.pubKey;
+      if (!validHostRefresh) {
+        sendError(ws, style, "POLICY_REJECTED", "POLICY_REJECTED", "Session already bound on socket");
+        closeSafe(ws, 1008, "Session binding violation");
+        return;
+      }
+    }
+
     const punchAddress = String(msg.punchAddress ?? "");
     const alternatePunchAddresses = extractAlternatePunchAddresses(msg.alternatePunchAddresses);
     const ttlMs = Number.parseInt(this.env.SESSION_TTL_MS || this.env.ROOM_TTL_MS || "900000", 10);
@@ -368,6 +507,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
   private async handleStopSession(ws: WebSocket, meta: PeerAttachment): Promise<void> {
     if (meta.role !== "host") return;
     meta.role = "unregistered";
+    meta.boundSessionId = "";
     ws.serializeAttachment(meta);
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === ws) continue;
@@ -414,6 +554,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     }
     await this.ctx.storage.put("hostPubKey", pubKey);
     meta.role = "host";
+    meta.boundSessionId = sessionId;
     meta.pubKey = pubKey;
     meta.punchAddress = punchAddress;
     meta.alternatePunchAddresses = alternatePunchAddresses;
@@ -463,6 +604,7 @@ export class SessionHubDurableObject extends DurableObject<Env> {
       }
     }
     meta.role = "client";
+    meta.boundSessionId = sessionId;
     meta.pubKey = pubKey;
     meta.punchAddress = punchAddress;
     meta.alternatePunchAddresses = alternatePunchAddresses;
@@ -522,6 +664,99 @@ export class SessionHubDurableObject extends DurableObject<Env> {
     const meta = (s?.deserializeAttachment() as PeerAttachment | null) ?? null;
     return s && meta ? { socket: s, meta } : null;
   }
+}
+
+function createInitialControlGuardState(powChallenge: string, powVerified: boolean): ControlGuardState {
+  return {
+    powChallenge,
+    powVerified,
+    powFailures: 0,
+    powChallengesIssued: 0,
+    unregisteredControlCount: 0,
+    controlWindowStartMs: 0,
+    controlCountInWindow: 0,
+    lastPingAtMs: 0,
+    rapidPingBurst: 0,
+  };
+}
+
+function parseControlJson(
+  raw: string
+): { ok: true; msg: Record<string, unknown> } | { ok: false; detail: string; oversized: boolean } {
+  if (raw.length > MAX_CONTROL_FRAME_CHARS) {
+    return { ok: false, detail: "Control message too large", oversized: true };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, detail: "Malformed JSON object", oversized: false };
+    }
+    return { ok: true, msg: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, detail: "Malformed JSON", oversized: false };
+  }
+}
+
+function recordControlAttempt(
+  state: ControlGuardState,
+  isRegistered: boolean,
+  isPing: boolean,
+  nowMs: number = Date.now()
+): boolean {
+  if (!isRegistered && !isPing) {
+    state.unregisteredControlCount++;
+    if (state.unregisteredControlCount > UNREGISTERED_MAX_CONTROL_MSGS) return false;
+  }
+  if (state.controlWindowStartMs === 0 || nowMs - state.controlWindowStartMs >= CONTROL_WINDOW_MS) {
+    state.controlWindowStartMs = nowMs;
+    state.controlCountInWindow = 1;
+  } else {
+    state.controlCountInWindow++;
+    if (state.controlCountInWindow > CONTROL_MAX_PER_WINDOW) return false;
+  }
+  if (isPing) {
+    if (state.lastPingAtMs > 0 && nowMs - state.lastPingAtMs < PING_MIN_INTERVAL_MS) {
+      state.rapidPingBurst++;
+      if (state.rapidPingBurst > PING_BURST_ALLOWANCE) return false;
+    } else {
+      state.rapidPingBurst = 0;
+    }
+    state.lastPingAtMs = nowMs;
+  }
+  return true;
+}
+
+function validateSessionFields(msg: Record<string, unknown>): boolean {
+  const pubKey = typeof msg.peerPublicKeyBase64 === "string" ? msg.peerPublicKeyBase64 : "";
+  const punch = typeof msg.punchAddress === "string" ? msg.punchAddress : "";
+  return pubKey.length <= MAX_PUBKEY_LEN && punch.length <= MAX_PUNCH_ADDR_LEN;
+}
+
+async function evaluatePow(
+  state: ControlGuardState,
+  msg: Record<string, unknown>,
+  bits: number
+): Promise<{ status: "verified" } | { status: "challenge"; challenge: string } | { status: "too_many_attempts" }> {
+  if (state.powVerified) return { status: "verified" };
+  const challenge = typeof msg.powChallenge === "string" ? msg.powChallenge : "";
+  const nonce = typeof msg.powNonce === "string" ? msg.powNonce : "";
+  const badShape = challenge.length > MAX_CHALLENGE_LEN || nonce.length > MAX_NONCE_LEN;
+  if (!badShape && state.powChallenge && challenge === state.powChallenge && nonce.length > 0) {
+    if (await verifyPow(challenge, nonce, bits)) {
+      state.powVerified = true;
+      state.powChallenge = "";
+      return { status: "verified" };
+    }
+  }
+  if (badShape || challenge.length > 0 || nonce.length > 0) {
+    state.powFailures++;
+  }
+  state.powChallengesIssued++;
+  if (state.powFailures >= MAX_POW_FAILURES || state.powChallengesIssued > MAX_POW_CHALLENGES) {
+    return { status: "too_many_attempts" };
+  }
+  state.powChallenge = crypto.randomUUID();
+  return { status: "challenge", challenge: state.powChallenge };
 }
 
 function extractSessionId(msg: Record<string, unknown>): string {
