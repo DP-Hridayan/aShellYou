@@ -62,7 +62,8 @@ body:
     label: Version
     description: What version of aShellYou are you running?
     options:
-    - v8.2.0-alpha01 (Latest)
+    - v8.2.0-alpha02 (Latest)
+    - v8.2.0-alpha01
     - v8.1.1
     - v8.1.0
     - v8.0.0
