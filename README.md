@@ -192,8 +192,8 @@
 
 <p align="start">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/translations-dark.svg?ts=1796128357">
-    <source media="(prefers-color-scheme: light)" srcset="docs/translations-light.svg?ts=1796128357">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/translations-dark.svg?ts=1796847668">
+    <source media="(prefers-color-scheme: light)" srcset="docs/translations-light.svg?ts=1796847668">
     <img src="translations-light.svg" alt="Translation Progress" />
   </picture>
 </p>

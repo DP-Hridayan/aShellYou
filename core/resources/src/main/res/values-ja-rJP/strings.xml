@@ -114,9 +114,12 @@
     <string name="apply">適用</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">すべてに適用する (残り%1$d)</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">アーティファクト ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">端末の音声をオンにする</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">端末の音声をオフにする</string>
     <string name="authenticate" comment="Group header for authentication settings">認証</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">認証タイムアウト</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">自動</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">自動 (推奨)</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">自動バックアップ</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">バックアップ日</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">バックアップに失敗しました</string>
@@ -733,6 +736,7 @@
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">続行</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">再接続に成功しました</string>
     <string name="label" comment="Field label for custom command label/tag name">ラベル</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">マニュアルを保持</string>
     <string name="languages" comment="Settings section header for language and locale options">言語</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">前回のクラウド自動バックアップ</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">前回のローカル自動バックアップ</string>
@@ -804,6 +808,11 @@
     <string name="message">メッセージ</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">ADBエージェントにメッセージを送信…</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">最小化</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">この端末は他の端末からの音声をデコードできません。</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">他のデバイスはオーディオをエンコードできなかったので、ビデオはサウンドなしで継続します。</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">オーディオルーティングは、他のデバイスではAndroid 11以上が必要です。</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">オーディオルーティングは他のデバイスからは使用できません。</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">他のデバイスのロックを解除し、もう一度オーディオをタップしてサウンドを転送します。</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">ミラーコントロール</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">デバイスが切断されました。</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">デバイスがミラーリングを停止しました。</string>
@@ -1122,6 +1131,7 @@
     <string name="qr_scanner_location_hint" comment="Instructional hint directing user where to find system QR scanner in target device Developer Options">QRコードを使用して、\n開発者向けオプション &gt; ワイヤレスデバッグ &gt; ペアリングする</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">クイック設定タイル</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">品質</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">ネットワーク状況の変化に応じて、解像度、フレームレート、ビットレートをスムーズに調整します。</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">両方の携帯電話が処理できる最もスムーズなストリームを選択します</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">カスタム</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">各値を自分で選択してください</string>
@@ -1131,9 +1141,12 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">端末独自の画面に一致します</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">携帯電話のビデオデコーダーによって制限されています</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">この携帯電話の画面で制限</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">ライブ: %1$s · 最大 %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · ロックされた設定</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">%1$d px まで %2$d fps</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">%1$d fps のデバイスのフルサイズ</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · 最大 %2$s · %3$s · %4$s</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">再生が反応し続けるよう自動に切り替えました</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">クイック設定</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">クイック設定タイル</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">クイックツール</string>
@@ -1280,6 +1293,7 @@
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">お使いの端末に「Shizuku」がインストールされていないか、有効化されていません。 「Shizuku」の環境がないと、aShell Youは実行できません</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">デバイスツールを表示</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">ストリームの統計情報を表示</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">自動に切り替える</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">リカバリがファイルの終端を超えたデータを要求しました</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">デバイスへのパッケージのサイドロードの進捗状況を表示します</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB サイドロード</string>
@@ -1539,6 +1553,7 @@
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">%1$d このデバイスへのトンネルは停止します。</item>
     </plurals>
+    <string name="changelog_v8_1_1">\nAndroid 17 パッケージアンインストールヘルパー\nランタイムリフレクションをコンパイル時のフレームワークスタブに置き換え、R8 の縮小を伴う最小DEXのみのアーカイブとしてヘルパーを再パッケージ化しました。</string>
     <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
     <string name="changelog_v8_0_0">GitHubビルド向けに、コマンド実行機能（ユーザーのオプトインが必要）、アプリデータベースの管理、クイック設定タイルなどのアプリ機能へのアクセスを備えたAIチャットボットを追加しました。
 Fastboot、ADB Sideload、専用のLogcatビューアーを追加しました。
@@ -1609,4 +1624,157 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="changelog_v1_0_0">\nいくつかのコマンド例を追加\n軽微なUI変更\nパッケージ名を変更。</string>
     <string name="changelog_v0_9_1">\nアプリにチェンジログを追加\nハイライトされたシェル出力を追加\n軽微なUI変更。</string>
     <string name="changelog_v0_9_0">\n動的なマテリアルテーマを追加\nUI全体を刷新。</string>
+    <!-- Internet ADB -->
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">インターネットADB</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">任意の場所でデバイスを制御します</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">インターネット</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">インターネットADBトンネル</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">バックグラウンドでリモートのインターネット ADB セッションを確実に実行します</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">インターネット ADB のホスティング</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">セッション %1$s が接続を待っています</string>
+    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">セッション %1$s が %2$s待機中</string>
+    <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">%1$s に接続しました (%2$s)</string>
+    <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">インターネットADBが接続されました</string>
+    <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">%1$s 経由で %2$sに接続しました</string>
+    <string name="internet_adb_tab_connect" comment="Tab title for connecting to a remote Internet ADB host">接続する</string>
+    <string name="internet_adb_tab_host" comment="Tab title for sharing this phone via Internet ADB">ホストデバイス</string>
+    <string name="internet_adb_tab_saved" comment="Tab title for saved trusted Internet ADB peers">信頼された</string>
+    <string name="internet_adb_tab_relay" comment="Tab title for configuring custom relay servers and diagnostics">Relay</string>
+    <string name="internet_adb_session_id" comment="Text field label for Internet ADB Session ID">セッションID</string>
+    <string name="internet_adb_session_id_hint" comment="Placeholder hint for Session ID input field">12文字セッションID（例：X7K9-M2PQ-4R8T）</string>
+    <string name="internet_adb_session_id_too_short" comment="Inline warning when entered Session ID has fewer than 12 valid characters">セッション ID は 12 文字でなければなりません (%1$d/12 入力)</string>
+    <string name="internet_adb_session_id_too_long" comment="Inline warning when entered Session ID exceeds 12 valid characters">文字が多すぎます — セッション ID は 12 文字でなければなりません (%1$d/12)</string>
+    <string name="internet_adb_session_id_invalid_chars" comment="Inline warning when Session ID contains excluded characters">A–Z(I、Oを除く)と2–9文字のみ使用してください</string>
+    <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">6桁のペアリングPIN</string>
+    <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
+    <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">ホストの QR コードをスキャン</string>
+    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">ホスト電話に表示されているQRコードをスキャンして、セッションIDとPINを自動的に入力します。</string>
+    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">Enter Session ID &amp; PIN</string>
+    <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">トランスポートパス</string>
+    <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">自動 (P2P+リレー)</string>
+    <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">Direct P2P</string>
+    <string name="internet_adb_transport_relay" comment="Transport selector chip: encrypted relay fallback only">Relay Only</string>
+    <string name="internet_adb_camera_permission_required" comment="Title shown in QR scanner sheet when camera permission is missing">カメラへのアクセスが必要です</string>
+    <string name="internet_adb_camera_permission_desc" comment="Explanation for requesting camera permission to scan pairing QR codes">カメラへのアクセスを許可してインターネットADBが認証情報を入力せずにQRコードを招待します。</string>
+    <string name="internet_adb_grant_camera" comment="Button label to request camera permission">カメラを許可する</string>
+    <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">フレーム内にホストデバイスの QR コードを揃えます</string>
+    <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">デバイスへのアクセスの通知</string>
+    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">このセッションID、PIN、またはQRリンクを与える人は誰でも、ADB経由で携帯電話を制御できます。端末間暗号化された端末間の暗号化。単一使用のPINはペアリング後にクリアされます。</string>
+    <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">モバイルデータホスティング (TCP 5555)</string>
+    <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">ローカルADBを127.0.0.1:5555でリッスンさせます。そのため、ワイヤレスデバッグなしで4G/5Gでホスティングを行うことができます。1タップでいつでも元に戻します。</string>
+    <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">ADB TCP モードを有効にしますか？</string>
+    <string name="internet_adb_host_tcpip_confirm_desc" comment="Confirmation dialog body explaining local TCP 5555 mode risks and revert action">これは、Shizuku または Root を使用して adb tcpip 5555 を実行するため、ADB はモバイルデータ上で動作します。 信頼できないWi-FiでTCP 5555を有効にしないでください。aShell 完了後、1タップでUSBモードに戻すことができます。</string>
+    <string name="internet_adb_host_enable_tcpip" comment="Positive action button to enable ADB over TCP 5555">TCP 5555 を有効にする</string>
+    <string name="internet_adb_host_revert_usb" comment="Action button to switch adbd back to USB-only mode">USBモードに戻す</string>
+    <string name="internet_adb_host_tcpip_ready" comment="Status chip showing local adbd is listening on loopback port 5555">ADB Daemon Ready (:5555)</string>
+    <string name="internet_adb_host_tcpip_missing" comment="Status chip warning that local adbd TCP port 5555 is not active yet">ADB TCP ポートオフライン</string>
+    <string name="internet_adb_host_start" comment="Button to start hosting an Internet ADB session">ホスティングを開始</string>
+    <string name="internet_adb_host_stop" comment="Button to stop hosting an Internet ADB session">ホスティングを停止</string>
+    <string name="internet_adb_host_rotate_pin" comment="Button to refresh the pairing PIN and QR code">新しいPIN</string>
+    <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">QRコード、招待リンク、セッションID+PINを信頼できるコントローラーと共有します。</string>
+    <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">招待をコピー</string>
+    <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">招待を共有</string>
+    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">PINの試行に失敗しました: %1$d / %2$d</string>
+    <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">3回の試行が失敗した後にPINがロックされました。認証情報を回転させるには、新しいPINをタップしてください。</string>
+    <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">ペアリングされたデバイスの再接続にセッションがアクティブです。別のデバイスをペアリングするには、新しいPINをタップしてください。</string>
+    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">デバイスが接続されています</string>
+    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">デバイスが切断されました</string>
+    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">%1$s を待っています</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">ペアリングされたデバイスを待っています</string>
+    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">セッション %1$s は、信頼できるデバイスから1タップ再接続するために開いたままにするか、新しいQRとPINを生成して再度ペアリングします。</string>
+    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">新しいQR &amp; PIN</string>
+    <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">%1$s に接続しました</string>
+    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">Secure %1$s tunnel active via local port %2$d</string>
+    <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">シェルを開く</string>
+    <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">信頼できるリモートデバイスはまだありません。ペアリングされたデバイスは、迅速に再接続するための暗号鍵で固定されます。</string>
+    <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">最後のパス: %1$s</string>
+    <string name="internet_adb_remove_device_confirm" comment="Confirmation message before deleting a pinned trusted device">信頼できるデバイスから %1$s を削除しますか？再度ペアリングするには新しいPINまたはQRが必要です。</string>
+    <string name="internet_adb_rename_device" comment="Dialog title for renaming a saved remote device">デバイス名を変更</string>
+    <string name="internet_adb_relay_url_label" comment="Input field label for WebSocket relay server URL">リレーWebSocket URL</string>
+    <string name="internet_adb_relay_test" comment="Button to run a live ping/health test against the relay URL">テストリレーをテスト</string>
+    <string name="internet_adb_relay_reset_default" comment="Button to restore the official ashellyou.com relay URL">Reset Default</string>
+    <string name="internet_adb_relay_reachable" comment="Relay health check success label">%1$s 到達可能 (%2$d ミリ秒)</string>
+    <string name="internet_adb_relay_unreachable" comment="Relay health check failure label">リレーに到達できません： %1$s</string>
+    <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d ms</string>
+    <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">デフォルトの公開リレーでは、シェル &amp; ファイルに公正使用レート制限が使用されます。 独自のCloudflareワーカーまたはGoリレーURLをいつでもセルフホスティングして、完全なノンスロットルスクリーンミラーリングを行うことができます。</string>
+    <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">Direct P2P</string>
+    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP Relay</string>
+    <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">Relay</string>
+    <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">インターネットADBセッションがありません</string>
+    <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">無効な招待コードまたはリンクです。</string>
+    <string name="internet_adb_err_invite_expired" comment="Error message when scanned invite timestamp has expired">招待リンクの有効期限が切れました。QR コードをホストに確認してください。</string>
+    <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">セッションが見つからないか、ホストがオンラインではありません。</string>
+    <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">セッションIDは既にアクティブな接続によって占有されています。</string>
+    <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">PINの試行に失敗した回数が多すぎると、ホストはこのセッションをロックしました。</string>
+    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">PINまたは認証が正しくありませんでした。</string>
+    <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">信頼できるホストはオフラインです。まずはリモートデバイスでホスティングを開始してください。</string>
+    <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">セキュリティ上の警告：ホストのIDキーが変更されました。続行するにはQRまたはPINと再ペアリングしてください。</string>
+    <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">ホスト ADB TCP 5555 はオフラインです。ホスト デバイスで Wireless Debugging または TCP 5555 を有効にします。</string>
+    <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">リレーの公正使用のクォータに達しました。 %1$d秒で再試行するか、自己ホストリレーに切り替えてください。</string>
+    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">リクエストが多すぎます。 %1$d秒で再試行しています。</string>
+    <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">中継サーバー（%1$s）に到達できませんでした。インターネット接続または中継URLを確認してください。</string>
+    <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">リクエストを拒否しました: %1$s</string>
+    <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">ローカルADBブリッジソケットを開けませんでした。</string>
+    <string name="internet_adb_err_disconnected" comment="Error message when encrypted tunnel disconnects">暗号化されたトンネルは閉じられました(%1$s)。</string>
+    <string name="internet_adb_err_protocol" comment="Error message when peer sends invalid encrypted or framed packet">暗号化されたプロトコルエラー: %1$s</string>
+    <string name="manage" comment="Generic button label to open management or connection details screen">管理</string>
+    <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">リモートデバイスに接続中</string>
+    <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">セッション %1$s</string>
+    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">Starting host session…</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
+    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">Updating ADB daemon…</string>
+    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">Closing session…</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Testing…</string>
+    <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">ホスト モードは利用できません</string>
+    <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">コントローラとして %1$s に接続しました。この端末をホストする前にデバイスから切断してください。</string>
+    <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">リモート接続が進行中です。この端末をホストする前に接続をキャンセルするかお待ちください。</string>
+    <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">接続モードが利用できません</string>
+    <string name="internet_adb_connect_blocked_hosting" comment="Message explaining why connecting is disabled while hosting an active session">このデバイスはADB アクセス (セッション %1$s) を共有しています。他の携帯電話に接続する前にホスティングを停止してください。</string>
+    <string name="internet_adb_connect_blocked_starting" comment="Message explaining why connecting is disabled while host mode starts up">ホストモードが起動しています。別の端末に接続する前に、ホストを待つか停止してください。</string>
+    <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">ホスト中に保存されたデバイスへの再接続は無効です。先にホスティングを停止してください。</string>
+    <string name="internet_adb_saved_blocked_connected" comment="Banner text explaining trusted reconnect is blocked while already connected">%1$sに接続しました。別の信頼できるデバイスに切り替える前に切断してください。</string>
+    <string name="internet_adb_relay_locked_hint" comment="Hint explaining relay URL editing is locked during an active Internet ADB session">リレーサーバのURLを変更する前に、アクティブなインターネット ADB セッションを停止します。</string>
+    <string name="internet_adb_go_to_connect" comment="Button label switching to the Connect tab">接続に移動</string>
+    <string name="internet_adb_go_to_host" comment="Button label switching to the Host Device tab">ホストデバイスに移動</string>
+    <string name="internet_adb_host_notice" comment="Concise access warning on Internet ADB Host screen matching pair info cards">このセッションID、PIN、またはリンクを与える人は誰でもこの電話をADB経由で制御できます。端末間暗号化された暗号化された端末で、単一使用のPINはペアリング後にクリアされます。</string>
+    <string name="internet_adb_host_tip_expiry" comment="Secondary host tip explaining the idle timer and PIN refresh behavior">未使用のセッションは15分間開いたままです。いつでも新しいPINをタップするとQRコードとPINのみが更新されます。</string>
+    <string name="internet_adb_connect_tip" comment="Concise tip card on Connect tab matching pairing hint cards">共有の ashellyou.com 招待リンクをタップし、ホストの QR コードをスキャンするか、12 文字のセッション ID と 6 桁の PIN を入力します。</string>
+    <string name="internet_adb_host_hero_title" comment="Headline on Start Hosting card">このデバイスをホストする</string>
+    <string name="internet_adb_host_hero_desc" comment="Subtitle on Start Hosting card">リモートADBシェルとスクリーンミラーリングをどこからでもセキュアな暗号化セッションで共有できます。</string>
+    <string name="internet_adb_host_badge_ttl" comment="Chip showing waiting timeout duration">タイマー 15 分</string>
+    <string name="internet_adb_host_badge_e2e" comment="Chip showing end-to-end encryption">E2E暗号化済み</string>
+    <string name="internet_adb_host_session_label" comment="Caption above formatted Session ID on waiting card">セッションID</string>
+    <string name="internet_adb_host_pin_label" comment="Caption above 6-digit pairing PIN on waiting card">ワンタイムPIN</string>
+    <string name="internet_adb_host_timer_label" comment="Live countdown pill showing remaining wait time before session expires">%1$sで期限切れ</string>
+    <string name="internet_adb_host_expired" comment="Message shown when hosting waiting window expires after 15 minutes">接続なしで 15 分後にセッションがタイムアウトしました。</string>
+    <string name="internet_adb_server_check" comment="Toolbar action description for checking Internet ADB relay server status">サーバーを確認する</string>
+    <string name="internet_adb_relay_check_online" comment="Relay check dialog title when relay server responds">リレーサーバーオンライン</string>
+    <string name="internet_adb_relay_check_offline" comment="Relay check dialog title when relay server cannot be reached">リレーサーバーに到達できません</string>
+    <string name="internet_adb_relay_check_host" comment="Server host pill label in relay check dialog">サーバー: %1$s</string>
+    <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">Relay RT: %1$d ms (Live)</string>
+    <string name="internet_adb_relay_check_protocol" comment="Protocol version pill label in relay check dialog">Protocol: v%1$d</string>
+    <string name="internet_adb_relay_section_title" comment="Section title in network ping dialog for relay server latency">リレーサーバー (このデバイス ↔️ サーバー)</string>
+    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">デバイス間デバイス (ピア・トンネル)</string>
+    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">ピア: %1$s • %2$s</string>
+    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">ピアRTT: %1$d ms</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">リモートデバイスに接続して、ライブデバイス間のレイテンシーを測定します。</string>
+    <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">インターネットADBセッションに参加</string>
+    <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">接続する前にホストデバイスとセッションIDを確認してください。</string>
+    <string name="internet_adb_invite_sheet_host_label" comment="Label for remote host device row in invite bottom sheet">デバイス</string>
+    <string name="internet_adb_invite_sheet_fingerprint" comment="Label for cryptographic peer fingerprint in invite bottom sheet">ホストピアID</string>
+    <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">%1$sで期限切れ</string>
+    <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">今すぐ接続</string>
+    <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">共有セッションリンクを開く前に、アクティブなインターネット ADB セッションを切断します。</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Join %1$s on aShell You (Internet ADB)\nSession ID: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">ADB TCP 5555 を有効にすると、 %1$s はシェルコマンドを実行し、画面をミラーすることができます。</string>
+    <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">ADB TCP 5555 を有効にする</string>
+    <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">コントロール</string>
+    <string name="internet_adb_badge_remote_host" comment="Home screen card badge showing this phone can be hosted for remote Internet ADB control">ホスト</string>
+    <string name="internet_adb_action_host" comment="Home screen button label to host this phone for remote Internet ADB">ホスト</string>
+    <string name="internet_adb_disconnected_title" comment="Dialog title when the remote Internet ADB host stops or drops the connection">ホストが切断されました</string>
+    <string name="internet_adb_err_host_stopped" comment="Error message when the remote Internet ADB host explicitly stopped hosting">ホストデバイスがインターネット ADB セッションを停止しました。</string>
+    <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" はインターネットADB セッションのホストを停止しました。</string>
+    <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s が切断されました (%2$s).</string>
+    <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">ホストデバイスがホスティングを停止するか、インターネット ADB セッションを閉じました。</string>
 </resources>
