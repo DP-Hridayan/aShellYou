@@ -25,6 +25,25 @@ class DeviceActionCatalogTest {
     }
 
     @Test
+    fun `other device hides screen mirror when temporarily excluded`() {
+        assertEquals(
+            listOf(
+                DeviceActionId.FILES,
+                DeviceActionId.PORTS,
+                DeviceActionId.SHARE_OUTPUT,
+                DeviceActionId.SAVE_OUTPUT,
+                DeviceActionId.ASK_AI
+            ),
+            DeviceActionCatalog.actionsFor(
+                connection = DeviceConnection.OTHER_DEVICE,
+                isAiEnabled = true,
+                hasOutput = true,
+                includeScreenMirror = false
+            )
+        )
+    }
+
+    @Test
     fun `this phone over wireless debugging never offers screen or ports`() {
         assertEquals(
             listOf(DeviceActionId.FILES, DeviceActionId.ASK_AI),
