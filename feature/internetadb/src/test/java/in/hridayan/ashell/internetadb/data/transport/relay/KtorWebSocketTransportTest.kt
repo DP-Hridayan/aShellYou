@@ -1,16 +1,31 @@
 package `in`.hridayan.ashell.internetadb.data.transport.relay
 
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbError
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.internetadb.data.crypto.ClientAuthSpec
+import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
+import `in`.hridayan.ashell.internetadb.data.crypto.EncryptedFrameCipher
+import `in`.hridayan.ashell.internetadb.data.crypto.HandshakeResult
 import `in`.hridayan.ashell.internetadb.data.crypto.IdentityKeys
 import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
+import `in`.hridayan.ashell.internetadb.data.session.HostSessionController
+import `in`.hridayan.ashell.internetadb.data.transport.AuthenticatedTunnelSession
 import `in`.hridayan.ashell.internetadb.data.transport.HostHandshakeOutcome
+import `in`.hridayan.ashell.internetadb.data.transport.HostSessionRegistration
 import `in`.hridayan.ashell.internetadb.data.transport.RelaySessionNegotiator
 import `in`.hridayan.ashell.internetadb.data.transport.driveHostHandshakePreemptible
+import `in`.hridayan.ashell.internetadb.data.tunnel.EncryptedTunnelMux
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
+import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -18,6 +33,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.BufferedReader
@@ -26,8 +42,10 @@ import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Base64
 
 class KtorWebSocketTransportTest {
@@ -413,6 +431,116 @@ class KtorWebSocketTransportTest {
             transport.close()
             assertEquals("cGVlcl9rZXk=", ready?.peerPublicKeyBase64)
         } finally {
+            serverJob.cancel()
+            client.close()
+            server.close()
+        }
+    }
+
+    @Test
+    fun `runHostSessionMuxLifecycle preserves SessionReady preemption signal for immediate reconnect`() = runBlocking {
+        val clientIdentity = IdentityKeys.generate()
+        val peerPub = clientIdentity.publicKeyBase64()
+        val sessionId = "ABCDEF234567"
+        val clientSession = SecureHandshakeEngine.createClientSession(
+            sessionId = sessionId,
+            localIdentity = clientIdentity,
+            authSpec = ClientAuthSpec.TrustedPeer(IdentityKeys.generate().publicKeyBase64()),
+            localDeviceName = "Controller"
+        )
+        val helloPacket = clientSession.start().getOrThrow()
+
+        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val client = KtorWebSocketTransport.createHttpClient()
+        val serverJob = launch(Dispatchers.IO) {
+            server.accept().use { socket ->
+                val out = socket.getOutputStream()
+                val (_, wsKey) = readHttpUpgradeAndGetKey(socket.getInputStream())
+                writeUpgradeResponse(out, wsKey)
+                delay(80)
+                // Client rejoins on relay with SessionReady + initial hello while KCP mux is still open
+                writeWsTextFrame(
+                    out,
+                    RelaySignalingCodec.encode(
+                        RelaySignalMessage.SessionReady(
+                            sessionId = sessionId,
+                            peerJoined = true,
+                            peerPublicKeyBase64 = peerPub
+                        )
+                    )
+                )
+                writeWsBinaryFrame(out, helloPacket)
+                delay(400)
+            }
+        }
+        val muxScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val relay = KtorWebSocketTransport.connect(
+                httpClient = client,
+                relayUrl = "ws://127.0.0.1:${server.localPort}/ws",
+                ioDispatcher = Dispatchers.IO
+            ).getOrThrow()
+            val rng = SecureRandom()
+            val keys = DirectionalSessionKeys(
+                c2hKey = ByteArray(32).also(rng::nextBytes),
+                h2cKey = ByteArray(32).also(rng::nextBytes),
+                preKcpKey = ByteArray(32).also(rng::nextBytes),
+                sessionCookie = ByteArray(8).also(rng::nextBytes)
+            )
+            val controller = HostSessionController().apply {
+                beginHosting(sessionId, "123456", ByteArray(16) { 1 }, "ws://127.0.0.1", "invite")
+                onAuthenticatedClient(
+                    HandshakeResult(keys, clientIdentity.peerId(), peerPub, "Controller"),
+                    InternetAdbTransportMode.DIRECT_P2P_KCP
+                )
+            }
+            val reg = HostSessionRegistration(
+                relay = relay,
+                udpSocket = null,
+                directP2pReady = false,
+                initialReady = RelaySignalMessage.SessionReady(sessionId = sessionId)
+            )
+            val inbound = Channel<ByteArray>(Channel.UNLIMITED)
+            val fakeKcpTransport = object : TunnelTransport {
+                override val mode = InternetAdbTransportMode.DIRECT_P2P_KCP
+                override val isOpen = true
+                override val incomingPackets: Flow<ByteArray> = inbound.receiveAsFlow()
+                override suspend fun sendPacket(data: ByteArray) = Result.success(Unit)
+                override suspend fun close() {
+                    inbound.close()
+                }
+            }
+            val authSession = AuthenticatedTunnelSession(
+                transport = fakeKcpTransport,
+                cipher = EncryptedFrameCipher.forHost(keys),
+                handshake = HandshakeResult(keys, clientIdentity.peerId(), peerPub, "Controller"),
+                activeMode = InternetAdbTransportMode.DIRECT_P2P_KCP
+            )
+            val mux = EncryptedTunnelMux(
+                transport = fakeKcpTransport,
+                cipher = authSession.cipher,
+                localTcpConnector = { Socket() },
+                closeTransportOnClose = true,
+                ioDispatcher = Dispatchers.IO
+            )
+            val preempted = withTimeoutOrNull(2_000L) {
+                `in`.hridayan.ashell.internetadb.data.repository.runHostSessionMuxLifecycle(
+                    mux = mux,
+                    authSession = authSession,
+                    reg = reg,
+                    hostController = controller,
+                    scope = muxScope
+                )
+            }
+            assertNotNull(preempted)
+            assertEquals(peerPub, preempted?.peerPublicKeyBase64)
+            assertTrue(mux.isClosed.value)
+            val queuedPacket = withTimeoutOrNull(1_000L) { relay.incomingPackets.firstOrNull() }
+            assertNotNull(queuedPacket)
+            assertTrue(SecureHandshakeEngine.isInitialClientHandshake(queuedPacket!!))
+            relay.close()
+        } finally {
+            muxScope.cancel()
             serverJob.cancel()
             client.close()
             server.close()

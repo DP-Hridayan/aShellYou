@@ -13,9 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +27,7 @@ import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbStat
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
+import `in`.hridayan.ashell.core.presentation.utils.toDisplayMessage
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.showToast
 import `in`.hridayan.ashell.shell.common.domain.model.ShellMode
@@ -37,6 +35,7 @@ import `in`.hridayan.ashell.shell.common.presentation.model.DeviceConnection
 import `in`.hridayan.ashell.shell.common.presentation.screens.BaseShellScreen
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.DeviceTunnelsViewModel
 import `in`.hridayan.ashell.shell.common.presentation.viewmodel.ShellViewModel
+import `in`.hridayan.ashell.shell.internetadbshell.presentation.viewmodel.InternetAdbShellReconnectEvent
 import `in`.hridayan.ashell.shell.internetadbshell.presentation.viewmodel.InternetAdbShellViewModel
 
 @Composable
@@ -48,20 +47,28 @@ fun InternetAdbShellScreen(
     val tunnelSummary by deviceTunnelsViewModel.summary.collectAsState()
     val state by internetAdbViewModel.state.collectAsState()
     val currentDevice by internetAdbViewModel.currentDevice.collectAsState()
+    val targetPeerId by internetAdbViewModel.targetPeerId.collectAsState()
+    val isReconnecting by internetAdbViewModel.isReconnecting.collectAsState()
     val context = LocalContext.current
     val res = LocalResources.current
     val navController = LocalNavController.current
 
-    var lastPeerId by rememberSaveable { mutableStateOf<String?>(null) }
-    var isReconnecting by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(currentDevice) {
-        currentDevice?.peerId?.let { lastPeerId = it }
+    LaunchedEffect(internetAdbViewModel) {
+        internetAdbViewModel.reconnectEvents.collect { event ->
+            val message = when (event) {
+                InternetAdbShellReconnectEvent.Success -> res.getString(R.string.reconnect_success)
+                is InternetAdbShellReconnectEvent.Failure -> event.error.toDisplayMessage(res)
+            }
+            showToast(context, message)
+        }
     }
 
     val isConnected = state is InternetAdbState.Connected
+    val isHosting = state is InternetAdbState.HostingWaiting || state is InternetAdbState.HostConnected
     val connectedDeviceName = if (isConnected) {
-        currentDevice?.deviceName ?: res.getString(R.string.none)
+        (state as? InternetAdbState.Connected)?.device?.deviceName
+            ?: currentDevice?.deviceName
+            ?: res.getString(R.string.none)
     } else {
         res.getString(R.string.none)
     }
@@ -91,22 +98,10 @@ fun InternetAdbShellScreen(
             )
         },
         extraButtonContent = {
-            val targetPeerId = lastPeerId
-            if (!isConnected && targetPeerId != null) {
+            if (!isConnected && !isHosting && targetPeerId != null) {
                 ReconnectButton(
                     isReconnecting = isReconnecting,
-                    onClick = {
-                        isReconnecting = true
-                        internetAdbViewModel.reconnectPeer(targetPeerId) { ok ->
-                            isReconnecting = false
-                            val msgRes = if (ok) {
-                                R.string.reconnect_success
-                            } else {
-                                R.string.internet_adb_err_peer_offline
-                            }
-                            showToast(context, res.getString(msgRes))
-                        }
-                    }
+                    onClick = { internetAdbViewModel.reconnect() }
                 )
             }
         }

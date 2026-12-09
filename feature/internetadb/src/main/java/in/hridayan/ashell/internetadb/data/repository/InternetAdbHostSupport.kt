@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.net.InetAddress
 import java.net.Socket
+import java.util.concurrent.atomic.AtomicReference
 
 private val HOST_RECONNECT_BACKOFF_MS = longArrayOf(0L, 1_000L, 2_000L, 4_000L, 8_000L)
 private const val MILLIS_PER_SECOND = 1_000L
@@ -114,7 +115,7 @@ internal suspend fun runHostSessionMuxLifecycle(
     reg: HostSessionRegistration,
     hostController: HostSessionController,
     scope: CoroutineScope
-) {
+): RelaySignalMessage.SessionReady? {
     hostController.onAuthenticatedClient(authSession.handshake, authSession.activeMode)
     mux.start()
     val telemetryJob = scope.launch {
@@ -124,8 +125,9 @@ internal suspend fun runHostSessionMuxLifecycle(
             }
     }
     val usingRelay = authSession.transport === reg.relay
+    val reconnectSignal = AtomicReference<RelaySignalMessage.SessionReady?>(null)
     val signalJob = scope.launch {
-        awaitReconnectSignalAndClose(mux, reg, hostController, usingRelay)
+        awaitReconnectSignalAndClose(mux, reg, hostController, usingRelay, reconnectSignal)
     }
     try {
         mux.isClosed.first { it }
@@ -133,6 +135,7 @@ internal suspend fun runHostSessionMuxLifecycle(
         telemetryJob.cancel()
         signalJob.cancel()
     }
+    return reconnectSignal.get()
 }
 
 internal fun isAuthorizedReconnectSignal(
@@ -141,7 +144,9 @@ internal fun isAuthorizedReconnectSignal(
     usingRelayTransport: Boolean
 ): Boolean = when (sig) {
     is RelaySignalMessage.PeerLeft -> usingRelayTransport
-    is RelaySignalMessage.SessionReady -> sig.peerJoined && controller.shouldAcceptIncomingPeer(sig.peerPublicKeyBase64)
+    is RelaySignalMessage.SessionReady ->
+        sig.peerJoined && controller.shouldAcceptIncomingPeer(sig.peerPublicKeyBase64)
+
     else -> false
 }
 
@@ -149,11 +154,14 @@ private suspend fun awaitReconnectSignalAndClose(
     mux: EncryptedTunnelMux,
     reg: HostSessionRegistration,
     controller: HostSessionController,
-    usingRelayTransport: Boolean
+    usingRelayTransport: Boolean,
+    reconnectSignal: AtomicReference<RelaySignalMessage.SessionReady?>
 ) {
-    reg.relay.signals.firstOrNull { sig ->
+    val signal = reg.relay.signals.firstOrNull { sig ->
         isAuthorizedReconnectSignal(sig, controller, usingRelayTransport)
     } ?: return
+    // Store before mux.close() so mux.isClosed observers never race ahead of the handoff.
+    reconnectSignal.set(signal as? RelaySignalMessage.SessionReady)
     mux.close(notifyPeer = false)
 }
 

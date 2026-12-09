@@ -39,7 +39,8 @@ internal suspend fun runHostAcceptLoop(
             keepRunning = false
         } else {
             ctx.onActiveRegistration(current)
-            val step = runPeerStep(current, preemptedReady, ctx)
+            val usablePreempted = preemptedReady.takeIf { current === reg }
+            val step = runPeerStep(current, usablePreempted, ctx)
             reg = step.nextReg
             preemptedReady = step.preemptedReady
             keepRunning = step.keepRunning
@@ -55,11 +56,8 @@ private suspend fun runPeerStep(
     preemptedReady: RelaySignalMessage.SessionReady?,
     ctx: HostAcceptLoopContext
 ): PeerStepOutcome {
-    val ready = preemptedReady ?: waitForPeerOrReady(
-        registration = reg,
-        isStopped = ctx.isStopped,
-        isPeerAllowed = ctx.hostController::shouldAcceptIncomingPeer
-    ) ?: return PeerStepOutcome(nextReg = null, keepRunning = !ctx.isStopped())
+    val ready = resolveReadyForStep(reg, preemptedReady, ctx)
+        ?: return PeerStepOutcome(nextReg = null, keepRunning = !ctx.isStopped())
     if (!ctx.hostController.canAcceptHandshakeAttempt()) return PeerStepOutcome(null, keepRunning = false)
     val pref = if (ctx.preferDirectP2p) {
         InternetAdbTransportMode.AUTO_HYBRID
@@ -96,14 +94,35 @@ private suspend fun handleAcceptedPeer(
 ): PeerStepOutcome {
     val mux = createHostMux(authSession, reg, ctx.ioDispatcher)
     ctx.onActiveMuxChanged(mux)
-    try {
+    val preemptedReady = try {
         runHostSessionMuxLifecycle(mux, authSession, reg, ctx.hostController, ctx.scope)
     } finally {
         ctx.onActiveMuxChanged(null)
     }
     val keep = !ctx.isStopped() &&
         ctx.hostController.onClientDisconnectedKeepHosting(nextExpiryEpochSeconds()) != null
-    return PeerStepOutcome(reg.takeIf { it.relay.isOpen }?.clearedInitialReady(), keepRunning = keep)
+    val reusableReg = reg.takeIf { it.relay.isOpen }?.clearedInitialReady()
+    return PeerStepOutcome(
+        nextReg = reusableReg,
+        preemptedReady = preemptedReady.takeIf { reusableReg != null && keep },
+        keepRunning = keep
+    )
+}
+
+private suspend fun resolveReadyForStep(
+    reg: HostSessionRegistration,
+    preemptedReady: RelaySignalMessage.SessionReady?,
+    ctx: HostAcceptLoopContext
+): RelaySignalMessage.SessionReady? {
+    if (preemptedReady != null) {
+        reg.relay.drainIncomingPackets(SecureHandshakeEngine::isInitialClientHandshake)
+        return preemptedReady
+    }
+    return waitForPeerOrReady(
+        registration = reg,
+        isStopped = ctx.isStopped,
+        isPeerAllowed = ctx.hostController::shouldAcceptIncomingPeer
+    )
 }
 
 private suspend fun waitForPeerOrReady(
