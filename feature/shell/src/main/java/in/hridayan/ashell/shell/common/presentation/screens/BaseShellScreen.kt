@@ -204,13 +204,8 @@ fun BaseShellScreen(
     val searchOutputResult by shellViewModel.filteredOutput.collectAsState()
     val suggestions by shellViewModel.suggestions.collectAsState()
     val hasOutput = states.output.isNotEmpty()
-    val deviceActions = remember(deviceConnection, hasOutput, shellMode) {
-        DeviceActionCatalog.actionsFor(
-            connection = deviceConnection,
-            isAiEnabled = FeatureConfig.isAiEnabled,
-            hasOutput = hasOutput,
-            includeScreenMirror = shellMode != ShellMode.INTERNET
-        )
+    val deviceActions = remember(deviceConnection, hasOutput) {
+        DeviceActionCatalog.actionsFor(deviceConnection, FeatureConfig.isAiEnabled, hasOutput)
     }
 
     val currentBackStackEntry = navController.currentBackStackEntry

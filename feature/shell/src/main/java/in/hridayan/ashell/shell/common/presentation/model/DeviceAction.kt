@@ -31,12 +31,9 @@ object DeviceActionCatalog {
     fun actionsFor(
         connection: DeviceConnection,
         isAiEnabled: Boolean,
-        hasOutput: Boolean,
-        includeScreenMirror: Boolean = true
+        hasOutput: Boolean
     ): List<DeviceActionId> = buildList {
-        if (connection == DeviceConnection.OTHER_DEVICE && includeScreenMirror) {
-            add(DeviceActionId.SCREEN)
-        }
+        if (connection == DeviceConnection.OTHER_DEVICE) add(DeviceActionId.SCREEN)
         if (connection != DeviceConnection.NONE) add(DeviceActionId.FILES)
         if (connection == DeviceConnection.OTHER_DEVICE) add(DeviceActionId.PORTS)
         if (hasOutput) {
