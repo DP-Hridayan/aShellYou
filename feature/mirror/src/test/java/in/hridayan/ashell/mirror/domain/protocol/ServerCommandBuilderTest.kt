@@ -107,4 +107,42 @@ class ServerCommandBuilderTest {
     fun `socket name matches the server format`() {
         assertEquals("localabstract:scrcpy_0000002a", ServerCommandBuilder.socketService(42))
     }
+
+    @Test
+    fun `includes validated video codec options and rejects shell injection`() {
+        val safe = builder.build(
+            scid = 1,
+            options = options.copy(videoCodecOptions = "i-frame-interval=2")
+        ).getOrThrow()
+        assertTrue(safe.contains("video_codec_options=i-frame-interval=2"))
+
+        val unsafe = builder.build(
+            scid = 1,
+            options = options.copy(videoCodecOptions = "i-frame-interval=2; id")
+        )
+        assertTrue(unsafe.isFailure)
+    }
+
+    @Test
+    fun `includes adaptive stall flag only when Auto adaptive mode is active`() {
+        val adaptive = builder.build(scid = 1, options = options.copy(isAdaptive = true)).getOrThrow()
+        val locked = builder.build(scid = 1, options = options.copy(isAdaptive = false)).getOrThrow()
+
+        assertTrue(adaptive.contains("adaptive_stall=true"))
+        assertTrue(!locked.contains("adaptive_stall="))
+    }
+
+    @Test
+    fun `includes direct_tcp flag only when requested`() {
+        val direct = builder.build(scid = 1, options = options, directTcp = true).getOrThrow()
+        val bindAll = builder.build(scid = 1, options = options, directTcp = true, directTcpBindAll = true).getOrThrow()
+        val standard = builder.build(scid = 1, options = options, directTcp = false, directTcpBindAll = true).getOrThrow()
+
+        assertTrue(direct.contains("direct_tcp=true"))
+        assertTrue(!direct.contains("direct_tcp_bind_all="))
+        assertTrue(bindAll.contains("direct_tcp=true"))
+        assertTrue(bindAll.contains("direct_tcp_bind_all=true"))
+        assertTrue(!standard.contains("direct_tcp="))
+        assertTrue(!standard.contains("direct_tcp_bind_all="))
+    }
 }

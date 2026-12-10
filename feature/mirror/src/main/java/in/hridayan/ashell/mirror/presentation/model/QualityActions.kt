@@ -12,8 +12,13 @@ interface QualityActions {
 
     fun onStatsOverlayChange(isOn: Boolean)
 
-    /** Applies the next preset below the current quality, from the can't-keep-up hint. */
-    fun onLowerQuality()
+    /** Switches persisted quality for this transport to Auto and restarts cleanly. */
+    fun onSwitchToAuto()
+
+    /** Restores the previous manual selection after an automatic switch to Auto. */
+    fun onKeepManual()
+
+    fun onAutoSwitchNoticeShown()
 
     fun onStruggleHintShown()
 

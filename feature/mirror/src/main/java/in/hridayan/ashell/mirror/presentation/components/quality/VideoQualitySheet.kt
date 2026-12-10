@@ -27,6 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.core.presentation.components.buttongroup.OverflowButtonGroup
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCardDefaults
@@ -37,6 +38,7 @@ import `in`.hridayan.ashell.core.presentation.model.ButtonConfigDefaults
 import `in`.hridayan.ashell.core.presentation.model.ButtonGroupItem
 import `in`.hridayan.ashell.core.presentation.model.ButtonType
 import `in`.hridayan.ashell.core.resources.R
+import `in`.hridayan.ashell.mirror.domain.model.LiveVideoProfile
 import `in`.hridayan.ashell.mirror.domain.model.MirrorQualityPreset
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.quality.BitrateChoice
@@ -105,8 +107,14 @@ fun VideoQualitySheet(
                 text = stringResource(R.string.video_quality),
                 style = MaterialTheme.typography.titleLarge
             )
-            preview(draft)?.let { QualitySummary(it) }
-            ModeChoice(draft.mode) { draft = draft.copy(mode = it) }
+            val previewed = preview(draft)
+            previewed?.let {
+                val activeLive = state.liveProfile.takeIf {
+                    draft == state.selection && draft.mode == QualityMode.AUTO
+                }
+                QualitySummary(it, activeLive)
+            }
+            ModeChoice(draft.mode, state.transport, previewed) { draft = draft.copy(mode = it) }
             if (draft.mode == QualityMode.CUSTOM) {
                 CustomChoices(draft.custom, state) { draft = draft.copy(custom = it) }
             }
@@ -124,7 +132,7 @@ fun VideoQualitySheet(
 }
 
 @Composable
-private fun QualitySummary(resolved: ResolvedQuality) {
+private fun QualitySummary(resolved: ResolvedQuality, liveProfile: LiveVideoProfile?) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -136,6 +144,13 @@ private fun QualitySummary(resolved: ResolvedQuality) {
             verticalArrangement = Arrangement.spacedBy(SummaryGap)
         ) {
             Text(text = qualitySummary(resolved), style = MaterialTheme.typography.titleSmall)
+            if (liveProfile != null) {
+                Text(
+                    text = liveQualitySummary(liveProfile),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             resolved.limit.explanationRes()?.let {
                 Text(
                     text = stringResource(it),
@@ -148,36 +163,62 @@ private fun QualitySummary(resolved: ResolvedQuality) {
 }
 
 @Composable
-private fun ModeChoice(mode: QualityMode, onSelect: (QualityMode) -> Unit) {
+private fun ModeChoice(
+    mode: QualityMode,
+    transport: ExternalDeviceTransport,
+    resolved: ResolvedQuality?,
+    onSelect: (QualityMode) -> Unit
+) {
     ChoiceChips(
         title = stringResource(R.string.quality),
         options = QualityMode.entries,
         selected = mode,
-        label = { stringResource(it.labelRes()) },
+        label = { stringResource(it.labelRes(transport)) },
         onSelect = onSelect,
-        footnote = modeDescription(mode)
+        footnote = modeDescription(mode, transport, resolved)
     )
 }
 
 @Composable
-private fun modeDescription(mode: QualityMode): String = when (mode) {
-    QualityMode.AUTO -> stringResource(R.string.quality_auto_description)
-    QualityMode.SAVER -> presetDescription(MirrorQualityPreset.SAVER)
-    QualityMode.BALANCED -> presetDescription(MirrorQualityPreset.BALANCED)
+private fun modeDescription(
+    mode: QualityMode,
+    transport: ExternalDeviceTransport,
+    resolved: ResolvedQuality?
+): String = when (mode) {
+    QualityMode.AUTO -> stringResource(
+        if (transport == ExternalDeviceTransport.OTG) {
+            R.string.quality_auto_description
+        } else {
+            R.string.quality_auto_adaptive_description
+        }
+    )
+    QualityMode.SAVER -> presetDescription(MirrorQualityPreset.SAVER, resolved)
+    QualityMode.BALANCED -> presetDescription(MirrorQualityPreset.BALANCED, resolved)
     QualityMode.SHARP -> stringResource(
-        R.string.quality_sharp_description,
-        MirrorQualityPreset.SHARP.maxFps
+        R.string.quality_locked_description,
+        stringResource(
+            R.string.quality_sharp_description,
+            resolved?.options?.maxFps ?: MirrorQualityPreset.SHARP.maxFps
+        )
     )
-
-    QualityMode.CUSTOM -> stringResource(R.string.quality_custom_description)
+    QualityMode.CUSTOM -> stringResource(
+        R.string.quality_locked_description,
+        stringResource(R.string.quality_custom_description)
+    )
 }
 
 @Composable
-private fun presetDescription(preset: MirrorQualityPreset): String =
-    stringResource(R.string.quality_preset_description, preset.maxSize, preset.maxFps)
+private fun presetDescription(preset: MirrorQualityPreset, resolved: ResolvedQuality?): String {
+    val size = resolved?.options?.maxSize?.takeIf { it > 0 } ?: preset.maxSize
+    val fps = resolved?.options?.maxFps ?: preset.maxFps
+    return stringResource(
+        R.string.quality_locked_description,
+        stringResource(R.string.quality_preset_description, size, fps)
+    )
+}
 
-private fun QualityMode.labelRes(): Int = when (this) {
-    QualityMode.AUTO -> R.string.auto
+private fun QualityMode.labelRes(transport: ExternalDeviceTransport): Int = when (this) {
+    QualityMode.AUTO -> if (transport == ExternalDeviceTransport.OTG) R.string.auto else R.string.auto_recommended
     QualityMode.SAVER -> R.string.saver
     QualityMode.BALANCED -> R.string.balanced
     QualityMode.SHARP -> R.string.sharp

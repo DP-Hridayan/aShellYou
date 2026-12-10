@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import `in`.hridayan.ashell.core.presentation.components.button.BackButton
 import `in`.hridayan.ashell.core.presentation.components.button.IconWithTextButton
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.IconWithTextCard
+import `in`.hridayan.ashell.core.presentation.components.dialog.DeveloperOptionsOffDialog
 import `in`.hridayan.ashell.core.presentation.components.dialog.createDialog
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
@@ -69,6 +71,7 @@ import `in`.hridayan.ashell.core.presentation.theme.CardCornerShape.getRoundedSh
 import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.MiUiCheck
+import `in`.hridayan.ashell.core.utils.TcpIpUtils
 import `in`.hridayan.ashell.core.utils.askUserToEnableWifi
 import `in`.hridayan.ashell.core.utils.createAppNotificationSettingsIntent
 import `in`.hridayan.ashell.core.utils.createMiUiNotificationStylesSettingsIntent
@@ -82,6 +85,8 @@ import `in`.hridayan.ashell.shell.common.presentation.components.dialog.remember
 import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingAction
 import `in`.hridayan.ashell.shell.common.presentation.util.OwnDevicePairingGate
 import `in`.hridayan.ashell.shell.common.presentation.util.ReconnectAction
+import `in`.hridayan.ashell.shell.common.presentation.util.openWirelessDebuggingSettingsIfAllowed
+import `in`.hridayan.ashell.shell.common.presentation.util.showPolicyRestrictedDebuggingToast
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.TcpIpEnableResult
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.EnableAdbTcpIpUseCase
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.component.card.TcpIpEnableCard
@@ -99,6 +104,7 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.utils.WirelessDebuggingUtils
 fun PairingOwnDeviceScreen(
     modifier: Modifier = Modifier,
     enableTcpIpAfterPairing: Boolean = false,
+    returnToHost: Boolean = false,
     viewModel: WifiAdbViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -112,6 +118,7 @@ fun PairingOwnDeviceScreen(
 
     var isWifiConnected by remember { mutableStateOf(context.isConnectedToWifi()) }
     var hasNotificationAccess by remember { mutableStateOf(isNotificationPermissionGranted(context)) }
+    var showDeveloperOptionsOffDialog by rememberSaveable { mutableStateOf(false) }
     val localNetworkGate = rememberLocalNetworkGate()
     val lazyListState = rememberLazyListState()
     val savedDevices by viewModel.savedDevices.collectAsState()
@@ -211,8 +218,12 @@ fun PairingOwnDeviceScreen(
 
     val startOwnDevicePairing: () -> Unit = {
         if (isWifiConnected) {
-            SelfPairingService.start(context)
-            WirelessDebuggingUtils.openWirelessDebuggingSettings(context)
+            openWirelessDebuggingSettingsIfAllowed(
+                context = context,
+                res = res,
+                onDeveloperOptionsOff = { showDeveloperOptionsOffDialog = true },
+                beforeOpenSettings = { SelfPairingService.start(context) }
+            )
         } else {
             showToast(context, res.getString(R.string.connect_to_wifi_network))
         }
@@ -227,9 +238,19 @@ fun PairingOwnDeviceScreen(
             OwnDevicePairingGate.resolveStartPairingAction(
                 hasNotificationAccess = hasNotificationAccess,
                 hasLocalNetworkAccess = localNetworkGate.state.granted,
-                isWifiConnected = isWifiConnected
+                isWifiConnected = isWifiConnected,
+                isDebuggingRestricted = TcpIpUtils.isDebuggingRestrictedByPolicy(context),
+                isDeveloperOptionsEnabled = TcpIpUtils.isDeveloperOptionsEnabled(context)
             )
         ) {
+            OwnDevicePairingAction.ShowPolicyRestricted -> {
+                showPolicyRestrictedDebuggingToast(context, res)
+            }
+
+            OwnDevicePairingAction.ShowDeveloperOptionsOff -> {
+                showDeveloperOptionsOffDialog = true
+            }
+
             OwnDevicePairingAction.PromptNotificationAccess -> {
                 dialogManager.show(PairDialogKey.GrantNotificationAccess)
             }
@@ -463,6 +484,9 @@ fun PairingOwnDeviceScreen(
     if (enableTcpIpAfterPairing && openedTcpIp != null) {
         TcpIpEnabledDialog(
             port = openedTcpIp.port,
+            confirmButtonText = stringResource(
+                if (returnToHost) R.string.internet_adb_go_to_host else R.string.go_to_terminal
+            ),
             onDismiss = { navController.navigateBack() }
         )
     }
@@ -489,9 +513,19 @@ fun PairingOwnDeviceScreen(
                 }
 
                 if (!WirelessDebuggingUtils.isWirelessDebuggingEnabled(context) && ownDevice != null) {
-                    WirelessDebuggingUtils.openWirelessDebuggingSettings(context)
+                    openWirelessDebuggingSettingsIfAllowed(
+                        context = context,
+                        res = res,
+                        onDeveloperOptionsOff = { showDeveloperOptionsOffDialog = true }
+                    )
                 }
             }
+        )
+    }
+
+    if (showDeveloperOptionsOffDialog) {
+        DeveloperOptionsOffDialog(
+            onDismiss = { showDeveloperOptionsOffDialog = false }
         )
     }
 }

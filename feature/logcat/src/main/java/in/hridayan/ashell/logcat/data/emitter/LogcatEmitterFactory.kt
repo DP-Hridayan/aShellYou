@@ -18,6 +18,7 @@ class LogcatEmitterFactory @Inject constructor(
     val wireless: WifiAdbOwnLogcatEmitter,
     val otg: OtgLogcatEmitter,
     val wifiAdb: WifiAdbLogcatEmitter,
+    val internetAdb: InternetAdbLogcatEmitter,
 ) {
     fun forMode(mode: Int): LogcatEmitter = when (LogcatWorkingMode.sanitize(mode)) {
         LogcatWorkingMode.SHIZUKU -> shizuku

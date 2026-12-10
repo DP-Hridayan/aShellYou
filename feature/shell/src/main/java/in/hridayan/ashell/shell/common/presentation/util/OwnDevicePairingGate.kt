@@ -1,6 +1,8 @@
 package `in`.hridayan.ashell.shell.common.presentation.util
 
 enum class OwnDevicePairingAction {
+    ShowPolicyRestricted,
+    ShowDeveloperOptionsOff,
     PromptNotificationAccess,
     PromptLocalNetworkAccess,
     RequireWifi,
@@ -17,9 +19,13 @@ object OwnDevicePairingGate {
     fun resolveStartPairingAction(
         hasNotificationAccess: Boolean,
         hasLocalNetworkAccess: Boolean,
-        isWifiConnected: Boolean
+        isWifiConnected: Boolean,
+        isDebuggingRestricted: Boolean = false,
+        isDeveloperOptionsEnabled: Boolean = true
     ): OwnDevicePairingAction {
         return when {
+            isDebuggingRestricted -> OwnDevicePairingAction.ShowPolicyRestricted
+            !isDeveloperOptionsEnabled -> OwnDevicePairingAction.ShowDeveloperOptionsOff
             !hasNotificationAccess -> OwnDevicePairingAction.PromptNotificationAccess
             !hasLocalNetworkAccess -> OwnDevicePairingAction.PromptLocalNetworkAccess
             !isWifiConnected -> OwnDevicePairingAction.RequireWifi

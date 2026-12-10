@@ -1,5 +1,10 @@
 package `in`.hridayan.ashell.shell.file_browser.domain.protocol
 
+import `in`.hridayan.ashell.core.common.domain.sync.SyncProtocol
+import `in`.hridayan.ashell.core.common.domain.sync.SyncProtocolException
+import `in`.hridayan.ashell.core.common.domain.sync.SyncSession
+import `in`.hridayan.ashell.core.common.domain.sync.SyncStat
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

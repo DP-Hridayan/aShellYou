@@ -72,9 +72,11 @@ import `in`.hridayan.ashell.core.presentation.theme.CardCornerShape
 import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.home.presentation.component.card.Android17AdbNoticeCard
+import `in`.hridayan.ashell.home.presentation.component.card.InternetAdbCard
 import `in`.hridayan.ashell.home.presentation.component.dialog.HomeDialogKey
 import `in`.hridayan.ashell.home.presentation.component.dialog.RebootOptionsDialog
 import `in`.hridayan.ashell.home.presentation.model.DeviceLinkStatus
+import `in`.hridayan.ashell.home.presentation.model.InternetAdbCardStatus
 import `in`.hridayan.ashell.home.presentation.model.PortForwardCardStatus
 import `in`.hridayan.ashell.home.presentation.model.WifiAdbCardStatus
 
@@ -89,12 +91,16 @@ fun HomeScreen(
     portForwardStatus: PortForwardCardStatus = PortForwardCardStatus(),
     otgStatus: DeviceLinkStatus = DeviceLinkStatus.Idle,
     wifiAdbStatus: WifiAdbCardStatus = WifiAdbCardStatus(),
+    internetAdbStatus: InternetAdbCardStatus = InternetAdbCardStatus(),
     fastbootStatus: DeviceLinkStatus = DeviceLinkStatus.Idle,
     sideloadStatus: DeviceLinkStatus = DeviceLinkStatus.Idle,
     onOtgClick: () -> Unit = {},
     onFastbootClick: () -> Unit = {},
     onWifiAdbClick: () -> Unit = {},
     onWifiAdbPairClick: () -> Unit = {},
+    onInternetAdbSetupClick: () -> Unit = {},
+    onInternetAdbHostClick: () -> Unit = onInternetAdbSetupClick,
+    onInternetAdbShellClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onLocalAdbClick: () -> Unit = {},
     onLogcatClick: () -> Unit = {},
@@ -232,7 +238,7 @@ fun HomeScreen(
                 }
             }
 
-            item {
+            item(key = "adb_header") {
                 AutoResizeableText(
                     modifier = Modifier.padding(
                         top = 15.dp,
@@ -246,7 +252,7 @@ fun HomeScreen(
                 )
             }
 
-            item {
+            item(key = "adb_cards") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -283,10 +289,18 @@ fun HomeScreen(
                             onPairClick = onWifiAdbPairClick
                         )
                     }
+
+                    InternetAdbCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        status = internetAdbStatus,
+                        onSetupClick = onInternetAdbSetupClick,
+                        onHostClick = onInternetAdbHostClick,
+                        onOpenShellClick = onInternetAdbShellClick
+                    )
                 }
             }
 
-            item {
+            item(key = "fastboot_header") {
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -307,7 +321,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    Badge(
+                    HomeBadge(
                         badgeText = stringResource(R.string.experimental),
                         badgeContainerColor = MaterialTheme.colorScheme.error,
                         badgeContentColor = MaterialTheme.colorScheme.onError,
@@ -316,7 +330,7 @@ fun HomeScreen(
                 }
             }
 
-            item {
+            item(key = "fastboot_cards") {
                 FlexBox(
                     modifier = Modifier.fillMaxWidth(),
                     config = {
@@ -339,7 +353,7 @@ fun HomeScreen(
                 }
             }
 
-            item {
+            item(key = "utilities_header") {
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -360,7 +374,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    Badge(
+                    HomeBadge(
                         badgeText = stringResource(R.string.experimental),
                         badgeContainerColor = MaterialTheme.colorScheme.error,
                         badgeContentColor = MaterialTheme.colorScheme.onError,
@@ -369,7 +383,7 @@ fun HomeScreen(
                 }
             }
 
-            item {
+            item(key = "utilities_cards") {
                 FlexBox(
                     modifier = Modifier.fillMaxWidth(),
                     config = {
@@ -398,7 +412,7 @@ fun HomeScreen(
                 }
             }
 
-            item {
+            item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(80.dp))
             }
         }
@@ -478,7 +492,7 @@ private fun WirelessDebuggingCard(
     onStartClick: () -> Unit,
     onPairClick: () -> Unit
 ) {
-    NavItemCard(
+    HomeNavItemCard(
         modifier = modifier,
         title = stringResource(R.string.adb_via_wireless_debugging),
         description = status.label(),
@@ -497,9 +511,9 @@ private fun WirelessDebuggingCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Badge(badgeText = stringResource(R.string.this_device))
+                HomeBadge(badgeText = stringResource(R.string.this_device))
 
-                Badge(badgeText = stringResource(R.string.other_device))
+                HomeBadge(badgeText = stringResource(R.string.other_device))
             }
         },
         buttons = {
@@ -616,7 +630,7 @@ fun LogcatCard(
         )
     }
 
-    NavItemCard(
+    HomeNavItemCard(
         modifier = modifier,
         shape = shape,
         title = stringResource(R.string.logcat),
@@ -633,7 +647,7 @@ fun LogcatCard(
         onClick = withHaptic { onClick() },
         badges = {
             if (isRunning) {
-                Badge(
+                HomeBadge(
                     badgeText = stringResource(R.string.running),
                     badgeContainerColor = MaterialTheme.colorScheme.primary,
                     badgeContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -664,7 +678,7 @@ fun PortForwardCard(
         )
     }
 
-    NavItemCard(
+    HomeNavItemCard(
         modifier = modifier,
         shape = shape,
         title = stringResource(R.string.port_forwarding),
@@ -701,7 +715,7 @@ private fun PortForwardBadges(status: PortForwardCardStatus) {
     if (status.runningCount == 0 && !status.needsAttention) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (status.runningCount > 0) {
-            Badge(
+            HomeBadge(
                 badgeText = pluralStringResource(
                     R.plurals.port_forward_running_count,
                     status.runningCount,
@@ -713,7 +727,7 @@ private fun PortForwardBadges(status: PortForwardCardStatus) {
             )
         }
         if (status.needsAttention) {
-            Badge(
+            HomeBadge(
                 badgeText = stringResource(R.string.needs_attention),
                 badgeContainerColor = MaterialTheme.colorScheme.errorContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -732,7 +746,7 @@ fun QsTilesCard(
     shape: CustomCardShape = CardCornerShape.SINGLE_CARD,
     onClick: () -> Unit
 ) {
-    NavItemCard(
+    HomeNavItemCard(
         modifier = modifier,
         shape = shape,
         title = stringResource(R.string.qs_tiles),
@@ -824,7 +838,7 @@ private fun NavItemCompactCard(
                 )
             }
 
-            Badge(
+            HomeBadge(
                 badgeText = badgeText,
                 badgeContainerColor = badgeContainerColor,
                 badgeContentColor = badgeContentColor
@@ -851,7 +865,7 @@ private fun NavItemCompactCardPreview() {
 }
 
 @Composable
-private fun NavItemCard(
+internal fun HomeNavItemCard(
     modifier: Modifier = Modifier,
     shape: CustomCardShape = CardCornerShape.SINGLE_CARD,
     onClick: () -> Unit = {},
@@ -898,6 +912,7 @@ private fun NavItemCard(
                 }
 
                 Text(
+                    modifier = Modifier.weight(1f),
                     text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     fontWeight = FontWeight.SemiBold,
@@ -920,7 +935,7 @@ private fun NavItemCard(
 }
 
 @Composable
-private fun Badge(
+internal fun HomeBadge(
     modifier: Modifier = Modifier,
     badgeText: String,
     badgeContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,

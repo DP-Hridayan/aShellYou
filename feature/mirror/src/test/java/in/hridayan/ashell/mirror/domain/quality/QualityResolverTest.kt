@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.quality
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.mirror.domain.model.MirrorQualityPreset
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
 import `in`.hridayan.ashell.mirror.domain.model.VideoSize
@@ -183,5 +184,70 @@ class QualityResolverTest {
         )
 
         assertEquals(1920, resolver.resolve(request).options.maxSize)
+    }
+
+    @Test
+    fun `internet adb auto caps resolution frame rate and bitrate for low latency`() {
+        val internet = ExternalDeviceTransport.INTERNET_ADB
+        val result = auto(target(1440, 3200, 120), viewer(1080, 2400, 120), transport = internet)
+
+        assertEquals(1280, result.options.maxSize)
+        assertEquals(30, result.options.maxFps)
+        assertEquals(1_000_000, result.options.videoBitRate)
+        assertEquals("i-frame-interval=20", result.options.videoCodecOptions)
+        assertEquals(QualityLimit.CONNECTION, result.limit)
+    }
+
+    @Test
+    fun `internet adb presets cap fps and bandwidth appropriately`() {
+        val saver = MirrorQualityPreset.SAVER.toOptions(ExternalDeviceTransport.INTERNET_ADB)
+        val balanced = MirrorQualityPreset.BALANCED.toOptions(ExternalDeviceTransport.INTERNET_ADB)
+        val sharp = MirrorQualityPreset.SHARP.toOptions(ExternalDeviceTransport.INTERNET_ADB)
+
+        assertEquals(800, saver.maxSize)
+        assertEquals(800_000, saver.videoBitRate)
+        assertEquals(1280, balanced.maxSize)
+        assertEquals(30, balanced.maxFps)
+        assertEquals(1_500_000, balanced.videoBitRate)
+        assertEquals(1280, sharp.maxSize)
+        assertEquals(30, sharp.maxFps)
+        assertEquals(2_000_000, sharp.videoBitRate)
+        assertEquals("i-frame-interval=20", balanced.videoCodecOptions)
+    }
+
+    @Test
+    fun `internet adb unlocks higher fps and bitrate on direct p2p and udp relay`() {
+        val requestP2p = QualityRequest(
+            QualityChoice.Auto,
+            ExternalDeviceTransport.INTERNET_ADB,
+            target(1440, 3200, 120),
+            viewer(1080, 2400, 120),
+            encoderLimit = null,
+            internetTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP
+        )
+        val p2p = resolver.resolve(requestP2p)
+
+        assertEquals(1600, p2p.options.maxSize)
+        assertEquals(60, p2p.options.maxFps)
+        assertEquals(3_110_400, p2p.options.videoBitRate)
+
+        val udp = resolver.resolve(requestP2p.copy(internetTransportMode = InternetAdbTransportMode.UDP_RELAY))
+        assertEquals(1280, udp.options.maxSize)
+        assertEquals(60, udp.options.maxFps)
+        assertEquals(1_990_656, udp.options.videoBitRate)
+    }
+
+    @Test
+    fun `internet adb auto avoids software-only hevc when hardware codecs exclude h265`() {
+        val viewerNoHwHevc = ViewerProfile(
+            screen = VideoSize(1080, 2400),
+            refreshRate = 120,
+            decoder = unlimited,
+            supportedCodecs = setOf(VideoCodec.H264, VideoCodec.H265),
+            hardwareCodecs = setOf(VideoCodec.H264)
+        )
+        val result = auto(target(1440, 3200, 120), viewerNoHwHevc, transport = ExternalDeviceTransport.INTERNET_ADB)
+
+        assertEquals(VideoCodec.H264, result.options.videoCodec)
     }
 }

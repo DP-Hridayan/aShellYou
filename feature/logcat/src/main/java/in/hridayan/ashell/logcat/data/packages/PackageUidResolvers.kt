@@ -14,8 +14,11 @@ class PackageUidResolvers @Inject constructor(
     val local: LocalPackageUidResolver,
     @param:Named("otg") private val otgShell: ExternalDeviceShell,
     @param:Named("wifiAdb") private val wifiAdbShell: ExternalDeviceShell,
+    @param:Named("internetAdb") private val internetAdbShell: ExternalDeviceShell,
 ) {
     fun forOtg(): RemotePackageUidResolver = RemotePackageUidResolver(otgShell)
 
     fun forWifiAdb(): RemotePackageUidResolver = RemotePackageUidResolver(wifiAdbShell)
+
+    fun forInternetAdb(): RemotePackageUidResolver = RemotePackageUidResolver(internetAdbShell)
 }

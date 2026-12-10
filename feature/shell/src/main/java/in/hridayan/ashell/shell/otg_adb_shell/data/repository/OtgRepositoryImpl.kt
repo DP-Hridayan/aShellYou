@@ -28,14 +28,14 @@ import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.core.common.domain.shell.ShellCompatConstants
 import `in`.hridayan.ashell.core.common.domain.shell.ShellOutputClassifier
+import `in`.hridayan.ashell.core.common.domain.shell.ShellProtocolV2
+import `in`.hridayan.ashell.core.common.domain.shell.ShellV2OutputReader
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandSpec
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
 import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
-import `in`.hridayan.ashell.shell.common.data.adb.ShellProtocolV2
-import `in`.hridayan.ashell.shell.common.data.adb.ShellV2OutputReader
 import `in`.hridayan.ashell.shell.common.data.channel.OtgDeviceChannel
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
 import `in`.hridayan.ashell.shell.common.domain.shell.ShellDirectory

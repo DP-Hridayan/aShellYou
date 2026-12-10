@@ -3,12 +3,17 @@ package `in`.hridayan.ashell.mirror.domain.repository
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
+import `in`.hridayan.ashell.mirror.domain.model.LiveVideoProfile
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
 import `in`.hridayan.ashell.mirror.domain.model.StreamStats
 import `in`.hridayan.ashell.mirror.domain.model.VideoOutput
 import `in`.hridayan.ashell.mirror.domain.quality.TargetDevice
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+private val DEFAULT_EMPTY_PROFILE = MutableStateFlow<LiveVideoProfile?>(null)
+private val DEFAULT_NOT_STRUGGLING = MutableStateFlow(false)
 
 /**
  * Runs one screen-mirroring session at a time against another device.
@@ -25,6 +30,12 @@ interface MirrorRepository {
 
     /** The last second of the stream, or null while nothing is streaming. */
     val stats: StateFlow<StreamStats?>
+
+    /** Live resolution/FPS/bitrate active while Auto adapts mid-session, or null otherwise. */
+    val liveVideoProfile: StateFlow<LiveVideoProfile?> get() = DEFAULT_EMPTY_PROFILE
+
+    /** Emits true once if a locked manual session sustains severe network congestion/stalls. */
+    val linkStruggling: StateFlow<Boolean> get() = DEFAULT_NOT_STRUGGLING
 
     /**
      * Starts the server and streams until the session ends, fails, or the caller is cancelled.

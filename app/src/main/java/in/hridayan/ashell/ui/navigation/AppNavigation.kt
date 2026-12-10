@@ -11,6 +11,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
@@ -19,11 +23,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDeepLink
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import `in`.hridayan.ashell.adbsideload.presentation.screens.AdbSideloadScreen
@@ -32,10 +38,14 @@ import `in`.hridayan.ashell.ai.presentation.screens.AiModelsScreen
 import `in`.hridayan.ashell.ai.presentation.screens.CloudModelsScreen
 import `in`.hridayan.ashell.commandexamples.presentation.screens.CommandExamplesScreen
 import `in`.hridayan.ashell.core.common.LocalAnimatedContentScope
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.core.common.domain.model.SharedTextHolder
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.AppDeeplinkHolder
 import `in`.hridayan.ashell.core.navigation.AppDeeplinkHolder.DeeplinkDestination
+import `in`.hridayan.ashell.core.navigation.InternetAdbDeeplinkHolder
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.navigation.predictiveEnter
@@ -47,6 +57,8 @@ import `in`.hridayan.ashell.core.navigation.slideFadeOutToRight
 import `in`.hridayan.ashell.crashreporter.presentation.screens.CrashDetailsScreen
 import `in`.hridayan.ashell.crashreporter.presentation.screens.CrashHistoryScreen
 import `in`.hridayan.ashell.guides.presentation.screens.GuidesScreen
+import `in`.hridayan.ashell.internetadb.presentation.component.InternetAdbDisconnectedDialog
+import `in`.hridayan.ashell.internetadb.presentation.screens.InternetAdbSetupScreen
 import `in`.hridayan.ashell.logcat.presentation.screens.LogcatFilterEditorScreen
 import `in`.hridayan.ashell.logcat.presentation.screens.LogcatScreen
 import `in`.hridayan.ashell.mirror.presentation.screens.MirrorScreen
@@ -80,6 +92,7 @@ import `in`.hridayan.ashell.settings.presentation.page.termsofservice.screens.Te
 import `in`.hridayan.ashell.settings.presentation.viewmodel.SettingsViewModel
 import `in`.hridayan.ashell.shell.fastboot.presentation.screens.FastbootScreen
 import `in`.hridayan.ashell.shell.file_browser.presentation.screens.FileBrowserScreen
+import `in`.hridayan.ashell.shell.internetadbshell.presentation.screens.InternetAdbShellScreen
 import `in`.hridayan.ashell.shell.local_adb_shell.presentation.screens.LocalAdbScreen
 import `in`.hridayan.ashell.shell.otg_adb_shell.presentation.screens.OtgAdbScreen
 import `in`.hridayan.ashell.shell.wifi_adb_shell.presentation.screens.PairingOtherDeviceScreen
@@ -101,6 +114,7 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
     val settingsViewModel: SettingsViewModel = hiltViewModel()
+    val navDeepLinkViewModel: NavDeepLinkViewModel = hiltViewModel()
     val prefs = settingsViewModel.preferences.collectAsState(initial = emptyPreferences())
 
     val settingsGraphState = rememberSettingsGraph(prefs, settingsViewModel)
@@ -113,6 +127,23 @@ fun AppNavigation(
             AppDeeplinkHolder.navigationEvents.collect { destination ->
                 val route = getNavRouteFromDeepLinkDestination(destination)
                 navigateDeepLink(route, navController)
+            }
+        }
+
+        LaunchedEffect(navController) {
+            InternetAdbDeeplinkHolder.pendingInvite.collect { payload ->
+                if (payload != null) {
+                    InternetAdbDeeplinkHolder.consumeInvite(payload.eventId)
+                    navController.navigate(
+                        NavRoutes.InternetAdbSetupScreen(
+                            inviteFragment = payload.fragment,
+                            inviteEventId = payload.eventId
+                        )
+                    ) {
+                        popUpTo<NavRoutes.InternetAdbSetupScreen> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
             }
         }
 
@@ -279,7 +310,10 @@ fun AppNavigation(
 
             composable<NavRoutes.PairingOwnDeviceScreen> { backStackEntry ->
                 val route = backStackEntry.toRoute<NavRoutes.PairingOwnDeviceScreen>()
-                PairingOwnDeviceScreen(enableTcpIpAfterPairing = route.enableTcpIpAfterPairing)
+                PairingOwnDeviceScreen(
+                    enableTcpIpAfterPairing = route.enableTcpIpAfterPairing,
+                    returnToHost = route.returnToHost
+                )
             }
 
             composable<NavRoutes.PairingOtherDeviceScreen> {
@@ -288,6 +322,33 @@ fun AppNavigation(
 
             composable<NavRoutes.WifiAdbScreen> {
                 WifiAdbScreen()
+            }
+
+            composable<NavRoutes.InternetAdbSetupScreen> { backStackEntry ->
+                val route = backStackEntry.toRoute<NavRoutes.InternetAdbSetupScreen>()
+                InternetAdbSetupScreen(
+                    initialInviteFragment = route.inviteFragment,
+                    initialInviteEventId = route.inviteEventId,
+                    initialTabName = route.initialTab,
+                    onNavigateBack = { navController.popBackStack() },
+                    onUseWirelessDebugging = {
+                        navController.navigate(
+                            NavRoutes.PairingOwnDeviceScreen(
+                                enableTcpIpAfterPairing = true,
+                                returnToHost = true
+                            )
+                        )
+                    },
+                    onOpenRemoteShell = {
+                        navController.navigate(NavRoutes.InternetAdbShellScreen) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable<NavRoutes.InternetAdbShellScreen> {
+                InternetAdbShellScreen()
             }
 
             composable<NavRoutes.FileBrowserScreen> { backStackEntry ->
@@ -352,6 +413,45 @@ fun AppNavigation(
                 PortForwardSettingsScreen()
             }
         }
+
+        InternetAdbDisconnectDialogHost(
+            navController = navController,
+            internetAdbRepository = navDeepLinkViewModel.internetAdbRepository
+        )
+    }
+}
+
+@Composable
+private fun InternetAdbDisconnectDialogHost(
+    navController: NavHostController,
+    internetAdbRepository: InternetAdbRepository
+) {
+    val internetAdbState by internetAdbRepository.state.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val isOnInternetAdbMirror = backStackEntry
+        ?.takeIf { it.destination.hasRoute<NavRoutes.MirrorScreen>() }
+        ?.toRoute<NavRoutes.MirrorScreen>()
+        ?.transport == ExternalDeviceTransport.INTERNET_ADB
+    var suppressedOnMirror by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isOnInternetAdbMirror, internetAdbState) {
+        when {
+            internetAdbState !is InternetAdbState.Disconnected -> suppressedOnMirror = false
+            isOnInternetAdbMirror -> suppressedOnMirror = true
+            suppressedOnMirror -> {
+                suppressedOnMirror = false
+                internetAdbRepository.resetErrorState()
+            }
+        }
+    }
+
+    val disconnected = internetAdbState as? InternetAdbState.Disconnected
+    if (disconnected != null && !isOnInternetAdbMirror && !suppressedOnMirror) {
+        InternetAdbDisconnectedDialog(
+            deviceName = disconnected.device?.deviceName,
+            reason = disconnected.reason,
+            onDismiss = { internetAdbRepository.resetErrorState() }
+        )
     }
 }
 

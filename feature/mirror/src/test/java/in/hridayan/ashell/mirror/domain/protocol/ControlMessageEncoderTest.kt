@@ -144,6 +144,49 @@ class ControlMessageEncoderTest {
         assertEquals(5 + 299, bytes.size)
     }
 
+    @Test
+    fun `timed touch includes 16-bit deltaMs with custom type 100`() {
+        val message = ControlMessage.InjectTouch(
+            action = InputAction.MOVE,
+            pointerId = 1L,
+            position = DevicePosition(100, 200, screen),
+            pressure = 1f,
+            deltaMs = 45
+        )
+
+        val bytes = ControlMessageEncoder.encode(message)
+
+        assertEquals(100.toByte(), bytes[0])
+        assertEquals(34, bytes.size)
+        assertEquals(0.toByte(), bytes[32])
+        assertEquals(45.toByte(), bytes[33])
+    }
+
+    @Test
+    fun `set video bitrate encodes type 101 and 32-bit bps`() {
+        assertBytes(
+            ControlMessage.SetVideoBitrate(850_000),
+            101,
+            0x00, 0x0c, 0xf8, 0x50
+        )
+    }
+
+    @Test
+    fun `request sync frame encodes single custom type 102 byte`() {
+        assertBytes(ControlMessage.RequestSyncFrame, 102)
+    }
+
+    @Test
+    fun `set video constraints encodes type 103 with maxSize maxFps and bitRate`() {
+        assertBytes(
+            ControlMessage.SetVideoConstraints(maxSize = 960, maxFps = 30, bitRate = 850_000),
+            103,
+            0x00, 0x00, 0x03, 0xc0,
+            0x00, 0x00, 0x00, 0x1e,
+            0x00, 0x0c, 0xf8, 0x50
+        )
+    }
+
     private fun ascii(text: String): IntArray = text.map { it.code }.toIntArray()
 
     private fun assertBytes(message: ControlMessage, vararg expected: Int) {

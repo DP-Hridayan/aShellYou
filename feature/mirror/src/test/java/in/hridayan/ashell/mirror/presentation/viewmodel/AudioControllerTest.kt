@@ -4,6 +4,7 @@ import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.mirror.domain.model.AudioCodec
 import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.AudioUnavailableReason
+import `in`.hridayan.ashell.mirror.domain.model.INTERNET_AUDIO_BIT_RATE
 import `in`.hridayan.ashell.mirror.domain.model.MirrorError
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
@@ -118,5 +119,19 @@ class AudioControllerTest {
             controller.onUnavailableNoticeShown()
             assertNull(controller.state.value.unavailableNotice)
         }
+    }
+
+    @Test
+    fun `internet adb uses lower opus bitrate to preserve video headroom`() = test {
+        qualityRepository.audioEnabled.value = true
+        val internetController = AudioController(
+            transport = ExternalDeviceTransport.INTERNET_ADB,
+            repository = repository,
+            qualityRepository = qualityRepository,
+            scope = backgroundScope,
+            restartSession = { restarts++ }
+        )
+        val options = internetController.applyToOptions(baseOptions, TargetDevice(sdkVersion = 34), viewer)
+        assertEquals(INTERNET_AUDIO_BIT_RATE, options.audioBitRate)
     }
 }

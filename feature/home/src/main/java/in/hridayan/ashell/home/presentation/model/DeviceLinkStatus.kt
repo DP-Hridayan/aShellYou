@@ -35,3 +35,12 @@ data class PortForwardCardStatus(
     val needsAttention: Boolean = false,
     val runningNames: List<String> = emptyList()
 )
+
+@Immutable
+data class InternetAdbCardStatus(
+    val link: DeviceLinkStatus = DeviceLinkStatus.Idle,
+    val isHosting: Boolean = false,
+    val transportLabel: String = "",
+    val hostSessionId: String = "",
+    val hostControllerName: String = ""
+)

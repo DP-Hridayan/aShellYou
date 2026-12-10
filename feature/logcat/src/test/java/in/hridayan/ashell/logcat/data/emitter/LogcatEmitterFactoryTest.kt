@@ -39,7 +39,8 @@ class LogcatEmitterFactoryTest {
     private val wireless = WifiAdbOwnLogcatEmitter(FakeExternalDeviceShell())
     private val otg = OtgLogcatEmitter(FakeExternalDeviceShell())
     private val wifiAdb = WifiAdbLogcatEmitter(FakeExternalDeviceShell())
-    private val factory = LogcatEmitterFactory(shizuku, root, wireless, otg, wifiAdb)
+    private val internetAdb = InternetAdbLogcatEmitter(FakeExternalDeviceShell())
+    private val factory = LogcatEmitterFactory(shizuku, root, wireless, otg, wifiAdb, internetAdb)
 
     @Test
     fun `forMode selects matching emitter for each supported mode`() {

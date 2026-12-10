@@ -1,7 +1,7 @@
 package `in`.hridayan.ashell.shell.file_browser.data.protocol
 
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.core.common.result.runQuietly
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible

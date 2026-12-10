@@ -1,6 +1,9 @@
 package `in`.hridayan.ashell.shell.common.domain.usecase
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbState
@@ -18,6 +21,7 @@ private class FakePackageRepository : PackageRepository {
     var localPackages = listOf(PackageInfo("com.local.app", false))
     var otgPackages = listOf(PackageInfo("com.otg.app", false))
     var wifiPackages = listOf(PackageInfo("com.wifi.app", false))
+    var internetPackages = listOf(PackageInfo("com.internet.app", false))
 
     override suspend fun getInstalledPackages(): List<PackageInfo> = localPackages
 
@@ -25,6 +29,7 @@ private class FakePackageRepository : PackageRepository {
         when (transport) {
             ExternalDeviceTransport.OTG -> otgPackages
             ExternalDeviceTransport.WIFI_ADB -> wifiPackages
+            ExternalDeviceTransport.INTERNET_ADB -> internetPackages
         }
 
     override suspend fun refreshPackages() = Unit
@@ -41,6 +46,7 @@ class ObserveShellPackagesUseCaseTest {
     private val otgStateFlow = MutableStateFlow<OtgState>(OtgState.Idle)
     private val wifiAdbStateFlow = MutableStateFlow<WifiAdbState>(WifiAdbState.Idle)
     private val wifiDeviceFlow = MutableStateFlow<WifiAdbDevice?>(null)
+    private val internetAdbStateFlow = MutableStateFlow<InternetAdbState>(InternetAdbState.Idle)
 
     @Test
     fun localModeEmitsLocalPackages() = runTest {
@@ -134,5 +140,32 @@ class ObserveShellPackagesUseCaseTest {
         ).first()
 
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun internetModeConnectedEmitsRemotePackagesAndDisconnectedEmitsEmptyList() = runTest {
+        shellModeFlow.value = ShellMode.INTERNET
+        internetAdbStateFlow.value = InternetAdbState.Idle
+
+        val disconnected = useCase(
+            shellMode = shellModeFlow,
+            otgState = otgStateFlow,
+            wifiAdbState = wifiAdbStateFlow,
+            wifiAdbCurrentDevice = wifiDeviceFlow,
+            internetAdbState = internetAdbStateFlow
+        ).first()
+        assertTrue(disconnected.isEmpty())
+
+        val remote = InternetAdbDevice(peerId = "PEER99", deviceName = "RemotePhone")
+        internetAdbStateFlow.value = InternetAdbState.Connected(remote, InternetAdbTransportMode.DIRECT_P2P_KCP)
+
+        val connected = useCase(
+            shellMode = shellModeFlow,
+            otgState = otgStateFlow,
+            wifiAdbState = wifiAdbStateFlow,
+            wifiAdbCurrentDevice = wifiDeviceFlow,
+            internetAdbState = internetAdbStateFlow
+        ).first()
+        assertEquals(fakeRepo.internetPackages, connected)
     }
 }

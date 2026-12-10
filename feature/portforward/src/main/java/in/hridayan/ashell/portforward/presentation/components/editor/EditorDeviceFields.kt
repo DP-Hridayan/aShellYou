@@ -163,6 +163,7 @@ fun EndpointValueField(
 private fun ExternalDeviceTransport.iconRes(): Int = when (this) {
     ExternalDeviceTransport.OTG -> R.drawable.ic_otg
     ExternalDeviceTransport.WIFI_ADB -> R.drawable.ic_wifi_settings
+    ExternalDeviceTransport.INTERNET_ADB -> R.drawable.ic_shield_lock
 }
 
 private fun DeviceEndpointType.shortLabelRes(): Int = when (this) {
@@ -194,4 +195,5 @@ fun DevicePreset.labelRes(): Int = when (this) {
 fun ExternalDeviceTransport.labelRes(): Int = when (this) {
     ExternalDeviceTransport.OTG -> R.string.port_forward_transport_usb
     ExternalDeviceTransport.WIFI_ADB -> R.string.port_forward_transport_wifi
+    ExternalDeviceTransport.INTERNET_ADB -> R.string.port_forward_transport_internet
 }

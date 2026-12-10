@@ -161,7 +161,7 @@ private fun handlePointerEvent(
         return
     }
     val messages = translator.translate(
-        samples = event.changes.map { it.toPointerSample() },
+        samples = event.changes.flatMap { it.toPointerSamples() },
         isMoveEvent = event.type == PointerEventType.Move,
         viewport = viewport
     )
@@ -182,13 +182,34 @@ private fun releaseActivePointers(
     if (!controlAvailable || viewport == null) translator.reset()
 }
 
+private fun PointerInputChange.toPointerSamples(): List<PointerSample> {
+    if (!previousPressed || historical.isEmpty()) return listOf(toPointerSample())
+    return buildList(historical.size + 1) {
+        for (h in historical) {
+            add(
+                PointerSample(
+                    id = id.value,
+                    x = h.position.x,
+                    y = h.position.y,
+                    pressure = pressure,
+                    pressed = true,
+                    wasPressed = true,
+                    eventTimeMs = h.uptimeMillis
+                )
+            )
+        }
+        add(toPointerSample())
+    }
+}
+
 private fun PointerInputChange.toPointerSample(): PointerSample = PointerSample(
     id = id.value,
     x = position.x,
     y = position.y,
     pressure = pressure,
     pressed = pressed,
-    wasPressed = previousPressed
+    wasPressed = previousPressed,
+    eventTimeMs = uptimeMillis
 )
 
 /** A released surface throws, and only the next surface matters by then. */

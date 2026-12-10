@@ -36,8 +36,10 @@ class QualityControllerTest {
     private val device = TargetDevice("serial", VideoSize(1440, 3200), 120)
     private var restarts = 0
 
-    private fun TestScope.controller() = QualityController(
-        transport = ExternalDeviceTransport.OTG,
+    private fun TestScope.controller(
+        transport: ExternalDeviceTransport = ExternalDeviceTransport.OTG
+    ) = QualityController(
+        transport = transport,
         repository = repository,
         qualityRepository = qualityRepository,
         resolver = QualityResolver(),
@@ -111,17 +113,47 @@ class QualityControllerTest {
     }
 
     @Test
-    fun `sustained drops offer a lower quality that one tap applies`() = test {
-        val controller = controller()
+    fun `sustained drops on usb manual offer one-tap switch to Auto`() = test {
+        qualityRepository.selections.value = QualitySelection(QualityMode.SHARP)
+        val controller = controller(ExternalDeviceTransport.OTG)
         controller.optionsForNextSession(device)
         repeat(5) { second -> repository.stats.value = struggling(second) }
 
         assertTrue(controller.state.value.isStruggleHintPending)
         controller.onStruggleHintShown()
-        controller.onLowerQuality()
+        controller.onSwitchToAuto()
 
-        assertEquals(QualityMode.BALANCED, qualityRepository.selections.value.mode)
+        assertEquals(QualityMode.AUTO, qualityRepository.selections.value.mode)
         assertEquals(1, restarts)
+    }
+
+    @Test
+    fun `sustained link struggle on wireless manual switches to Auto with Keep manual undo`() = test {
+        qualityRepository.selections.value = QualitySelection(QualityMode.SHARP)
+        val controller = controller(ExternalDeviceTransport.INTERNET_ADB)
+        assertEquals(false, controller.optionsForNextSession(device).isAdaptive)
+
+        repository.linkStruggling.value = true
+
+        assertEquals(QualityMode.AUTO, qualityRepository.selections.value.mode)
+        assertTrue(controller.state.value.autoSwitchNotice)
+        assertTrue(controller.state.value.canUndoAutoSwitch)
+        assertEquals(1, restarts)
+
+        controller.onAutoSwitchNoticeShown()
+        controller.onKeepManual()
+
+        assertEquals(QualityMode.SHARP, qualityRepository.selections.value.mode)
+        assertEquals(2, restarts)
+    }
+
+    @Test
+    fun `wifi and internet Auto enable adaptive mode while presets stay locked`() = test {
+        val wifiController = controller(ExternalDeviceTransport.WIFI_ADB)
+        assertTrue(wifiController.optionsForNextSession(device).isAdaptive)
+
+        qualityRepository.selections.value = QualitySelection(QualityMode.SHARP)
+        assertEquals(false, wifiController.optionsForNextSession(device).isAdaptive)
     }
 
     private fun struggling(second: Int) =
@@ -134,5 +166,21 @@ class QualityControllerTest {
         repository.stats.value = null
 
         assertNull(controller.state.value.stats)
+    }
+
+    @Test
+    fun `internet adb auto prefers H265 when viewer supports it`() = test {
+        val controller = QualityController(
+            transport = ExternalDeviceTransport.INTERNET_ADB,
+            repository = repository,
+            qualityRepository = qualityRepository,
+            resolver = QualityResolver(),
+            scope = backgroundScope,
+            restartSession = { restarts++ }
+        )
+
+        val options = controller.optionsForNextSession(device)
+
+        assertEquals(VideoCodec.H265, options.videoCodec)
     }
 }

@@ -13,7 +13,7 @@ Thanks to these translators and proofreaders, this project exists:
           <br />
           <sub><b>(DP-Hridayan)</b></sub></a>
         <br />
-        <sub><b>59353 words</b></sub>
+        <sub><b>61276 words</b></sub>
       </td>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/AY_Translator"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/15085871/medium/3a254014b133e0fc2d376c776aba8dbd.jpg" />
@@ -22,7 +22,7 @@ Thanks to these translators and proofreaders, this project exists:
           <br />
           <sub><b>(AY_Translator)</b></sub></a>
         <br />
-        <sub><b>34765 words</b></sub>
+        <sub><b>37471 words</b></sub>
       </td>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/mikropsoft"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/15972315/medium/23948a4df1f365f3bd7accc92c87bc4e.jpg" />
@@ -88,6 +88,13 @@ Thanks to these translators and proofreaders, this project exists:
         <sub><b>1857 words</b></sub>
       </td>
       <td align="center" valign="top">
+        <a href="https://crowdin.com/profile/acyzwy"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/18006087/medium/ac4915df9dc428edc0c5296e55d66651.png" />
+          <br />
+          <sub><b>acyzwy</b></sub></a>
+        <br />
+        <sub><b>1749 words</b></sub>
+      </td>
+      <td align="center" valign="top">
         <a href="https://crowdin.com/profile/Delorean12DMC"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/17500342/medium/43042e06180b7ad28a147a2b712623af.png" />
           <br />
           <sub><b>Steve Biehle</b></sub>
@@ -103,6 +110,8 @@ Thanks to these translators and proofreaders, this project exists:
         <br />
         <sub><b>887 words</b></sub>
       </td>
+    </tr>
+    <tr>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/solokot"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/12939368/medium/23417b511371f5884018368baa1de8f3.jpg" />
           <br />
@@ -110,8 +119,6 @@ Thanks to these translators and proofreaders, this project exists:
         <br />
         <sub><b>820 words</b></sub>
       </td>
-    </tr>
-    <tr>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/akmodzs"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/15723517/medium/c5a008dfa5c5058be7216c810ae1ccf1.jpg" />
           <br />
@@ -120,13 +127,6 @@ Thanks to these translators and proofreaders, this project exists:
           <sub><b>(akmodzs)</b></sub></a>
         <br />
         <sub><b>647 words</b></sub>
-      </td>
-      <td align="center" valign="top">
-        <a href="https://crowdin.com/profile/acyzwy"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/18006087/medium/ac4915df9dc428edc0c5296e55d66651.png" />
-          <br />
-          <sub><b>acyzwy</b></sub></a>
-        <br />
-        <sub><b>629 words</b></sub>
       </td>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/ru-tei"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/17196264/medium/0fc56e447148eb14a35b45b787149aaf.png" />

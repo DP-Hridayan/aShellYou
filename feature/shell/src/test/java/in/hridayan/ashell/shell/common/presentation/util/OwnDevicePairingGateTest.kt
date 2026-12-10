@@ -5,6 +5,48 @@ import org.junit.Test
 
 class OwnDevicePairingGateTest {
     @Test
+    fun `start pairing shows policy restricted before developer options and permissions`() {
+        assertEquals(
+            OwnDevicePairingAction.ShowPolicyRestricted,
+            OwnDevicePairingGate.resolveStartPairingAction(
+                hasNotificationAccess = false,
+                hasLocalNetworkAccess = false,
+                isWifiConnected = false,
+                isDebuggingRestricted = true,
+                isDeveloperOptionsEnabled = false
+            )
+        )
+    }
+
+    @Test
+    fun `start pairing shows developer options off when developer options disabled`() {
+        assertEquals(
+            OwnDevicePairingAction.ShowDeveloperOptionsOff,
+            OwnDevicePairingGate.resolveStartPairingAction(
+                hasNotificationAccess = true,
+                hasLocalNetworkAccess = true,
+                isWifiConnected = true,
+                isDebuggingRestricted = false,
+                isDeveloperOptionsEnabled = false
+            )
+        )
+    }
+
+    @Test
+    fun `start pairing shows developer options off even before notification and wifi checks`() {
+        assertEquals(
+            OwnDevicePairingAction.ShowDeveloperOptionsOff,
+            OwnDevicePairingGate.resolveStartPairingAction(
+                hasNotificationAccess = false,
+                hasLocalNetworkAccess = false,
+                isWifiConnected = false,
+                isDebuggingRestricted = false,
+                isDeveloperOptionsEnabled = false
+            )
+        )
+    }
+
+    @Test
     fun `start pairing prompts notification access before local network and wifi`() {
         assertEquals(
             OwnDevicePairingAction.PromptNotificationAccess,

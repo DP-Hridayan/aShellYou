@@ -51,7 +51,20 @@ internal class PlatformDecoder private constructor(private val caps: MediaCodecI
             preferred?.getCapabilitiesForType(mimeType)?.videoCapabilities?.let(::PlatformDecoder)
         }.getOrNull()
 
-        private fun MediaCodecInfo.isHardware(): Boolean =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isHardwareAccelerated
+        /** Returns true only when [mimeType] has a hardware-accelerated decoder on this device. */
+        fun hasHardwareDecoder(mimeType: String): Boolean = runCatching {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder &&
+                    info.isHardware() &&
+                    info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) }
+            }
+        }.getOrDefault(false)
+
+        private fun MediaCodecInfo.isHardware(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            isHardwareAccelerated
+        } else {
+            !name.startsWith("OMX.google.", ignoreCase = true) &&
+                !name.startsWith("c2.android.", ignoreCase = true)
+        }
     }
 }

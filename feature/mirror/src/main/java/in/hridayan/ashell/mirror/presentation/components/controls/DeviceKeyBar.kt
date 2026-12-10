@@ -1,5 +1,6 @@
 package `in`.hridayan.ashell.mirror.presentation.components.controls
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,9 +14,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ChangeHistory
 import androidx.compose.material.icons.rounded.CropSquare
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.HeadsetOff
-import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Screenshot
@@ -35,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -225,7 +224,7 @@ private fun ViewerKeys(
         onClick = onToggleAudio
     )
     KeyButton(
-        icon = Icons.Rounded.HighQuality,
+        iconRes = R.drawable.ic_video_settings,
         label = stringResource(R.string.video_quality),
         enabled = true,
         onClick = onOpenQuality
@@ -235,8 +234,15 @@ private fun ViewerKeys(
 @Composable
 private fun AudioToggleButton(audioEnabled: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(if (audioEnabled) R.string.audio_routing_on else R.string.audio_routing_off)
-    val icon = if (audioEnabled) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff
+    val iconRes = if (audioEnabled) R.drawable.ic_mobile_sound else R.drawable.ic_mobile_sound_off
     val hapticType = if (audioEnabled) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+    val iconContent: @Composable () -> Unit = {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
+        )
+    }
 
     TooltipContent(text = label) {
         if (audioEnabled) {
@@ -244,27 +250,17 @@ private fun AudioToggleButton(audioEnabled: Boolean, enabled: Boolean, onClick: 
                 onClick = withHaptic(hapticType, onClick),
                 enabled = enabled,
                 shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize())
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
-                )
-            }
+                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+                content = iconContent
+            )
         } else {
             IconButton(
                 onClick = withHaptic(hapticType, onClick),
                 enabled = enabled,
                 shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize())
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize)
-                )
-            }
+                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+                content = iconContent
+            )
         }
     }
 }
@@ -298,18 +294,46 @@ private fun KeyButton(
     onClick: () -> Unit,
     iconModifier: Modifier = Modifier
 ) {
+    KeyButton(label = label, enabled = enabled, onClick = onClick) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = iconModifier.size(IconButtonDefaults.extraSmallIconSize)
+        )
+    }
+}
+
+@Composable
+private fun KeyButton(
+    @DrawableRes iconRes: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    iconModifier: Modifier = Modifier
+) {
+    KeyButton(label = label, enabled = enabled, onClick = onClick) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            modifier = iconModifier.size(IconButtonDefaults.extraSmallIconSize)
+        )
+    }
+}
+
+@Composable
+private fun KeyButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    iconContent: @Composable () -> Unit
+) {
     TooltipContent(text = label) {
         IconButton(
             onClick = withHaptic(HapticFeedbackType.VirtualKey, onClick),
             enabled = enabled,
             shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize())
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = iconModifier.size(IconButtonDefaults.extraSmallIconSize)
-            )
-        }
+            modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+            content = { iconContent() }
+        )
     }
 }

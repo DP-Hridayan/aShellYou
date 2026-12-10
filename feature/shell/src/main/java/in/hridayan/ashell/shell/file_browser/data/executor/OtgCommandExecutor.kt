@@ -3,11 +3,11 @@ package `in`.hridayan.ashell.shell.file_browser.data.executor
 import android.util.Log
 import com.cgutman.adblib.AdbStream
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
+import `in`.hridayan.ashell.core.common.domain.sync.SyncSession
+import `in`.hridayan.ashell.core.common.domain.sync.SyncStat
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.AdblibSyncTransport
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncSession
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncStat
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

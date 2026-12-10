@@ -19,12 +19,14 @@ import javax.inject.Singleton
 @Singleton
 class DeviceChannels @Inject constructor(
     @param:Named(ExternalDeviceChannelNames.OTG) private val otg: ExternalDeviceChannel,
-    @param:Named(ExternalDeviceChannelNames.WIFI_ADB) private val wifiAdb: ExternalDeviceChannel
+    @param:Named(ExternalDeviceChannelNames.WIFI_ADB) private val wifiAdb: ExternalDeviceChannel,
+    @param:Named(ExternalDeviceChannelNames.INTERNET_ADB) private val internetAdb: ExternalDeviceChannel
 ) : ConnectedDevices {
 
     operator fun get(transport: ExternalDeviceTransport): ExternalDeviceChannel = when (transport) {
         ExternalDeviceTransport.OTG -> otg
         ExternalDeviceTransport.WIFI_ADB -> wifiAdb
+        ExternalDeviceTransport.INTERNET_ADB -> internetAdb
     }
 
     override fun state(transport: ExternalDeviceTransport): StateFlow<ExternalDeviceState> =

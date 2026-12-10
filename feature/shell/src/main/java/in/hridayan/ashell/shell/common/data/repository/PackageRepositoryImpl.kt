@@ -5,7 +5,10 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceShell
+import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceShellNames
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
@@ -29,17 +32,17 @@ class PackageRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Named("otg") private val otgShell: ExternalDeviceShell,
     @param:Named("wifiAdb") private val wifiAdbShell: ExternalDeviceShell,
+    @param:Named(ExternalDeviceShellNames.INTERNET_ADB) private val internetAdbShell: ExternalDeviceShell,
     private val remotePackageParser: RemotePackageParser
 ) : PackageRepository {
+
+    private data class TransportCache(val key: String, val packages: List<PackageInfo>)
 
     private val localMutex = Mutex()
     private var cachedPackages: List<PackageInfo>? = null
 
     private val remoteMutex = Mutex()
-    private var cachedOtgKey: String? = null
-    private var cachedOtgPackages: List<PackageInfo>? = null
-    private var cachedWifiKey: String? = null
-    private var cachedWifiPackages: List<PackageInfo>? = null
+    private val transportCaches = mutableMapOf<ExternalDeviceTransport, TransportCache>()
 
     override suspend fun getInstalledPackages(): List<PackageInfo> = localMutex.withLock {
         cachedPackages ?: loadPackages().also { cachedPackages = it }
@@ -56,63 +59,53 @@ class PackageRepositoryImpl @Inject constructor(
 
     override suspend fun refreshPackagesForTransport(transport: ExternalDeviceTransport) =
         remoteMutex.withLock {
-            when (transport) {
-                ExternalDeviceTransport.OTG -> {
-                    cachedOtgKey = null
-                    cachedOtgPackages = null
-                }
-
-                ExternalDeviceTransport.WIFI_ADB -> {
-                    cachedWifiKey = null
-                    cachedWifiPackages = null
-                }
-            }
+            transportCaches.remove(transport)
             getPackagesForTransportLocked(transport)
             Unit
         }
 
     private suspend fun getPackagesForTransportLocked(transport: ExternalDeviceTransport): List<PackageInfo> {
         val deviceKey = currentDeviceKey(transport) ?: return emptyList()
-
-        return when (transport) {
-            ExternalDeviceTransport.OTG -> {
-                if (cachedOtgKey == deviceKey && cachedOtgPackages != null) {
-                    cachedOtgPackages.orEmpty()
-                } else {
-                    val packages = fetchRemotePackages(otgShell)
-                    if (packages.isNotEmpty()) {
-                        cachedOtgKey = deviceKey
-                        cachedOtgPackages = packages
-                    }
-                    packages
-                }
-            }
-
-            ExternalDeviceTransport.WIFI_ADB -> {
-                if (cachedWifiKey == deviceKey && cachedWifiPackages != null) {
-                    cachedWifiPackages.orEmpty()
-                } else {
-                    val packages = fetchRemotePackages(wifiAdbShell)
-                    if (packages.isNotEmpty()) {
-                        cachedWifiKey = deviceKey
-                        cachedWifiPackages = packages
-                    }
-                    packages
-                }
-            }
+        val existing = transportCaches[transport]
+        if (existing != null && existing.key == deviceKey) {
+            return existing.packages
         }
+        val shell = shellFor(transport)
+        val packages = fetchRemotePackages(shell)
+        if (packages.isNotEmpty()) {
+            transportCaches[transport] = TransportCache(deviceKey, packages)
+        }
+        return packages
+    }
+
+    private fun shellFor(transport: ExternalDeviceTransport): ExternalDeviceShell = when (transport) {
+        ExternalDeviceTransport.OTG -> otgShell
+        ExternalDeviceTransport.WIFI_ADB -> wifiAdbShell
+        ExternalDeviceTransport.INTERNET_ADB -> internetAdbShell
     }
 
     private fun currentDeviceKey(transport: ExternalDeviceTransport): String? = when (transport) {
-        ExternalDeviceTransport.OTG -> {
-            val state = OtgConnection.currentState
-            if (state is OtgState.Connected && otgShell.isConnected) state.deviceName else null
-        }
+        ExternalDeviceTransport.OTG -> otgDeviceKey()
+        ExternalDeviceTransport.WIFI_ADB -> wifiDeviceKey()
+        ExternalDeviceTransport.INTERNET_ADB -> internetDeviceKey()
+    }
 
-        ExternalDeviceTransport.WIFI_ADB -> {
-            val device = WifiAdbConnection.currentDevice.value
-            if (device != null && !device.isOwnDevice && wifiAdbShell.isConnected) device.id else null
-        }
+    private fun otgDeviceKey(): String? {
+        val state = OtgConnection.currentState
+        return if (state is OtgState.Connected && otgShell.isConnected) state.deviceName else null
+    }
+
+    private fun wifiDeviceKey(): String? {
+        val device = WifiAdbConnection.currentDevice.value
+        val valid = device != null && !device.isOwnDevice && wifiAdbShell.isConnected
+        return if (valid) device.id else null
+    }
+
+    private fun internetDeviceKey(): String? {
+        val device = InternetAdbConnection.currentDevice.value
+        val connected = InternetAdbConnection.currentState is InternetAdbState.Connected &&
+            internetAdbShell.isConnected
+        return if (connected && device != null) device.serialNumber ?: device.peerId else null
     }
 
     private suspend fun fetchRemotePackages(shell: ExternalDeviceShell): List<PackageInfo> =

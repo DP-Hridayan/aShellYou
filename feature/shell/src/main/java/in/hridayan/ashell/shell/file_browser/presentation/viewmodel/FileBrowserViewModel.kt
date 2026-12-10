@@ -9,6 +9,7 @@ import `in`.hridayan.ashell.core.common.domain.model.AdbFileBrowserConnectionMod
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbDevice
+import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
 import `in`.hridayan.ashell.core.common.domain.repository.OtgRepository
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.file_browser.data.executor.OtgCommandExecutor
@@ -30,6 +31,7 @@ import `in`.hridayan.ashell.shell.file_browser.domain.usecase.PasteFilesUseCase
 import `in`.hridayan.ashell.shell.file_browser.domain.util.RemotePaths
 import `in`.hridayan.ashell.shell.file_browser.presentation.model.FileBrowserEvent
 import `in`.hridayan.ashell.shell.file_browser.presentation.model.FileBrowserState
+import `in`.hridayan.ashell.shell.internetadbshell.data.executor.InternetAdbCommandExecutor
 import `in`.hridayan.ashell.shell.wifi_adb_shell.data.repository.WifiAdbRepositoryImpl
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -52,7 +54,9 @@ class FileBrowserViewModel @Inject constructor(
     private val repository: FileBrowserRepository,
     private val wifiAdbRepository: WifiAdbRepository,
     private val otgRepository: OtgRepository,
+    private val internetAdbRepository: InternetAdbRepository,
     private val otgExecutor: OtgCommandExecutor,
+    private val internetAdbExecutor: InternetAdbCommandExecutor,
     private val pasteFiles: PasteFilesUseCase
 ) : ViewModel() {
 
@@ -107,6 +111,11 @@ class FileBrowserViewModel @Inject constructor(
                 Log.d(TAG, "Setting connection mode: WIFI")
                 repoImpl?.resetToWifiExecutor()
                 lastConnectedDevice = wifiAdbRepository.getCurrentDevice()
+            }
+
+            AdbFileBrowserConnectionMode.INTERNET_ADB -> {
+                Log.d(TAG, "Setting connection mode: INTERNET_ADB")
+                repoImpl?.setExecutor(internetAdbExecutor)
             }
         }
 
@@ -195,6 +204,30 @@ class FileBrowserViewModel @Inject constructor(
         when (connectionMode) {
             AdbFileBrowserConnectionMode.WIFI_ADB -> performWifiReconnect()
             AdbFileBrowserConnectionMode.OTG_ADB -> performOtgReconnect()
+            AdbFileBrowserConnectionMode.INTERNET_ADB -> performInternetReconnect()
+        }
+    }
+
+    private fun performInternetReconnect() {
+        val peerId = internetAdbRepository.currentDevice.value?.peerId
+        if (peerId == null) {
+            _state.value = _state.value.copy(isLoading = false)
+            viewModelScope.launch {
+                _events.emit(FileBrowserEvent.ShowToast(R.string.internet_adb_err_peer_offline))
+            }
+            return
+        }
+        viewModelScope.launch {
+            internetAdbRepository.reconnectTrustedDevice(peerId).fold(
+                onSuccess = {
+                    _events.emit(FileBrowserEvent.ShowToast(R.string.fb_reconnected_successfully))
+                    refresh()
+                },
+                onFailure = {
+                    _state.value = _state.value.copy(isLoading = false)
+                    _events.emit(FileBrowserEvent.ShowToast(R.string.internet_adb_err_peer_offline))
+                }
+            )
         }
     }
 

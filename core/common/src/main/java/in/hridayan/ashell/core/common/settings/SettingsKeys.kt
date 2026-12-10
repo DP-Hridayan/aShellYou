@@ -235,6 +235,20 @@ sealed class SettingsKeys<out T>(
     data object AiCloudProvider : SettingsKeys<String>("AI_CLOUD_PROVIDER", "")
     data object AiThinkingLevel : SettingsKeys<String>("AI_THINKING_LEVEL", "auto")
 
+    data object InternetAdbAutoReconnect : SettingsKeys<Boolean>("INTERNET_ADB_AUTO_RECONNECT", true)
+    data object InternetAdbHostTcpIpOptIn : SettingsKeys<Boolean>("INTERNET_ADB_HOST_TCPIP_OPT_IN", false)
+    data object InternetAdbPreferDirectP2p : SettingsKeys<Boolean>("INTERNET_ADB_PREFER_DIRECT_P2P", true)
+    data object MirrorAudioInternet : SettingsKeys<Boolean>("MIRROR_AUDIO_INTERNET", false)
+
+    data object MirrorResolutionInternet : SettingsKeys<Int>("MIRROR_RESOLUTION_INTERNET", -1)
+    data object MirrorFrameRateInternet : SettingsKeys<Int>("MIRROR_FRAME_RATE_INTERNET", 0)
+    data object MirrorBitrateInternet : SettingsKeys<Int>("MIRROR_BITRATE_INTERNET", 0)
+
+    data object MirrorCodecInternet : SettingsKeys<String>("MIRROR_CODEC_INTERNET", "h264")
+    data object MirrorQualityInternet : SettingsKeys<String>("MIRROR_QUALITY_INTERNET", "auto")
+    data object InternetAdbRelayUrl : SettingsKeys<String>("INTERNET_ADB_RELAY_URL", "wss://relay.ashellyou.com/ws")
+    data object InternetAdbCustomRelayHistory : SettingsKeys<String>("INTERNET_ADB_CUSTOM_RELAY_HISTORY", "")
+
 
     companion object {
         /**

@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.mirror.presentation.viewmodel
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.mirror.domain.model.AudioStatus
 import `in`.hridayan.ashell.mirror.domain.model.ControlMessage
+import `in`.hridayan.ashell.mirror.domain.model.LiveVideoProfile
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorState
 import `in`.hridayan.ashell.mirror.domain.model.StreamStats
@@ -20,6 +21,8 @@ internal class FakeMirrorRepository : MirrorRepository {
     override val state = MutableStateFlow<MirrorState>(MirrorState.Idle)
     override val audioStatus = MutableStateFlow<AudioStatus>(AudioStatus.Off)
     override val stats = MutableStateFlow<StreamStats?>(null)
+    override val liveVideoProfile = MutableStateFlow<LiveVideoProfile?>(null)
+    override val linkStruggling = MutableStateFlow(false)
 
     override suspend fun run(transport: ExternalDeviceTransport, options: suspend (TargetDevice) -> MirrorOptions) =
         Unit

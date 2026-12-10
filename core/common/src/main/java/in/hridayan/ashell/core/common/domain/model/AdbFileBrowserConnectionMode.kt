@@ -7,5 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class AdbFileBrowserConnectionMode {
     WIFI_ADB,
-    OTG_ADB
+    OTG_ADB,
+    INTERNET_ADB
 }

@@ -1,6 +1,6 @@
 package `in`.hridayan.ashell.shell.file_browser.data.executor
 
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncStat
+import `in`.hridayan.ashell.core.common.domain.sync.SyncStat
 import java.io.InputStream
 import java.io.OutputStream
 

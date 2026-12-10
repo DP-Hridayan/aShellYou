@@ -46,22 +46,46 @@ data class AudioBufferProfile(
     val maxRateOffset: Double = USB_MAX_RATE_OFFSET
 ) {
     companion object {
+        private const val INTERNET_TARGET_BUFFER_MS = 180
+        private const val INTERNET_MAX_BUFFER_MS = 420
+        private const val INTERNET_PREROLL_TIMEOUT_MS = 180L
+        private const val INTERNET_OUTPUT_BUFFER_MS = 260
+
         fun forTransport(transport: ExternalDeviceTransport): AudioBufferProfile = when (transport) {
             ExternalDeviceTransport.OTG -> AudioBufferProfile()
-            ExternalDeviceTransport.WIFI_ADB -> AudioBufferProfile(
+            ExternalDeviceTransport.WIFI_ADB -> networkedProfile(
                 targetBufferMs = WIFI_TARGET_BUFFER_MS,
                 maxBufferMs = WIFI_MAX_BUFFER_MS,
-                initialExtraBufferMs = WIFI_INITIAL_EXTRA_BUFFER_MS,
-                silencePauseMs = WIFI_SILENCE_PAUSE_MS,
                 prerollTimeoutMs = WIFI_PREROLL_TIMEOUT_MS,
-                outputBufferMs = WIFI_OUTPUT_BUFFER_MS,
-                lowLatencyMode = false,
-                emaWindow = WIFI_EMA_WINDOW,
-                engageThresholdMs = WIFI_ENGAGE_THRESHOLD_MS,
-                disengageThresholdMs = WIFI_DISENGAGE_THRESHOLD_MS,
-                compensationHorizonSeconds = WIFI_COMPENSATION_HORIZON_SECONDS,
-                maxRateOffset = WIFI_MAX_RATE_OFFSET
+                outputBufferMs = WIFI_OUTPUT_BUFFER_MS
+            )
+
+            ExternalDeviceTransport.INTERNET_ADB -> networkedProfile(
+                targetBufferMs = INTERNET_TARGET_BUFFER_MS,
+                maxBufferMs = INTERNET_MAX_BUFFER_MS,
+                prerollTimeoutMs = INTERNET_PREROLL_TIMEOUT_MS,
+                outputBufferMs = INTERNET_OUTPUT_BUFFER_MS
             )
         }
+
+        private fun networkedProfile(
+            targetBufferMs: Int,
+            maxBufferMs: Int,
+            prerollTimeoutMs: Long,
+            outputBufferMs: Int
+        ): AudioBufferProfile = AudioBufferProfile(
+            targetBufferMs = targetBufferMs,
+            maxBufferMs = maxBufferMs,
+            initialExtraBufferMs = WIFI_INITIAL_EXTRA_BUFFER_MS,
+            silencePauseMs = WIFI_SILENCE_PAUSE_MS,
+            prerollTimeoutMs = prerollTimeoutMs,
+            outputBufferMs = outputBufferMs,
+            lowLatencyMode = false,
+            emaWindow = WIFI_EMA_WINDOW,
+            engageThresholdMs = WIFI_ENGAGE_THRESHOLD_MS,
+            disengageThresholdMs = WIFI_DISENGAGE_THRESHOLD_MS,
+            compensationHorizonSeconds = WIFI_COMPENSATION_HORIZON_SECONDS,
+            maxRateOffset = WIFI_MAX_RATE_OFFSET
+        )
     }
 }

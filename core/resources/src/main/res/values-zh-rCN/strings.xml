@@ -51,16 +51,16 @@
     <string name="add_api_key" comment="Button label in AI settings to input a custom LLM provider API key">添加 API 密钥</string>
     <string name="add_command" comment="Button label to create and save a new command snippet to database">添加命令</string>
     <string name="add_new_item" comment="Generic button label to add a new list entry">添加新项目</string>
-    <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">添加配置文件</string>
+    <string name="add_profile" comment="Button in the logcat filter sheet that opens the editor to create a new filter profile">添加配置</string>
     <string name="additional_settings" comment="Category header in app settings">更多设置</string>
     <string name="agent_full_output_title" comment="Dialog title when inspecting full untruncated tool output in AI chat">工具输出</string>
-    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">Running %1$s…</string>
+    <string name="agent_running_tool" comment="Inline status label while the AI agent is executing a tool. %1$s is the tool name">正在运行 %1$s……</string>
     <string name="agent_skills" comment="Category header in AI settings for agent skills toggles">Agent 技能</string>
-    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Thinking…</string>
-    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">&lt;1秒的思维模式</string>
-    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">%1$ds的思维方式</string>
-    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">思想进程</string>
-    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">完整查看</string>
+    <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">思考中……</string>
+    <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">思考用时 &lt;1 秒</string>
+    <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">思考用时 %1$d 秒</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">思考过程</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">查看完整内容</string>
     <string name="ai_agent_shortcut">AI Agent</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Agent</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">缓存时长</string>
@@ -86,18 +86,18 @@
     <string name="all">全部</string>
     <string name="all_data" comment="Option in backup selector to include full app database, settings, and chat history">所有数据</string>
     <string name="all_log_levels" comment="Logcat filter profile description when the profile does not restrict log levels">所有级别</string>
-    <string name="all_log_levels_except" comment="%1$s = comma-separated log level names, e.g. Verbose, Debug. Logcat filter profile description for a profile that hides those levels">除 %1$s</string>
+    <string name="all_log_levels_except" comment="%1$s = comma-separated log level names, e.g. Verbose, Debug. Logcat filter profile description for a profile that hides those levels">除 %1$s 外的全部</string>
     <string name="allow" comment="Button that asks Android for a permission, or allows a risky option">允许</string>
     <string name="allow_usb_access" comment="Button label that re-shows the system prompt asking the user to allow the app to use the attached USB device">允许 USB 访问</string>
     <string name="allow_usb_access_message" comment="Status shown when the target device was detected over USB but the system permission to use it has not been granted yet">允许 USB 访问以继续</string>
-    <string name="allowed" comment="Status of a permission that is granted">允许的</string>
+    <string name="allowed" comment="Status of a permission that is granted">已允许</string>
     <string name="already_connected" comment="Status message in wireless ADB setup screen indicating device is already connected">已连接</string>
     <string name="already_latest_version" comment="In-app updater message when user is running the most recent version of aShellYou">您正在使用最新版本</string>
     <string name="always_allow_base" comment="Permission rule option in AI chat: automatically approve commands sharing the base executable name">始终允许基础命令</string>
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">始终允许精确命令</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">分析</string>
     <string name="analysis_failed">分析失败</string>
-    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17限制系统应用程序直接非root pm 卸载。 aShell 你包括一个内置的工作，因此pm 卸载，cmd包卸载，adb 卸载继续在Shizuku、TCP/IP、Wi-Fi ADB和OTG上工作。 随时使用 cmd 软件包安装存在，还原任何已删除的系统应用。像Pm 隐藏这样的传统命令仍然需要 root (使用pm disable-user --user 0 代替)。</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 限制了对系统应用直接执行非 root 的 pm uninstall。aShell You 内置了变通方案，使 pm uninstall、cmd package uninstall 和 adb uninstall 在 Shizuku、TCP/IP、Wi-Fi ADB 和 OTG 中继续可用。可随时通过 cmd package install-existing 恢复任何已移除的系统应用。pm hide 等旧版命令仍需要 root（请改用 pm disable-user --user 0）。</string>
     <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB 通知</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API 密钥</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API 密钥已保存</string>
@@ -114,9 +114,12 @@
     <string name="apply">应用</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">应用于所有 (%1$d 剩余)</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">构件 ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">打开设备音频</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">关闭设备音频</string>
     <string name="authenticate" comment="Group header for authentication settings">身份验证</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">身份验证超时</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">自动</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">自动(推荐)</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">自动备份</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">备份内容</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">备份文件夹</string>
@@ -149,14 +152,14 @@
     <string name="balanced" comment="Video quality level between Saver and Sharp">平衡</string>
     <string name="baseband_version" comment="Device info field label showing modem/baseband firmware version">基带</string>
     <string name="basic_shell" comment="Execution mode option: run standard non-rooted, non-Shizuku shell commands">普通终端</string>
-    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] 基本shell 运行在应用程序沙箱中，无法运行软件包管理器命令。切换到Shizuku、Local TCP/IP、Wi-Fi ADB或根模式。</string>
+    <string name="basic_shell_pm_permission_hint" comment="Informational hint appended when pm fails due to permissions in Basic shell mode">[aShellYou] 基础 shell 在应用沙盒内运行，无法运行包管理器命令。请切换到 Shizuku、本地 TCP/IP、Wi-Fi ADB 或 Root 模式。</string>
     <string name="battery_level" comment="Device info card label displaying current battery charge percentage">电池</string>
     <string name="battery_saver" comment="Device system battery saver mode label">省电模式</string>
     <string name="behavior" comment="Settings category title for application behavior preferences">行为</string>
     <string name="biometric_prompt_description" comment="Description for the biometric authentication prompt">确认您的屏幕锁以继续</string>
     <string name="biometric_prompt_title" comment="Title for the biometric authentication prompt">解锁 aShellYou</string>
     <string name="biometrics_disabled_msg" comment="Toast message when biometric data is removed from device settings">应用生物识别已禁用：生物识别数据已从设备中移除。</string>
-    <string name="bitrate" comment="Section title in the video quality sheet for the video's data rate">位速率</string>
+    <string name="bitrate" comment="Section title in the video quality sheet for the video's data rate">比特率</string>
     <string name="block" comment="Action button to block execution or permissions">阻止</string>
     <string name="bookmark_limit_reached" comment="Warning toast when bookmark count hits maximum allowed threshold">书签达到设定数量，移除部分书签后再尝试添加</string>
     <string name="bookmarks" comment="Screen title and tab label for saved ADB command bookmarks">书签</string>
@@ -219,9 +222,9 @@
     <string name="cmd_unlock_ability_title" comment="Predefined fastboot command title: check unlock ability">解锁能力</string>
     <string name="code_pair_instruction" comment="Instructional text in Wireless Debugging pairing dialog directing user to open Wireless Debugging menu on target device">在目标设备上打开“无线调试”，然后点击配对码的“配对设备”</string>
     <string name="codec" comment="Section title in the video quality sheet for the video compression format, such as H.264">编解码器</string>
-    <string name="codec_fallback" comment="Message after the other device failed to encode the chosen codec. %1$s is a codec name such as H.265">此设备不能编码 %1$s，所以H.264 被使用</string>
+    <string name="codec_fallback" comment="Message after the other device failed to encode the chosen codec. %1$s is a codec name such as H.265">此设备无法编码 %1$s，因此使用 H.264</string>
     <string name="collapse" comment="Action button label to collapse an expanded card or section">折叠</string>
-    <string name="collapse_panel_on_click" comment="Title for the switch option in Quick Settings tile builder that collapses the QS notification shade when clicked">折叠快速设置</string>
+    <string name="collapse_panel_on_click" comment="Title for the switch option in Quick Settings tile builder that collapses the QS notification shade when clicked">收起快捷设置</string>
     <string name="color_preview_error_occurred" comment="Sample text in theme preview representing error state">发生错误</string>
     <string name="color_preview_high_elevation" comment="Sample label in theme editor showing high elevation surface color (Dialogs)">高海拔（对话框）</string>
     <string name="color_preview_highest_elevation" comment="Sample label in theme editor showing highest elevation surface color (Bottom Sheet)">最高海拔（底部动作条）</string>
@@ -279,17 +282,17 @@
     <string name="command_not_found" comment="Terminal error text when executed command executable is not present in PATH">找不到命令！</string>
     <string name="command_title" comment="Dialog/screen header for ADB command entry form">输入 ADB 命令</string>
     <string name="commands" comment="Screen title and tab label for saved ADB command templates">命令</string>
-    <string name="community_and_support" comment="Category header for community and documentation links in feature guides">Community &amp; Support</string>
+    <string name="community_and_support" comment="Category header for community and documentation links in feature guides">社区 &amp; 支持</string>
     <string name="configuration" comment="Section group title in logs and configuration screen">配置</string>
     <string name="configure_save_directory" comment="Setting button label to choose folder for saving terminal output files">配置输出保存目录</string>
     <string name="confirm">确定</string>
     <string name="confirm_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting all saved bookmarks">警告！此操作不可逆
 你确定要删除所有书签吗？</string>
-    <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">您将要用 %1$s 刷入 %2$s。此操作不能撤消。</string>
-    <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">确认自定义分区 Flash</string>
+    <string name="confirm_custom_partition_flash_message" comment="Confirmation dialog message warning the user before flashing a custom partition. %1$s is the partition name, %2$s is the file name">你即将使用 %2$s 刷写 %1$s。此操作无法撤销。</string>
+    <string name="confirm_custom_partition_flash_title" comment="Confirmation dialog title before flashing a custom partition">确认刷写自定义分区</string>
     <string name="confirm_delete" comment="Dialog title for confirming deletion of items">确认删除</string>
     <string name="confirm_delete_custom_font" comment="Confirmation dialog message before removing an imported custom font. %1$s = font display name">您确定要移除“%1$s”吗？如果当前正在使用，应用将恢复为系统字体。</string>
-    <string name="confirm_high_risk_flash_title" comment="Confirmation dialog title before flashing a high-risk partition such as super, vbmeta, or userdata">确认高风险闪光灯</string>
+    <string name="confirm_high_risk_flash_title" comment="Confirmation dialog title before flashing a high-risk partition such as super, vbmeta, or userdata">确认高风险刷写</string>
     <string name="confirm_multiple_bookmarks_delete_message" comment="Warning message prompt in confirmation dialog before deleting multiple selected saved bookmarks">警告！此操作不可逆
 你确定要删除这 %1$d 个选定的书签吗？</string>
     <string name="confirm_single_bookmark_delete_message" comment="Warning message prompt in confirmation dialog before deleting a single saved bookmark">警告！此操作不可逆
@@ -306,7 +309,7 @@
     <string name="connected" comment="Status badge showing device is successfully connected over ADB">已连接</string>
     <string name="connected_device" comment="Header title for the currently active ADB target device information card">已连接的设备</string>
     <string name="connecting" comment="Progress status text shown while establishing ADB connection">正在连接……</string>
-    <string name="connection_and_shell" comment="Category header for connection and shell guides">Connection &amp; Shell</string>
+    <string name="connection_and_shell" comment="Category header for connection and shell guides">连接 &amp; Shell</string>
     <string name="connection_error" comment="Toast notification or dialog title for ADB network connection errors">连接错误</string>
     <string name="connection_failed" comment="Status banner or toast when ADB connection attempt fails">连接失败</string>
     <string name="connection_lost" comment="Dialog title shown when ADB Wireless Debugging connection is unexpectedly disconnected">连接丢失</string>
@@ -328,15 +331,15 @@
     <string name="create_new_tile" comment="Screen header or button label to add a new custom Quick Settings tile">创建新瓷贴</string>
     <string name="create_with_ai" comment="Action button in tile editor to generate an ADB command tile using AI assistant">使用 AI 创建</string>
     <string name="critical">严重</string>
-    <string name="critical_partition_ack" comment="Checkbox label where the user acknowledges the risk of flashing a critical partition">我知道这种分区的闪烁很有可能永久碎片设备。</string>
-    <string name="critical_partition_warning" comment="Warning banner shown when a user types a critical bootloader or hardware partition">高风险分区。刷入错误的图像可能会永久硬砖您的设备。</string>
+    <string name="critical_partition_ack" comment="Checkbox label where the user acknowledges the risk of flashing a critical partition">我已知晓刷写此分区存在导致设备永久变砖的高风险。</string>
+    <string name="critical_partition_warning" comment="Warning banner shown when a user types a critical bootloader or hardware partition">高风险分区。刷入错误的镜像可能导致设备永久硬砖。</string>
     <string name="crowdin_contribution_msg" comment="Description card in About screen linking to Crowdin translation portal">访问我们的 Crowdin 翻译平台进行贡献</string>
     <string name="current_version" comment="About screen card label showing installed application version number">当前版本</string>
     <string name="custom" comment="Dropdown entry that lets the user type a value instead of picking a preset">自定义……</string>
-    <string name="custom_partition_hint" comment="Placeholder text for entering a custom partition name in fastboot">例如：产品 odm, boot_a</string>
+    <string name="custom_partition_hint" comment="Placeholder text for entering a custom partition name in fastboot">例如：product, odm, boot_a</string>
     <string name="custom_partition_invalid_format" comment="Error message when custom partition name contains invalid characters">只允许字母、数字、连字符和下划线</string>
     <string name="custom_partition_name" comment="Field label for custom partition input in fastboot flash sheet">自定义分区名称</string>
-    <string name="custom_partition_switch_to_common" comment="Button label to switch back from custom partition input to common partitions list">从共同分区中选择</string>
+    <string name="custom_partition_switch_to_common" comment="Button label to switch back from custom partition input to common partitions list">从常见分区中选择</string>
     <string name="custom_partition_too_long" comment="Error message when custom partition name exceeds maximum character limit">分区名称不能超过 64 个字符</string>
     <string name="custom_partition_warning_desc" comment="Warning message explaining the risk of flashing custom partitions in fastboot">刷入错误的分区可能会使您的设备无法启动。请确保您知道您的设备的确切分区表。</string>
     <string name="custom_ui_scale" comment="Settings preference title for adjusting custom UI interface scaling percentage">自定义 UI 缩放</string>
@@ -351,7 +354,7 @@
     <string name="database_modification" comment="Title for the database skill toggle in AI settings">数据库修改</string>
     <string name="databases_only" comment="Option in backup content selector to include database files only">仅数据库</string>
     <string name="days" comments="Days as in number of days">天</string>
-    <string name="debug" comment="Android log level name, shown in logcat filters">Debug</string>
+    <string name="debug" comment="Android log level name, shown in logcat filters">调试</string>
     <string name="default_folder" comment="Default folder location label in file manager settings">重置目录</string>
     <string name="default_language" comment="Setting preference label for selecting application language">默认语言</string>
     <string name="delete">删除</string>
@@ -362,7 +365,7 @@
     <string name="delete_items_message" comment="%1$d = number of selected items">您确定要删除所选的 %1$d 项吗？</string>
     <string name="delete_items_title" comment="%1$d = number of items">删除 %1$d 项吗？</string>
     <string name="delete_message" comment="%1$s = file or folder name">您确定要删除 \"%1$s \"吗？</string>
-    <string name="delete_profile" comment="Title of the confirmation dialog shown before deleting a logcat filter profile">删除配置文件？</string>
+    <string name="delete_profile" comment="Title of the confirmation dialog shown before deleting a logcat filter profile">删除配置？</string>
     <string name="delete_title" comment="%1$s = file or folder name">删除 %1$s？</string>
     <string name="des_about" comment="Subtitle description for About section in settings menu">贡献者和支持</string>
     <string name="des_active_provider" comment="Settings item description explaining that AI features use the selected provider">AI 功能使用此提供商</string>
@@ -427,7 +430,7 @@
     <string name="des_logs_and_configuration" comment="Description under Logs &amp; Configuration item in main settings menu">查看崩溃日志和导出诊断配置</string>
     <string name="des_look_and_feel" comment="Subtitle description for Look &amp; Feel item in settings menu">莫奈取色，暗色主题以及语言设置</string>
     <string name="des_models" comment="Status text under AI models setting when no model is active">未选择模型</string>
-    <string name="des_no_filter_profiles" comment="Body of the empty state in the logcat filter sheet, shown when no filter profiles have been created">添加一个配置文件来选择显示哪些日志。如果没有选择任何配置文件，则显示每个日志。</string>
+    <string name="des_no_filter_profiles" comment="Body of the empty state in the logcat filter sheet, shown when no filter profiles have been created">添加配置以选择显示哪些日志。未选择配置时，将显示所有日志。</string>
     <string name="des_override_bookmarks" comment="Warning description under Override maximum bookmarks limit setting">若启用后添加了大量书签，可能会导致性能问题！低端设备应保持关闭</string>
     <string name="des_packages" comment="Description explaining that this skill allows the AI to query installed packages">允许 AI Agent 查询已安装的软件包和应用数据</string>
     <string name="des_pair_another_device" comment="Subtitle description under Pair another device option">配对另一个目标设备</string>
@@ -524,7 +527,7 @@
     <string name="dynamic_colors" comment="Settings preference title for Android Material You wallpaper color palette">动态颜色</string>
     <string name="edit">编辑</string>
     <string name="edit_command" comment="Dialog header for editing a saved ADB command snippet">编辑命令</string>
-    <string name="edit_profile" comment="Title of the screen that edits an existing logcat filter profile">编辑配置文件</string>
+    <string name="edit_profile" comment="Title of the screen that edits an existing logcat filter profile">编辑配置</string>
     <string name="edit_theme_title" comment="%1$s = theme name">编辑主题：%1$s</string>
     <string name="edit_tile" comment="Screen title for modifying a Quick Settings tile configuration">编辑磁贴</string>
     <string name="empty_folder" comment="Placeholder text in file browser when current folder contains no files">此文件夹为空</string>
@@ -574,7 +577,7 @@
     <string name="failed_to_download_file" comment="Error shown when downloading a file from the connected device fails and the device gave no reason">下载文件失败</string>
     <string name="failed_to_open_usb_connection" comment="Error toast when USB OTG connection fails">无法打开 USB 连接。是否启用 USB 调试？</string>
     <string name="failed_to_upload_file" comment="Error shown when uploading a file to the connected device fails and the device gave no reason">上传文件失败</string>
-    <string name="faqs" comment="Title for FAQs and troubleshooting feature guide">FAQs &amp; Troubleshooting</string>
+    <string name="faqs" comment="Title for FAQs and troubleshooting feature guide">常见问题 &amp; 疑难解答</string>
     <string name="fastboot_and_recovery" comment="Navigation menu item for Fastboot and Recovery tools screen">Fastboot &amp; Recovery 工具</string>
     <string name="fastboot_coming_soon" comment="Placeholder text for upcoming fastboot features">即将推出</string>
     <string name="fastboot_command_console" comment="Tab header for fastboot CLI console input/output">命令控制台</string>
@@ -584,7 +587,7 @@
     <string name="fastboot_quick_actions" comment="Section header for predefined quick fastboot action buttons">快速操作</string>
     <string name="fastboot_summary" comment="Feature description card text for Fastboot OTG mode">通过 OTG 连接 fastboot 模式下的设备</string>
     <string name="fastboot_variable_explorer" comment="Tab title for Fastboot variable query screen">变量浏览器</string>
-    <string name="fatal" comment="Android log level name for the most severe level, shown in logcat filters">Fatal</string>
+    <string name="fatal" comment="Android log level name for the most severe level, shown in logcat filters">致命</string>
     <string name="fb_all_operations_cancelled" comment="Notification toast when all file browser queue operations are cancelled">所有操作已取消</string>
     <string name="fb_cannot_paste_into_selected" comment="Error toast in file browser when target paste item is a file instead of a folder">无法粘贴到所选文件夹</string>
     <string name="fb_command_failed_status" comment="%1$d = numeric exit status of a shell command on the connected device. Shown when the command failed without printing a reason">命令失败，退出状态 %1$d</string>
@@ -620,7 +623,7 @@
     <string name="fb_uploaded_successfully" comment="Toast notification confirming file upload to device">文件上传成功</string>
     <string name="fb_uploading" comment="%1$s = file name">正在上传 %1$s</string>
     <string name="feature_guides" comment="Title of the bottom sheet displaying guides and documentation for app features">功能指南</string>
-    <string name="feature_guides_summary" comment="Subtitle in guides bottom sheet explaining its contents">您功能的 aShell 的通道、设置说明和文档</string>
+    <string name="feature_guides_summary" comment="Subtitle in guides bottom sheet explaining its contents">aShell You 功能的使用演示、设置说明与文档</string>
     <string name="feature_request" comment="Item title in About section linking to GitHub feature request page">功能建议</string>
     <string name="feedback">反馈</string>
     <string name="fetching_backup_time" comment="Progress status text while retrieving cloud backup timestamp">正在获取备份时间……</string>
@@ -641,7 +644,7 @@
     <string name="file_uploaded" comment="Confirmation shown when a file finished uploading to the connected device">文件已上传</string>
     <string name="filter">筛选器</string>
     <string name="filter_by_labels" comment="Chip/dialog title for filtering saved commands by custom labels">按标签过滤</string>
-    <string name="filter_profiles" comment="Title of the bottom sheet listing saved logcat filter profiles">筛选器配置文件</string>
+    <string name="filter_profiles" comment="Title of the bottom sheet listing saved logcat filter profiles">过滤配置</string>
     <string name="flash_complete" comment="Status shown when a fastboot partition flash finished successfully">刷写完成</string>
     <string name="flash_failed" comment="%1$s = error text returned by the bootloader. Shown when a fastboot partition flash fails">刷写失败：%1$s</string>
     <string name="flash_partition" comment="Dialog title for flashing a image file to selected partition over fastboot">刷入分区</string>
@@ -686,19 +689,19 @@
     <string name="groq_api_key_step_2" comment="Step 2 of the Groq API key setup guide: creating an account">登录或创建一个免费的 Groq 帐户</string>
     <string name="groq_api_key_step_3" comment="Step 3 of the Groq API key setup guide: creating the key">打开 API 密钥页面并点击创建 API 密钥</string>
     <string name="groq_api_key_step_4" comment="Step 4 of the Groq API key setup guide: copying the key">复制您的 API 密钥并粘贴到这里</string>
-    <string name="guide_ai_assistant_desc" comment="Guide description for AI Shell Assistant guide">配置 AI 提供商生成shell 命令和疑难解答问题</string>
+    <string name="guide_ai_assistant_desc" comment="Guide description for AI Shell Assistant guide">配置 AI 提供商用于生成 Shell 命令和排查故障</string>
     <string name="guide_command_examples_desc" comment="Guide description for Command Examples guide">浏览、执行和自定义预加载的 shell 命令模板</string>
-    <string name="guide_faqs_desc" comment="Guide description for FAQs and troubleshooting guide">寻找常见问题和常见连接问题的答案</string>
-    <string name="guide_fastboot_desc" comment="Guide description for Fastboot OTG guide">管理引导模式、刷入分区图像并重启至恢复</string>
+    <string name="guide_faqs_desc" comment="Guide description for FAQs and troubleshooting guide">获取常见问题及常见连接故障的解答</string>
+    <string name="guide_fastboot_desc" comment="Guide description for Fastboot OTG guide">管理 Bootloader 模式、刷写分区镜像以及重启到 Recovery 模式</string>
     <string name="guide_file_browser_desc" comment="Guide description for File Browser guide">浏览、下载、上传和管理已连接设备上的文件</string>
-    <string name="guide_local_adb_desc" comment="Guide description for local ADB and Shizuku guide">使用 Shizuku 或 root 权限在您自己的设备上运行高程的 shell 命令</string>
-    <string name="guide_logcat_desc" comment="Guide description for Logcat viewer guide">使用正则表达式搜索和包过滤检查实时设备日志流</string>
-    <string name="guide_otg_adb_desc" comment="Guide description for OTG ADB walkthrough">通过 USB OTG 电缆连接另一台安卓设备以获取直接硬件外壳访问</string>
-    <string name="guide_port_forward_desc" comment="Guide description for port forwarding guide">转发TCP/IP 端口并在设备间配置反向套接字隧道。</string>
-    <string name="guide_qs_tiles_desc" comment="Guide description for Quick Settings tiles guide">直接通过点击通知阴影执行预定义的 shell 命令</string>
+    <string name="guide_local_adb_desc" comment="Guide description for local ADB and Shizuku guide">使用 Shizuku 或 root 权限在您自己的设备上运行高权限 Shell 命令</string>
+    <string name="guide_logcat_desc" comment="Guide description for Logcat viewer guide">实时查看设备 Logcat 日志流，支持正则表达式搜索与包名过滤</string>
+    <string name="guide_otg_adb_desc" comment="Guide description for OTG ADB walkthrough">通过 USB OTG 线连接另一台 Android 设备以直接访问底层 Shell</string>
+    <string name="guide_port_forward_desc" comment="Guide description for port forwarding guide">转发 TCP/IP 端口并在设备间配置反向 Socket 隧道</string>
+    <string name="guide_qs_tiles_desc" comment="Guide description for Quick Settings tiles guide">在通知栏中一键执行预设的 Shell 命令</string>
     <string name="guide_screen_mirror_desc" comment="Guide description for Scrcpy screen mirroring guide">在OTG上播放和镜像低延迟的目标设备屏幕</string>
-    <string name="guide_sideload_desc" comment="Guide description for ADB sideload guide">在恢复模式下刷新ZIP软件包和自定义恢复</string>
-    <string name="guide_telegram_desc" comment="Guide description for Telegram community support">加入 Telegram 群組进行讨论，公告和直接支持</string>
+    <string name="guide_sideload_desc" comment="Guide description for ADB sideload guide">在 Recovery 模式下刷入 ZIP 包和自定义 Recovery 镜像</string>
+    <string name="guide_telegram_desc" comment="Guide description for Telegram community support">加入 Telegram 群组，参与讨论、查看公告并获取直接帮助</string>
     <string name="guide_wiki_desc" comment="Guide description for official GitHub wiki">浏览完整的官方文档、常见问题和教程</string>
     <string name="guide_wireless_debugging_desc" comment="Guide description for wireless debugging walkthrough">在没有PC 的情况下通过 Wi-Fi 配对并执行 shell 命令</string>
     <string name="haptics_and_vibration" comment="Settings preference title for touch feedback haptics">触感&amp;震动</string>
@@ -736,6 +739,7 @@
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">继续</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">密钥验证成功</string>
     <string name="label" comment="Field label for custom command label/tag name">标签</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">保留手册</string>
     <string name="languages" comment="Settings section header for language and locale options">语言</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">上次云端自动备份</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">上次本地自动备份</string>
@@ -769,7 +773,7 @@
     <string name="local_file" comment="Source option label for picking local backup file">本地文件</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">本地文件不存在</string>
     <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">访问被拒绝。打开设置并允许本地网络访问通过 Wi-Fi ADB 发现和连接设备。</string>
-    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell 您需要在 Android 17+ 上的本地网络访问来发现无线调试服务并通过 Wi-Fi ADB 连接。</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You 在 Android 17+ 上需要本地网络访问权限，以便发现无线调试服务并通过 Wi-Fi ADB 连接。</string>
     <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">允许本地网络访问</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">已锁定</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">日志缓冲区大小</string>
@@ -807,6 +811,11 @@
     <string name="message">消息</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">向 ADB 智能助理发送消息</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">最小化</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">此手机无法从其他设备解码音频。</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">其他设备无法编码音频，所以视频继续没有声音.</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">音频路由需要其他设备的 Android 11 或更高版本。</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">音频路由无法从另一台设备获取。</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">解锁其他设备并再次点击音频转发声音。</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">镜像控制</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">设备已断开连接。</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">设备停止镜像。</string>
@@ -852,7 +861,7 @@
     <string name="new_commands_available_msg" comment="Banner prompt shown when updated command templates are available to load into database">添加了新的命令示例！\n点击下方按钮加载新命令。</string>
     <string name="new_folder" comment="Action button label in file browser to create a new directory">新建文件夹</string>
     <string name="new_name" comment="Text field label for entering new item or file name">新名称</string>
-    <string name="new_profile" comment="Title of the screen that creates a new logcat filter profile">新建配置文件</string>
+    <string name="new_profile" comment="Title of the screen that creates a new logcat filter profile">新建配置</string>
     <string name="new_tunnel" comment="Button and screen title for creating a port forwarding tunnel">新建隧道...</string>
     <string name="newest" comment="Sorting option for items by creation date (newest first)">最新的</string>
     <string name="no_adb_device_error" comment="Error toast when no ADB target device is found over USB OTG">没有找到 ADB 兼容的设备。请在目标上启用 USB 调试。</string>
@@ -864,13 +873,13 @@
     <string name="no_changelog_found" comment="Placeholder message in changelog screen when no version notes exist">未找到此版本的更新日志</string>
     <string name="no_cloud_backup_found" comment="Status banner when no backup file is found on Google Drive">在 Google Drive 上未找到备份</string>
     <string name="no_commands_run_yet" comment="Placeholder message when no fastboot commands have been run in session">尚未运行命令</string>
-    <string name="no_crashes" comment="Placeholder text in crash history screen when no app crashes have occurred">没有报告崩溃。你正在顺利运行。</string>
+    <string name="no_crashes" comment="Placeholder text in crash history screen when no app crashes have occurred">未报告任何崩溃，aShell You 运行正常。</string>
     <string name="no_custom_themes_yet" comment="Placeholder text in theme manager screen when no custom themes exist">暂无自定义主题。在下方创建一个！</string>
     <string name="no_device_connected" comment="Status banner shown when no wireless or OTG ADB device is connected">未连接设备</string>
     <string name="no_fastboot_device_error" comment="Error banner in fastboot screen when connected USB device is not in fastboot mode">已连接的设备不在 fastboot 模式下</string>
     <string name="no_fastboot_interface_found" comment="Error shown when the attached USB device does not expose a fastboot interface">已连接的 USB 设备没有 fastboot 接口</string>
     <string name="no_files_download" comment="Toast warning in file browser when user selects directory instead of files for download">未选择文件(文件夹无法下载)</string>
-    <string name="no_filter_profiles" comment="Title of the empty state in the logcat filter sheet, shown when no filter profiles have been created">尚无过滤器配置文件</string>
+    <string name="no_filter_profiles" comment="Title of the empty state in the logcat filter sheet, shown when no filter profiles have been created">尚无日志过滤配置</string>
     <string name="no_folder_selected" comment="Placeholder status text when no backup directory is picked">未选择文件夹</string>
     <string name="no_google_account_message" comment="Dialog message when no Google account is registered on device for cloud backups">此设备上未找到 Google 账号。您想添加一个以使用云备份吗？</string>
     <string name="no_google_account_title" comment="Dialog title when no Google account is detected">无 Google 账号</string>
@@ -991,7 +1000,7 @@
     <string name="port_forward_device_port" comment="Field label for a TCP port on the connected device">设备端口</string>
     <string name="port_forward_disable_sharing_title" comment="Dialog title before turning off sharing tunnels on Wi-Fi">要关闭分享吗？</string>
     <string name="port_forward_edit_tunnel" comment="Screen title for editing a port forwarding tunnel">编辑隧道...</string>
-    <string name="port_forward_empty_title" comment="Shown when no tunnels exist yet; explains what port forwarding does">使用来自您网络的端口，仿佛他们在这个手机上</string>
+    <string name="port_forward_empty_title" comment="Shown when no tunnels exist yet; explains what port forwarding does">像使用本机端口一样使用你网络中的端口</string>
     <string name="port_forward_enable_sharing_message" comment="Security warning before allowing tunnels to be shared on Wi-Fi">任何在同一网络上的人都可以到达共享隧道的端口。只能分享你信任的隧道和你信任的网络。</string>
     <string name="port_forward_enable_sharing_title" comment="Dialog title before allowing tunnels to be shared on Wi-Fi">在 Wi-Fi 上共享隧道？</string>
     <string name="port_forward_endpoints" comment="Where a tunnel relays. %1$s is the address on this phone, %2$s the address it forwards to">%1$s -> %2$s</string>
@@ -1023,7 +1032,7 @@
     <string name="port_forward_group_background" comment="Settings group title for what tunnels do while the app is not on screen">后台</string>
     <string name="port_forward_group_device_disconnects" comment="Settings group title for what tunnels do when their device disconnects">设备断开连接</string>
     <string name="port_forward_kind_device" comment="Choice that creates a tunnel to a port on a connected device">到达已连接设备上的端口</string>
-    <string name="port_forward_kind_network" comment="Choice that creates a tunnel to a computer or server on the network">从您的网络中打开一些内容</string>
+    <string name="port_forward_kind_network" comment="Choice that creates a tunnel to a computer or server on the network">从你的网络中打开内容</string>
     <string name="port_forward_kind_network_description" comment="Examples under the choice that creates a network tunnel">计算机的开发服务器、NAS或网站</string>
     <string name="port_forward_local_network_access" comment="Setting title showing whether Android's local network permission is granted">本地网络访问权限</string>
     <string name="port_forward_local_network_denied" comment="Card text after the local network permission was denied for good">访问被拒绝。允许在设置中访问您网络上的设备。</string>
@@ -1051,15 +1060,15 @@
     <string name="port_forward_quick_name" comment="Default name of a tunnel made with the quick shortcut. %1$d is the device port">端口 %1$d</string>
     <string name="port_forward_resume_on_reconnect" comment="Setting title: keep tunnels waiting and resume them when their device reconnects">设备重新连接后恢复</string>
     <string name="port_forward_resumes_when_reconnected" comment="Notification text while waiting for a device. %1$s is the tunnel name">%1$s 重新连接时恢复</string>
-    <string name="port_forward_same_as_target" comment="Chip that keeps the local port equal to the computer's port">与目标相同</string>
+    <string name="port_forward_same_as_target" comment="Chip that keeps the local port equal to the computer's port">与目标端口相同</string>
     <string name="port_forward_save_and_restart" comment="Button that saves changes to a running tunnel and restarts it">保存并重启</string>
     <string name="port_forward_save_failed" comment="Toast when a tunnel could not be saved">无法保存隧道...</string>
     <string name="port_forward_saved" comment="Section title for tunnels that are saved but not running">已保存</string>
     <string name="port_forward_section_check" comment="Editor section title for testing the connection">检查</string>
     <string name="port_forward_section_device" comment="Editor section title: the device and socket the tunnel reaches">在设备上</string>
-    <string name="port_forward_section_local" comment="Editor section title: how the tunnel is reached on this phone">在这个手机上</string>
-    <string name="port_forward_section_options" comment="Editor section title for optional settings">备选方案</string>
-    <string name="port_forward_section_target" comment="Editor section title: where the server to reach is">在哪里？</string>
+    <string name="port_forward_section_local" comment="Editor section title: how the tunnel is reached on this phone">在本机上</string>
+    <string name="port_forward_section_options" comment="Editor section title for optional settings">其他选项</string>
+    <string name="port_forward_section_target" comment="Editor section title: where the server to reach is">目标在哪？</string>
     <string name="port_forward_share_on_network" comment="Switch that lets other devices on Wi-Fi use this tunnel">分享到 Wi-Fi 网络</string>
     <string name="port_forward_share_on_network_description" comment="Warning under the switch that shares a tunnel on Wi-Fi">此网络上的任何人都可以使用它</string>
     <string name="port_forward_socket_name" comment="Field label for the name of an abstract socket on the device">套接字名称</string>
@@ -1074,7 +1083,7 @@
     <string name="port_forward_stop_on_task_removed" comment="Setting title: stop tunnels when the app is swiped away from recent apps">从最近任务中关闭应用时停止隧道</string>
     <string name="port_forward_target_type" comment="Field label for the kind of socket a device tunnel reaches">Target type</string>
     <string name="port_forward_test_connection" comment="Title of the card that tests whether the target answers">测试连接</string>
-    <string name="port_forward_test_hint" comment="Shown in the test card before testing">检查您开始之前的目标答案</string>
+    <string name="port_forward_test_hint" comment="Shown in the test card before testing">开始前测试目标连通性</string>
     <string name="port_forward_test_http" comment="Test result for a website. %1$d reply time in milliseconds, %2$d the HTTP status code">可达的 · %1$d 毫秒 · HTTP %2$d</string>
     <string name="port_forward_test_http_server" comment="Test result for a website. %1$d reply time in milliseconds, %2$d the HTTP status code, %3$s the server software name">可达的 · %1$d 毫秒 · HTTP %2$d · %3$s</string>
     <string name="port_forward_test_reachable" comment="Test result for a reachable server that is not a website. %1$d is the reply time in milliseconds">可达的 · %1$d 毫秒</string>
@@ -1095,7 +1104,7 @@
     <string name="port_forward_use_port" comment="Button that moves a tunnel to a free port. %1$d is the port number">使用 %1$d</string>
     <string name="port_forward_used_by_tunnel" comment="Error under the local port field. %1$s is the name of the tunnel that already uses the port">用于\"%1$s\"</string>
     <string name="port_forward_wait_forever" comment="Option for how long to wait for a device: no limit">从不</string>
-    <string name="port_forward_wait_timeout" comment="Setting title: how long a tunnel waits for its device before it stops">等待超过以下时间后停止</string>
+    <string name="port_forward_wait_timeout" comment="Setting title: how long a tunnel waits for its device before it stops">等待超时</string>
     <string name="port_forward_waiting_for_device" comment="Status of a tunnel waiting for its device to reconnect. %1$s is the device name">正在等待 %1$s</string>
     <string name="port_forwarding" comment="Feature name and screen title for relaying network ports to this phone, like adb forward">端口转发</string>
     <string name="port_forwarding_alerts" comment="Name of the notification channel used when a port forwarding tunnel stops by itself">端口转发提醒</string>
@@ -1116,15 +1125,16 @@
     <string name="privacy_and_security" comment="Title for the privacy and security settings screen">隐私 &amp; 安全</string>
     <string name="privacy_policy" comment="Screen title and menu item for the Privacy Policy">隐私政策</string>
     <string name="product" comment="Fastboot device property label displaying target device model/product code">产品</string>
-    <string name="profile_name" comment="Label of the name field in the logcat filter profile editor">配置文件名称</string>
-    <string name="profile_name_required" comment="Error under the name field when saving a logcat filter profile without a name">输入此配置文件的名称</string>
-    <string name="profile_save_failed" comment="Toast shown when a logcat filter profile could not be saved">无法保存配置文件</string>
+    <string name="profile_name" comment="Label of the name field in the logcat filter profile editor">配置名称</string>
+    <string name="profile_name_required" comment="Error under the name field when saving a logcat filter profile without a name">输入此配置的名称</string>
+    <string name="profile_save_failed" comment="Toast shown when a logcat filter profile could not be saved">无法保存配置</string>
     <string name="put_device_in_sideload_mode" comment="Detailed instruction on target device requirement for sideloading">通过恢复菜单将设备置于侧载模式</string>
     <string name="qr_pair" comment="Button label to launch Wireless Debugging QR code pairing mode">二维码对</string>
     <string name="qr_pair_hint" comment="Instructional text in QR pairing screen instructing user to scan QR code from target device">要配对 Android 11+ 设备，请从目标设备扫描此 QR</string>
     <string name="qr_scanner_location_hint" comment="Instructional hint directing user where to find system QR scanner in target device Developer Options">QR 扫描仪可用于：\n开发者选项 &gt; 无线调试 &gt; 配对 QR 代码</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">快捷设置磁贴</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">质量</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">随着网络条件的变化，调整分辨率、帧率和比特率</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">选择两个手机都能处理的最平滑流</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">自定义</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">选择您自己的每个值</string>
@@ -1134,9 +1144,12 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">匹配设备自己的屏幕</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">受此手机视频解码器限制</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">受此手机屏幕限制</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · 锁定您的设置</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">%2$d fps 上的 %1$d px</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">设备的完整大小为 %1$d fps</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · 最多 %2$s · %3$s · %4$s</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">切换到自动播放以保持响应状态</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">快速设置</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">快捷设置磁贴</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">快速工具</string>
@@ -1283,6 +1296,7 @@
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">您的设备上未安装 Shizuku 或未正确配置</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">显示设备工具</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">显示流统计</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">切换到自动</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">恢复模式请求的数据超出了文件末尾</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">显示正在向设备 sideload 软件包的进度</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB Sideload</string>
@@ -1444,7 +1458,7 @@
     <string name="use_wireless_debugging" comment="Button that opens ADB TCP mode using wireless debugging on this device instead of a computer">使用无线调试</string>
     <string name="utilities" comment="Category title in homescreen">实用工具</string>
     <string name="variant" comment="Device property label displaying build variant tag (e.g. user, userdebug)">变体</string>
-    <string name="verbose" comment="Android log level name for the most detailed level, shown in logcat filters">Verbose</string>
+    <string name="verbose" comment="Android log level name for the most detailed level, shown in logcat filters">详细</string>
     <string name="verification_failed" comment="Toast error message when AI API key verification fails">验证失败</string>
     <string name="verify_api_key" comment="Action button to validate entered AI API key with remote service">验证 API 密钥</string>
     <string name="verifying" comment="Progress status text while verifying API key validity">正在验证</string>
@@ -1542,33 +1556,17 @@
     <plurals name="disconnect_stops_tunnels" comment="Dialog text: port forwarding tunnels to this device stop when it disconnects. %1$d is the number of tunnels">
         <item quantity="other">前往此设备的%1$d 隧道将停止。</item>
     </plurals>
-    <string name="changelog_v8_1_0">\nFixed Wi-Fi ADB QR pairing that broke in v8.0.0 and improved code pairing reliability\nFixed Wireless Debugging pairing and connection on Android 17 (including local network permission handling and settings navigation)\nAdded built-in Android 17 compatibility workaround so package uninstall commands work without root across Shizuku, Local TCP/IP, Wi-Fi ADB, OTG, Custom QS Tiles, and AI\nFixed Local ADB TCP/IP mode falsely detecting Developer Options as disabled on Android 17 and added setup guidance when connection is refused\nFixed Root shell running in an isolated mount namespace so paths like /data/data are accessible\nFor GitHub flavor builds, revamped the AI assistant with an inline thinking timeline, live response streaming, thinking level selector, and dynamic Gemini/Groq model discovery\nAdded an update available button in the Home top bar and a dismissible Android 17 ADB notice card\nFixed shell output card sizing, dynamic scrollbar resizing, and Home/About UI layout issues\nCompleted Traditional Chinese (zh-TW) translation and updated other translations</string>
+    <string name="changelog_v8_1_1">\n修复了由 Android 17 软件包卸载辅助程序触发的安全扫描器误报\n将运行时反射替换为编译期框架桩代码，并将该辅助程序重新打包为仅含 DEX 的最小化归档包，同时收紧了 R8 代码缩减配置</string>
+    <string name="changelog_v8_1_0">\n修复了 v8.0.0 中失效的 Wi-Fi ADB 二维码配对，并提升了配对码配对的可靠性\n修复了 Android 17 上的无线调试配对与连接问题（包括本地网络权限处理和设置导航）\n新增内置的 Android 17 兼容性变通方案，使应用包卸载命令无需 root 即可在 Shizuku、本地 TCP/IP、Wi-Fi ADB、OTG、自定义快速设置磁贴和 AI 中正常工作\n修复了本地 ADB TCP/IP 模式在 Android 17 上误判开发者选项为已禁用的问题，并添加了在连接被拒绝时的设置引导\n修复了 Root shell 在隔离挂载命名空间中运行的问题，使 /data/data 等路径可访问\n对于 GitHub 变体构建，大幅改进 AI 助手，新增内联思考时间线、实时响应流式输出、思考级别选择器以及 Gemini/Groq 模型动态发现\n在主页顶部栏新增“有可用更新”按钮，以及可关闭的 Android 17 ADB 提示卡片\n修复了 Shell 输出卡片尺寸、动态滚动条大小调整以及主页/关于 UI 布局问题\n完成了繁体中文（zh-TW）翻译，并更新了其他翻译</string>
     <string name="changelog_v8_0_0">\nGitHub 版本构建新增 AI 聊天机器人，可执行命令（需用户主动启用）、管理应用数据库，并访问快捷设置磁贴等应用功能。\n新增 Fastboot、ADB Sideload 和专用 Logcat 查看器\n新增端口转发功能\n本地 ADB 新增 ADB TCP/IP 连接模式\n无线调试和 USB 调试模式新增 Scrcpy 投屏功能\n新增通过无线调试（WiFi-ADB）shell 和本地 ADB TCP/IP 模式运行部分 adb 命令的能力，如 adb tcpip、adb pair、adb connect、adb devices 等\n快捷设置磁贴执行新增 TCP 模式\n新增定时备份功能（仅限 GitHub 版本）\n新增直接从 shell 输出中选择并复制文本的功能\n改进书签视图\n新增应用界面和字体缩放自定义，并支持自动缩放\n新增更改应用排版字体的功能，并支持导入用户字体文件\n新增将本地 ADB 页面设为默认启动页面的选项\n快捷设置磁贴图标选择器新增大量图标\n应用图标现支持 Material You 动态主题配色\n使用 cd 等 ADB 命令时新增对无效或不存在目录的检查\n新增关于用户数据处理的隐私政策\n大量 UI 和 UX 改进\n修复了大量 Bug</string>
     <string name="changelog_v7_4_0">\n现在可以在设置屏幕内搜索子设置\n为配色方案添加了调色板样式\n添加了直接在应用内设置应用语言的选项</string>
     <string name="changelog_v7_3_0">\n改进了更新日志界面的 UI\n在“关于”部分添加了翻译贡献者\n添加了“许可证”屏幕，显示有关应用及应用所用其他库的详细许可证信息</string>
     <string name="changelog_v7_2_1">
 维护更新！</string>
-    <string name="changelog_v7_2_0">
-添加了通过添加自定义磁贴从“快速设置”磁贴运行 adb 命令的选项。
-添加了备份到云端（Google Drive）的选项。此功能仅存在于 GitHub 构建版本中。
-改进了许多区域的配色方案、UI 和 UX。
-添加了更多 ADB 命令示例。</string>
+    <string name="changelog_v7_2_0">\n添加了通过添加自定义磁贴从“快速设置”磁贴运行 adb 命令的选项。\n添加了备份到云端（Google Drive）的选项。此功能仅存在于 GitHub 构建版本中。\n改进了许多区域的配色方案、UI 和 UX。\n添加了更多 ADB 命令示例。</string>
     <string name="changelog_v7_1_0">\n修复了如果用户为应用设置非英语的区域设置时，英文键盘可能不会在命令输入中显示的问题\n修复了邮件图标显示不正常的问题\n修复了尝试保存巨大的文件输出时导致应用崩溃的问题\n删除了冗余权限\n改进了“关于”部分的 UI</string>
     <string name="changelog_v7_0_1">\nFastlane 修复</string>
-    <string name="changelog_v7_0_0">
-全新的用户界面，采用 Material expressive 组件
-整个代码库使用 Kotlin 和 Jetpack Compose 作为 UI 框架
-添加了基于 push 和 pull 的文件管理器
-添加了 QR WiFi ADB 配对模式
-添加了应用设置和数据库备份选项
-添加了自定义主题选项
-添加了崩溃历史记录以查看应用崩溃日志
-改进了自动更新功能
-改进了 shell 输出的 UI 和 UX
-添加了 Android 权限建议
-重新设计了命令示例布局以包含标签
-添加了根据需要添加、编辑或删除命令的选项
-现已修复许多现有错误</string>
+    <string name="changelog_v7_0_0">\n全新的用户界面，采用 Material expressive 组件\n整个代码库使用 Kotlin 和 Jetpack Compose 作为 UI 框架\n添加了基于 push &amp; pull 的文件管理器\n添加了 QR WiFi ADB 配对模式\n添加了应用设置和数据库备份选项\n添加了自定义主题选项\n添加了崩溃历史记录以查看应用崩溃日志\n改进了自动更新功能\n改进了 shell 输出的 UI &amp; UX\n添加了 Android 权限建议\n重新设计了命令示例布局以包含标签\n添加了根据需要添加、编辑或删除命令的选项\n现已修复许多现有错误</string>
     <string name="changelog_v6_1_0">\n现在命令搜索可以搜索包含您输入的单词的命令，而之前的版本则只搜索以输入单词开头的命令。\n选项在Shizuku安装但未运行时直接打开 Shizuku应用。\n修复了应用程序崩溃报告中的故障。</string>
     <string name="changelog_v6_0_3">\n修复了导致每个应用程序翻译被损坏的 aShell 的问题</string>
     <string name="changelog_v6_0_2">\n适合发布版本的 Github 动作。\n这对您意味着什么？\n随后的所有构建都将更加安全！</string>
@@ -1595,79 +1593,23 @@
     <string name="changelog_v3_8_2">\n应用程序使用了更新鲜的 Material You 主题色彩调色板\n修复了小错误</string>
     <string name="changelog_v3_8_1">\n修复了 v3.8.0 引入的一些崩溃问题</string>
     <string name="changelog_v3_8_0">\n添加了黑色 (AMOLED) 主题\n添加了撤销粘贴按钮\n添加了禁用软键盘的选项\n修复了某些屏幕尺寸上按钮被拉伸的问题\n修复了打开应用程序后书签按钮未显示的问题\n将示例部分重命名为命令\n修复了复制命令选项未在每个命令模板中显示的问题\n应用程序现在到处使用系统字体\n改进了用户界面处理\n更新了翻译</string>
-    <string name="changelog_v3_7_0">
-现在你可以将设备上任何地方的文本分享到 aShell You 并直接运行命令。
-现在你可以直接分享 shell 输出，而无需保存！
-进行了大量优化和 UI 处理。
-添加了中文翻译。
-更新了翻译。</string>
+    <string name="changelog_v3_7_0">\n现在你可以将设备上任何地方的文本分享到 aShell You 并直接运行命令。\n现在你可以直接分享 shell 输出，而无需保存！\n进行了大量优化和 UI 处理。\n添加了中文翻译。\n更新了翻译。</string>
     <string name="changelog_v3_6_0">\n添加了出错后清除命令输入字段的选项\n修复了在某些情况下从剪贴板粘贴时导致应用程序崩溃的错误\n代码优化</string>
     <string name="changelog_v3_5_1">
 修复了底部导航的一些问题。</string>
-    <string name="changelog_v3_5_0">
-重新设计了应用的“关于”部分。
-添加了启动器快捷方式。
-修复了按钮导航中未显示导航菜单的问题。
-改进了滚动时底部导航菜单的可见性。
-为 aShell You 添加了应用语言支持（翻译尚未完成）。
-进行了大量代码优化。</string>
-    <string name="changelog_v3_4_0">
-添加了“粘贴”按钮，以便你可以快速复制和粘贴命令。
-在文本输入字段中添加了错误指示器。
-改进了导航栏可见性逻辑。
-修复了开关在某些情况下行为异常的问题。
-修复了在各种对比度级别下添加书签图标的可见性问题。
-进行了大量代码优化。应用现在比以前打开快得多。
-应用将保留在后台，不会在你每次通过按返回按钮或手势关闭应用时重新启动。</string>
-    <string name="changelog_v3_3_0">
-为 OTG 添加了书签、历史记录和命令建议
-添加了最大书签限制。
-添加了覆盖最大书签限制的选项。
-修复了大量错误。
-改进了一些 UI 处理。
-进行了大量代码优化。</string>
-    <string name="changelog_v3_2_0">
-大量与 UI 相关的改进。
-添加了指示当前 ADB 工作模式的芯片。
-大量代码优化。</string>
+    <string name="changelog_v3_5_0">\n重新设计了应用的“关于”部分。\n添加了启动器快捷方式。\n修复了按钮导航中未显示导航菜单的问题。\n改进了滚动时底部导航菜单的可见性。\n为 aShell You 添加了应用语言支持（翻译尚未完成）。\n进行了大量代码优化。</string>
+    <string name="changelog_v3_4_0">\n添加了“粘贴”按钮，以便你可以快速复制和粘贴命令。\n在文本输入字段中添加了错误指示器。\n改进了导航栏可见性逻辑。\n修复了开关在某些情况下行为异常的问题。\n修复了在各种对比度级别下添加书签图标的可见性问题。\n进行了大量代码优化。\n应用现在比以前打开快得多。\n应用将保留在后台，不会在你每次通过按返回按钮或手势关闭应用时重新启动。</string>
+    <string name="changelog_v3_3_0">\n为 OTG 添加了书签、历史记录和命令建议。\n添加了最大书签数量限制。\n添加了覆盖最大书签数量限制的选项。\n修复了大量错误。\n改进了一些 UI 处理。\n进行了大量代码优化。</string>
+    <string name="changelog_v3_2_0">\n大量与 UI 相关的改进。\n添加了指示当前 ADB 工作模式的标签。\n大量代码优化。</string>
     <string name="changelog_v3_1_0">\n对初始版本发布后的 ADB OTG 功能进行了改进。\n进行了部分 UI 和逻辑调整，以适配全新的 OTG 功能。</string>
     <string name="changelog_v3_0_0">\n已添加 ADB THROUGH OTG 支持。\n\n*** 您可以通过 aShell You 连接其他设备使用 OTG 电缆来运行 ADB 命令 ***</string>
-    <string name="changelog_v2_0_2">
-删除了不必要的代码和资源。
-UI 小幅更改。</string>
-    <string name="changelog_v2_0_1">
-删除了不必要的代码和资源。
-UI 小幅更改。</string>
-    <string name="changelog_v2_0_0">
-将应用名称更改为 aShell You。
-为支持的设备添加了预测性返回动画。
-在清除屏幕前添加了确认对话框弹出窗口。
-修复了状态栏元素在浅色模式下显示不正常的问题。
-应用现在流畅多了。
-~ 减小了应用大小并优化了代码。
-为支持主题图标的启动器添加了主题图标。
-UI 小幅更改。</string>
-    <string name="changelog_v1_3_0">
-重新设计了设置面板。
-在 shell 输出视图中添加了双击立即滚动到顶部和底部位置的功能。
-UI 小幅修复。</string>
-    <string name="changelog_v1_2_0">
-添加了设置面板。
-添加了在 shell 输出中禁用平滑滚动的选项。
-修复了主要错误：
-
- ~  更改设备主题时崩溃。
-
- ~  尝试保存大型 shell output 时崩溃。例如：\'pm\' 命令的输出。</string>
-    <string name="changelog_v1_1_1">
-替换了一些已弃用的 API。
-UI 小幅更改。</string>
-    <string name="changelog_v1_1_0">
-添加了“滚动到顶部”和“滚动到底部”按钮。
-添加了点击键盘 Enter 键发送命令的功能。
-添加了一些命令。
-更新了依赖项以包含最新的 Material You 库。
-UI 小幅更改。</string>
+    <string name="changelog_v2_0_2">\n删除了不必要的代码和资源。\nUI 小幅更改。</string>
+    <string name="changelog_v2_0_1">\n删除了不必要的代码和资源。\nUI 小幅更改。</string>
+    <string name="changelog_v2_0_0">\n将应用名称更改为 aShell You。\n为支持的设备添加了预测性返回动画。\n在清除屏幕前添加了确认对话框弹出窗口。\n修复了状态栏元素在浅色模式下显示不正常的问题。\n应用现在流畅多了。\n~ 减小了应用大小并优化了代码。\n为支持主题图标的启动器添加了主题图标。\nUI 小幅更改。</string>
+    <string name="changelog_v1_3_0">\n重新设计了设置面板。\n在 shell 输出界面添加了双击立即滚动到顶部/底部的功能。\nUI 小幅修复。</string>
+    <string name="changelog_v1_2_0">\n添加了设置面板。\n添加了在 shell 输出中禁用平滑滚动的选项。\n修复了主要 Bug：\n\n ~ 切换设备主题时崩溃。\n\n ~ 尝试保存大量 Shell 输出时崩溃。例如：\'pm\' 命令的输出。</string>
+    <string name="changelog_v1_1_1">\n替换了一些已弃用的 API。\nUI 小幅更改。</string>
+    <string name="changelog_v1_1_0">\n添加了“滚动到顶部”和“滚动到底部”按钮。\n添加了点击键盘 Enter 键发送命令的功能。\n添加了一些命令。\n更新了依赖项以包含最新的 Material You 库。\nUI 小幅更改。</string>
     <string name="changelog_v1_0_0">
 添加了更多命令示例。
 UI 小幅更改。
@@ -1679,4 +1621,157 @@ UI 小幅更改。</string>
     <string name="changelog_v0_9_0">
 添加了动态 Material 主题。
 重新设计了整个 UI 以呈现全新外观。</string>
+    <!-- Internet ADB -->
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">Internet ADB</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">在任何地方控制设备</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">B. Internet</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Internet ADB Tunnel</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">保持远程网络 ADB 会话在后台可靠运行</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">正在托管互联网ADB</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">正在等待连接的会话 %1$s</string>
+    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">会话 %1$s 等待 %2$s</string>
+    <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">已连接到 %1$s (%2$s)</string>
+    <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">网络ADB 已连接</string>
+    <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">通过 %2$s 连接到 %1$s</string>
+    <string name="internet_adb_tab_connect" comment="Tab title for connecting to a remote Internet ADB host">连接</string>
+    <string name="internet_adb_tab_host" comment="Tab title for sharing this phone via Internet ADB">主机设备</string>
+    <string name="internet_adb_tab_saved" comment="Tab title for saved trusted Internet ADB peers">信任的</string>
+    <string name="internet_adb_tab_relay" comment="Tab title for configuring custom relay servers and diagnostics">中继器</string>
+    <string name="internet_adb_session_id" comment="Text field label for Internet ADB Session ID">会话ID</string>
+    <string name="internet_adb_session_id_hint" comment="Placeholder hint for Session ID input field">12个字符会话 ID (e.g. X7K9-M2PQ-4R8T)</string>
+    <string name="internet_adb_session_id_too_short" comment="Inline warning when entered Session ID has fewer than 12 valid characters">会话ID必须是 12 个字符 (%1$d/12 输入)</string>
+    <string name="internet_adb_session_id_too_long" comment="Inline warning when entered Session ID exceeds 12 valid characters">太多字符 - 会话ID 必须是 12 个字符 (%1$d/12)</string>
+    <string name="internet_adb_session_id_invalid_chars" comment="Inline warning when Session ID contains excluded characters">仅使用 A-Z (不包括I, O) 和 2-9 个字符</string>
+    <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">6位配对 PIN</string>
+    <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
+    <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">扫描主机二维码</string>
+    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">扫描主机手机上显示的二维码以自动填充会话 ID 和 PIN 码。</string>
+    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">输入会话 ID &amp; PIN</string>
+    <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">传输路径</string>
+    <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">自动(P2P + 中继)</string>
+    <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">直接P2P</string>
+    <string name="internet_adb_transport_relay" comment="Transport selector chip: encrypted relay fallback only">仅中继器</string>
+    <string name="internet_adb_camera_permission_required" comment="Title shown in QR scanner sheet when camera permission is missing">需要相机访问权限</string>
+    <string name="internet_adb_camera_permission_desc" comment="Explanation for requesting camera permission to scan pairing QR codes">允许摄像头访问以扫描互联网ADB邀请二维码而不需要输入凭据。</string>
+    <string name="internet_adb_grant_camera" comment="Button label to request camera permission">允许相机</string>
+    <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">在帧内对齐主机设备 QR 码</string>
+    <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">设备访问通知</string>
+    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">任何您提供此会话 ID、PIN或QR链接的人都可以通过 ADB 控制您的手机；端到端加密；配对后一次使用 PIN 清除。</string>
+    <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">移动数据主机 (TCP 555555)</string>
+    <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">保持局部ADB监听127.0.0.1:5555 这样托管在4G/5G 上工作而无无线调试。任何时候都会恢复1点触摸。</string>
+    <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">启用 ADB TCP 模式？</string>
+    <string name="internet_adb_host_tcpip_confirm_desc" comment="Confirmation dialog body explaining local TCP 5555 mode risks and revert action">使用 Shizuku 或 Root 来运行 adb tpip 5555 ，因此ADB 工作在移动数据上。 永远不要在不信任的 Wi-Fi 上启用TCP 555555；完成后您将提供 1-点击恢复到 USB 模式。</string>
+    <string name="internet_adb_host_enable_tcpip" comment="Positive action button to enable ADB over TCP 5555">启用 TCP 5555</string>
+    <string name="internet_adb_host_revert_usb" comment="Action button to switch adbd back to USB-only mode">恢复到 USB 模式</string>
+    <string name="internet_adb_host_tcpip_ready" comment="Status chip showing local adbd is listening on loopback port 5555">ADB 守护进程就绪(:5555)</string>
+    <string name="internet_adb_host_tcpip_missing" comment="Status chip warning that local adbd TCP port 5555 is not active yet">ADB TCP 端口离线</string>
+    <string name="internet_adb_host_start" comment="Button to start hosting an Internet ADB session">开始主机</string>
+    <string name="internet_adb_host_stop" comment="Button to stop hosting an Internet ADB session">停止主机</string>
+    <string name="internet_adb_host_rotate_pin" comment="Button to refresh the pairing PIN and QR code">新 PIN</string>
+    <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">与您的信任控制器分享二维码、邀请链接或会话 ID + PIN。</string>
+    <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">复制邀请</string>
+    <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">分享邀请</string>
+    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">Failed PIN attempts: %1$d / %2$d</string>
+    <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">三次尝试失败后PIN码被锁定。点击新PIN来旋转凭据。</string>
+    <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">已配对设备重新连接的会话已激活。点击新的 PIN 进行配对。</string>
+    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">设备已连接</string>
+    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">设备断开连接</string>
+    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">正在等待 %1$s</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">等待配对的设备</string>
+    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">Session %1$s 保持打开，可从信任的设备上轻触重新连接，或生成一个新的 QR 和 PIN 重新配对。</string>
+    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">新 QR &amp; PIN</string>
+    <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">已连接到 %1$s</string>
+    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">安全 %1$s 隧道通过本地端口 %2$d 激活</string>
+    <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">打开 Shell</string>
+    <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">尚无信任的远程设备。您配对的设备将被加密密钥固定以便快速重新连接。</string>
+    <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">最后路径: %1$s</string>
+    <string name="internet_adb_remove_device_confirm" comment="Confirmation message before deleting a pinned trusted device">从信任设备中删除 %1$s 吗？您将需要一个新的 PIN 或 QR 来重新配对</string>
+    <string name="internet_adb_rename_device" comment="Dialog title for renaming a saved remote device">重命名设备</string>
+    <string name="internet_adb_relay_url_label" comment="Input field label for WebSocket relay server URL">继电器 WebSocket URL</string>
+    <string name="internet_adb_relay_test" comment="Button to run a live ping/health test against the relay URL">测试继电器</string>
+    <string name="internet_adb_relay_reset_default" comment="Button to restore the official ashellyou.com relay URL">Reset Default</string>
+    <string name="internet_adb_relay_reachable" comment="Relay health check success label">可访问的 %1$s (%2$d 毫秒)</string>
+    <string name="internet_adb_relay_unreachable" comment="Relay health check failure label">中继不可达： %1$s</string>
+    <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d 毫秒</string>
+    <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">默认公共继电器使用 Shell &amp; 文件的公平使用率限制。 自行托管您自己的云雾工人或随时转接网址以进行完整的无节制屏幕镜像。</string>
+    <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">直接P2P</string>
+    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP 继电器</string>
+    <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">中继器</string>
+    <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">没有活跃的 Internet ADB 会话</string>
+    <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">无效的邀请码或链接。</string>
+    <string name="internet_adb_err_invite_expired" comment="Error message when scanned invite timestamp has expired">此邀请链接已过期。询问主机是否有新的二维码。</string>
+    <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">未找到会话或主机未在线。</string>
+    <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">会话 ID 已被活动连接占用。</string>
+    <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">主机在太多失败的 PIN 尝试后锁定了此会话。</string>
+    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">配对 PIN 或身份验证不正确。</string>
+    <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">信任主机离线。首先在远程设备上开始托管。</string>
+    <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">安全警告：主机身份密钥已更改。与QR或PIN 重配以继续。</string>
+    <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">主机 ADB TCP 5555 处于离线状态。启用无线调试或TCP 5555 在主机设备上。</string>
+    <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">已达到中继使用配额。请在 %1$d中重试或切换到自我托管继电器。</string>
+    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">传送请求过多。请在 %1$ds中重试</string>
+    <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">无法连接继电器(%1$s)。请检查互联网连接或继电器URL。</string>
+    <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">中继被拒绝的请求: %1$s</string>
+    <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">无法打开本地ADB桥套接字。</string>
+    <string name="internet_adb_err_disconnected" comment="Error message when encrypted tunnel disconnects">已关闭加密的隧道(%1$s)。</string>
+    <string name="internet_adb_err_protocol" comment="Error message when peer sends invalid encrypted or framed packet">加密协议错误： %1$s</string>
+    <string name="manage" comment="Generic button label to open management or connection details screen">管理</string>
+    <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">连接到远程设备</string>
+    <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">会话 %1$s</string>
+    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">开始主机会话…</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
+    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">正在更新 ADB 守护进程…</string>
+    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">正在结束会话…</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">测试中…</string>
+    <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">主机模式不可用</string>
+    <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">连接到 %1$s 作为控制器。在托管此手机之前断开与该设备的连接。</string>
+    <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">远程连接正在进行中，请稍候或取消连接，然后再托管此电话。</string>
+    <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">连接模式不可用</string>
+    <string name="internet_adb_connect_blocked_hosting" comment="Message explaining why connecting is disabled while hosting an active session">此设备正在共享 ADB 访问(Session %1$s)。在连接到另一台手机之前停止托管。</string>
+    <string name="internet_adb_connect_blocked_starting" comment="Message explaining why connecting is disabled while host mode starts up">主机模式正在启动。在连接到另一台手机之前等待或停止托管。</string>
+    <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">主机已禁用重新连接到已保存的设备。先停止托管。</string>
+    <string name="internet_adb_saved_blocked_connected" comment="Banner text explaining trusted reconnect is blocked while already connected">连接到 %1$s。切换到另一个受信任的设备前断开连接。</string>
+    <string name="internet_adb_relay_locked_hint" comment="Hint explaining relay URL editing is locked during an active Internet ADB session">在更改继电器服务器URL之前停止活跃的 Internet ADB 会话。</string>
+    <string name="internet_adb_go_to_connect" comment="Button label switching to the Connect tab">转到连接</string>
+    <string name="internet_adb_go_to_host" comment="Button label switching to the Host Device tab">转到主机设备</string>
+    <string name="internet_adb_host_notice" comment="Concise access warning on Internet ADB Host screen matching pair info cards">任何您给出此会话 ID、PIN或链接的人都可以通过 ADB 控制此手机；端到端加密；配对后单次使用PIN。</string>
+    <string name="internet_adb_host_tip_expiry" comment="Secondary host tip explaining the idle timer and PIN refresh behavior">未使用的会话持续15分钟。随时点击新的 PIN 以只刷新二维码和 PIN。</string>
+    <string name="internet_adb_connect_tip" comment="Concise tip card on Connect tab matching pairing hint cards">点击共享的 ashellyou.com 邀请链接，扫描主机 QR 代码，或者输入12个字符的会话 ID 和 6 位数字的 PIN。</string>
+    <string name="internet_adb_host_hero_title" comment="Headline on Start Hosting card">主机此设备</string>
+    <string name="internet_adb_host_hero_desc" comment="Subtitle on Start Hosting card">从任何地方通过安全加密会话分享远程 ADB 外壳和屏幕镜像。</string>
+    <string name="internet_adb_host_badge_ttl" comment="Chip showing waiting timeout duration">15 分钟计时器</string>
+    <string name="internet_adb_host_badge_e2e" comment="Chip showing end-to-end encryption">E2E加密</string>
+    <string name="internet_adb_host_session_label" comment="Caption above formatted Session ID on waiting card">会话ID</string>
+    <string name="internet_adb_host_pin_label" comment="Caption above 6-digit pairing PIN on waiting card">一次性PIN</string>
+    <string name="internet_adb_host_timer_label" comment="Live countdown pill showing remaining wait time before session expires">过期于 %1$s</string>
+    <string name="internet_adb_host_expired" comment="Message shown when hosting waiting window expires after 15 minutes">会话在 15 分钟后超时，没有连接。</string>
+    <string name="internet_adb_server_check" comment="Toolbar action description for checking Internet ADB relay server status">检查服务器</string>
+    <string name="internet_adb_relay_check_online" comment="Relay check dialog title when relay server responds">中继服务器在线</string>
+    <string name="internet_adb_relay_check_offline" comment="Relay check dialog title when relay server cannot be reached">无法访问中继服务器</string>
+    <string name="internet_adb_relay_check_host" comment="Server host pill label in relay check dialog">服务器: %1$s</string>
+    <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">继电器 RT: %1$d 毫秒 (存活)</string>
+    <string name="internet_adb_relay_check_protocol" comment="Protocol version pill label in relay check dialog">Protocol: v%1$d</string>
+    <string name="internet_adb_relay_section_title" comment="Section title in network ping dialog for relay server latency">继电器服务器 (此设备 ↔️ 服务器)</string>
+    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">切换到设备 (节点Tunnel)</string>
+    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">节点: %1$s • %2$s</string>
+    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">节点RT： %1$d 毫秒</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">连接到远程设备以测量设备间距延迟。</string>
+    <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">加入 Internet ADB 会话</string>
+    <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">连接前验证主机设备和会话 ID。</string>
+    <string name="internet_adb_invite_sheet_host_label" comment="Label for remote host device row in invite bottom sheet">设备</string>
+    <string name="internet_adb_invite_sheet_fingerprint" comment="Label for cryptographic peer fingerprint in invite bottom sheet">主机对等ID</string>
+    <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">过期于 %1$s</string>
+    <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">立即连接</string>
+    <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">打开共享会话链接之前断开您活跃的 Internet ADB 会话。</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Join %1$s on aShell You (Internet ADB)\nSession ID: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">启用 ADB TCP 5555 ，以便 %1$s 可以运行 shell 命令并镜像您的屏幕。</string>
+    <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">启用 ADB TCP 5555</string>
+    <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">控制</string>
+    <string name="internet_adb_badge_remote_host" comment="Home screen card badge showing this phone can be hosted for remote Internet ADB control">主机</string>
+    <string name="internet_adb_action_host" comment="Home screen button label to host this phone for remote Internet ADB">主机</string>
+    <string name="internet_adb_disconnected_title" comment="Dialog title when the remote Internet ADB host stops or drops the connection">主机已断开</string>
+    <string name="internet_adb_err_host_stopped" comment="Error message when the remote Internet ADB host explicitly stopped hosting">主机已停止 Internet ADB 会话。</string>
+    <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">%1$s”停止主持互联网ADB会议。</string>
+    <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s 断开连接 (%2$s)。</string>
+    <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">主机停止托管或关闭 Internet ADB 会话。</string>
 </resources>

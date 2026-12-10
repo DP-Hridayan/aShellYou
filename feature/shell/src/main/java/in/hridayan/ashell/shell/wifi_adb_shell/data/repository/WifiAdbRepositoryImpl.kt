@@ -22,16 +22,17 @@ import `in`.hridayan.ashell.core.common.domain.repository.TcpIpAdbRepository
 import `in`.hridayan.ashell.core.common.domain.shell.ShellCommandNormalizer
 import `in`.hridayan.ashell.core.common.domain.shell.ShellCompatConstants
 import `in`.hridayan.ashell.core.common.domain.shell.ShellOutputClassifier
+import `in`.hridayan.ashell.core.common.domain.shell.ShellProtocolV2
+import `in`.hridayan.ashell.core.common.domain.shell.ShellV2OutputReader
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandParser
 import `in`.hridayan.ashell.core.common.domain.shell.UninstallCommandSpec
 import `in`.hridayan.ashell.core.common.network.LocalNetworkPermission
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.shell.common.data.adb.A17ExecutionCompat
+import `in`.hridayan.ashell.shell.common.data.adb.AdbCommandFeedback
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.common.data.adb.AdbMdnsResolver
 import `in`.hridayan.ashell.shell.common.data.adb.PmHelperDeployer
-import `in`.hridayan.ashell.shell.common.data.adb.ShellProtocolV2
-import `in`.hridayan.ashell.shell.common.data.adb.ShellV2OutputReader
 import `in`.hridayan.ashell.shell.common.data.channel.WifiAdbDeviceChannel
 import `in`.hridayan.ashell.shell.common.domain.shell.DirectoryResult
 import `in`.hridayan.ashell.shell.common.domain.shell.ShellDirectory
@@ -45,7 +46,6 @@ import `in`.hridayan.ashell.shell.wifi_adb_shell.data.local.mapper.toEntity
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.AdbCommand
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.ConsumedPairingEndpointTracker
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.DiscoveredPairingService
-import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.UnsupportedHint
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.model.matchesQrPairingSession
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.repository.WifiAdbRepository
 import `in`.hridayan.ashell.shell.wifi_adb_shell.domain.usecase.ParseAdbCommandUseCase
@@ -1222,26 +1222,11 @@ class WifiAdbRepositoryImpl(
     }
 
     private fun unsupportedFlow(command: AdbCommand.Unsupported): Flow<OutputLine> = flow {
-        emit(
-            OutputLine(
-                context.getString(R.string.adb_unsupported_command, command.subcommand),
-                isError = true
-            )
-        )
-        hintResIdOrNull(command.hint)?.let { emit(OutputLine(context.getString(it), isError = false)) }
-    }
-
-    private fun hintResIdOrNull(hint: UnsupportedHint): Int? = when (hint) {
-        UnsupportedHint.NONE -> null
-        UnsupportedHint.USE_FILE_BROWSER -> R.string.adb_hint_use_file_browser
-        UnsupportedHint.USE_SIDELOAD_SCREEN -> R.string.adb_hint_use_sideload
-        UnsupportedHint.USE_PM_UNINSTALL -> R.string.adb_hint_use_pm_uninstall
-        UnsupportedHint.HOST_ONLY -> R.string.adb_hint_host_only
-        UnsupportedHint.INTERACTIVE_SHELL -> R.string.adb_hint_interactive_shell
+        AdbCommandFeedback.unsupportedLines(context, command).forEach { emit(it) }
     }
 
     private fun invalidUsageFlow(command: AdbCommand.InvalidUsage): Flow<OutputLine> = flow {
-        emit(OutputLine(context.getString(R.string.adb_usage, command.usage), isError = true))
+        emit(AdbCommandFeedback.invalidUsageLine(context, command))
     }
 
     private fun executeShell(commandText: String): Flow<OutputLine> = flow {

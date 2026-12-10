@@ -17,6 +17,12 @@ private const val TYPE_SET_CLIPBOARD = 9
 private const val TYPE_SET_DISPLAY_POWER = 10
 private const val TYPE_ROTATE_DEVICE = 11
 private const val TYPE_RESET_VIDEO = 17
+private const val TYPE_INJECT_TIMED_TOUCH_EVENT = 100
+private const val TYPE_SET_VIDEO_BITRATE = 101
+private const val TYPE_REQUEST_SYNC_FRAME = 102
+private const val TYPE_SET_VIDEO_CONSTRAINTS = 103
+
+private const val MAX_TOUCH_DELTA_MS = 65_535
 
 private const val INJECT_TEXT_MAX_BYTES = 300
 private const val CLIPBOARD_TEXT_MAX_BYTES = (1 shl 18) - 14
@@ -40,7 +46,8 @@ object ControlMessageEncoder {
         ControlMessage.ExpandSettingsPanel to TYPE_EXPAND_SETTINGS_PANEL,
         ControlMessage.CollapsePanels to TYPE_COLLAPSE_PANELS,
         ControlMessage.RotateDevice to TYPE_ROTATE_DEVICE,
-        ControlMessage.ResetVideo to TYPE_RESET_VIDEO
+        ControlMessage.ResetVideo to TYPE_RESET_VIDEO,
+        ControlMessage.RequestSyncFrame to TYPE_REQUEST_SYNC_FRAME
     )
 
     private fun DataOutputStream.write(message: ControlMessage) {
@@ -50,6 +57,12 @@ object ControlMessageEncoder {
             is ControlMessage.InjectTouch -> writeTouch(message)
             is ControlMessage.InjectScroll -> writeScroll(message)
             is ControlMessage.SetClipboard -> writeClipboard(message)
+            else -> writeSimpleControl(message)
+        }
+    }
+
+    private fun DataOutputStream.writeSimpleControl(message: ControlMessage) {
+        when (message) {
             is ControlMessage.BackOrScreenOn -> {
                 writeByte(TYPE_BACK_OR_SCREEN_ON)
                 writeByte(message.action)
@@ -58,6 +71,18 @@ object ControlMessageEncoder {
             is ControlMessage.SetDisplayPower -> {
                 writeByte(TYPE_SET_DISPLAY_POWER)
                 writeBoolean(message.on)
+            }
+
+            is ControlMessage.SetVideoBitrate -> {
+                writeByte(TYPE_SET_VIDEO_BITRATE)
+                writeInt(message.bitRate)
+            }
+
+            is ControlMessage.SetVideoConstraints -> {
+                writeByte(TYPE_SET_VIDEO_CONSTRAINTS)
+                writeInt(message.maxSize)
+                writeInt(message.maxFps)
+                writeInt(message.bitRate)
             }
 
             else -> writeByte(typeOnlyCodes.getValue(message))
@@ -78,13 +103,17 @@ object ControlMessageEncoder {
     }
 
     private fun DataOutputStream.writeTouch(message: ControlMessage.InjectTouch) {
-        writeByte(TYPE_INJECT_TOUCH_EVENT)
+        val timed = message.deltaMs >= 0
+        writeByte(if (timed) TYPE_INJECT_TIMED_TOUCH_EVENT else TYPE_INJECT_TOUCH_EVENT)
         writeByte(message.action)
         writeLong(message.pointerId)
         writePosition(message.position)
         writeShort(WireEncoding.toUnsignedFixedPoint(message.pressure))
         writeInt(message.actionButton)
         writeInt(message.buttons)
+        if (timed) {
+            writeShort(message.deltaMs.coerceIn(0, MAX_TOUCH_DELTA_MS))
+        }
     }
 
     private fun DataOutputStream.writeScroll(message: ControlMessage.InjectScroll) {

@@ -50,13 +50,19 @@ class ControlLink(private val ioDispatcher: CoroutineDispatcher) {
 
     /** Everything queued while the previous write was in flight goes out as the next single write. */
     private suspend fun writeAll(control: AdbDuplexStream) {
+        var lastTouchEventMs = 0L
         try {
             while (true) {
                 val batch = mutableListOf(outgoing.receive())
                 while (batch.size < MAX_BATCH_MESSAGES) {
                     batch += outgoing.tryReceive().getOrNull() ?: break
                 }
-                control.write(ControlBatch.encode(ControlBatch.coalesce(batch)))
+                val (timed, newestTouchMs) = ControlBatch.withRelativeTiming(
+                    messages = ControlBatch.coalesce(batch),
+                    previousTouchEventMs = lastTouchEventMs
+                )
+                lastTouchEventMs = newestTouchMs
+                control.write(ControlBatch.encode(timed))
             }
         } catch (_: IOException) {
         }

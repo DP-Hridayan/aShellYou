@@ -159,8 +159,15 @@ class PortsViewModel @Inject constructor(
 
     private fun deviceStates(): Flow<Map<ExternalDeviceTransport, ExternalDeviceState>> = combine(
         devices.state(ExternalDeviceTransport.OTG),
-        devices.state(ExternalDeviceTransport.WIFI_ADB)
-    ) { otg, wifi -> mapOf(ExternalDeviceTransport.OTG to otg, ExternalDeviceTransport.WIFI_ADB to wifi) }
+        devices.state(ExternalDeviceTransport.WIFI_ADB),
+        devices.state(ExternalDeviceTransport.INTERNET_ADB)
+    ) { otg, wifi, internet ->
+        mapOf(
+            ExternalDeviceTransport.OTG to otg,
+            ExternalDeviceTransport.WIFI_ADB to wifi,
+            ExternalDeviceTransport.INTERNET_ADB to internet
+        )
+    }
 
     private fun buildState(
         tunnels: List<TunnelSpec>,

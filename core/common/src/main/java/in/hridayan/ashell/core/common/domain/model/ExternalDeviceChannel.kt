@@ -17,6 +17,10 @@ interface ExternalDeviceChannel {
     /** True only while another device, never this one, is connected on this transport. */
     val isConnected: Boolean
 
+    /** True when the connected peer advertises ADB `shell_v2` in its connect banner. */
+    val supportsShellV2: Boolean
+        get() = false
+
     /** Which device this transport reaches, updated as it connects and disconnects. */
     val connectionState: StateFlow<ExternalDeviceState>
 

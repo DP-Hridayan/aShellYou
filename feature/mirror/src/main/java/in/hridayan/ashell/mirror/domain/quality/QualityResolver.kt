@@ -1,6 +1,7 @@
 package `in`.hridayan.ashell.mirror.domain.quality
 
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.mirror.domain.model.MirrorOptions
 import `in`.hridayan.ashell.mirror.domain.model.MirrorQualityPreset
 import `in`.hridayan.ashell.mirror.domain.model.VideoCodec
@@ -15,9 +16,20 @@ private const val NATIVE_SIZE = 0
 private const val DEFAULT_REFRESH_RATE = 60
 private const val USB_FRAME_RATE_CAP = 120
 private const val WIFI_FRAME_RATE_CAP = 60
+private const val INTERNET_FRAME_RATE_CAP = 30
+private const val INTERNET_UDP_FRAME_RATE_CAP = 60
+private const val INTERNET_P2P_FRAME_RATE_CAP = 60
+private const val INTERNET_MAX_LONG_EDGE = 1280
+private const val INTERNET_UDP_MAX_LONG_EDGE = 1280
+private const val INTERNET_P2P_MAX_LONG_EDGE = 1600
 private const val USB_MEGABITS_CAP = 24
 private const val WIFI_MEGABITS_CAP = 8
+private const val INTERNET_RELAY_BPS_CAP = 1_500_000
+private const val INTERNET_UDP_MEGABITS_CAP = 2
+private const val INTERNET_P2P_MEGABITS_CAP = 4
 private const val MIN_MEGABITS = 2
+private const val INTERNET_MIN_MEGABITS = 1
+private const val INTERNET_VIDEO_CODEC_OPTIONS = "i-frame-interval=20"
 private const val MEGABIT = 1_000_000
 private const val FULL_WEIGHT_FPS = 60
 private const val EXTRA_FRAME_WEIGHT = 0.5
@@ -37,13 +49,22 @@ private const val AV1_BITS_PER_PIXEL = 0.04
 class QualityResolver @Inject constructor() {
 
     fun resolve(request: QualityRequest): ResolvedQuality = when (val choice = request.choice) {
-        QualityChoice.Auto -> resolveCustom(CustomQuality(), request)
-        is QualityChoice.Custom -> resolveCustom(choice.quality, request)
+        QualityChoice.Auto -> resolveCustom(defaultAutoQuality(request), request, isAutoMode = true)
+        is QualityChoice.Custom -> resolveCustom(choice.quality, request, isAutoMode = false)
         is QualityChoice.Preset -> resolvePreset(choice.preset, request)
     }
 
+    private fun shouldPreferHevc(request: QualityRequest): Boolean =
+        request.transport == ExternalDeviceTransport.INTERNET_ADB &&
+            !request.fallbackToH264 &&
+            VideoCodec.H265 in request.viewer.hardwareCodecs
+
+    private fun defaultAutoQuality(request: QualityRequest): CustomQuality =
+        CustomQuality(codec = if (shouldPreferHevc(request)) VideoCodec.H265 else VideoCodec.H264)
+
     private fun resolvePreset(preset: MirrorQualityPreset, request: QualityRequest): ResolvedQuality {
-        val options = preset.toOptions(request.transport)
+        val rawOptions = preset.toOptions(request.transport, request.internetTransportMode)
+        val options = if (shouldPreferHevc(request)) rawOptions.copy(videoCodec = VideoCodec.H265) else rawOptions
         val maxSize = capToEncoder(options.maxSize, request.encoderLimit)
         return ResolvedQuality(
             options = options.copy(maxSize = maxSize),
@@ -52,31 +73,53 @@ class QualityResolver @Inject constructor() {
         )
     }
 
-    private fun resolveCustom(quality: CustomQuality, request: QualityRequest): ResolvedQuality {
+    private fun resolveCustom(
+        quality: CustomQuality,
+        request: QualityRequest,
+        isAutoMode: Boolean
+    ): ResolvedQuality {
         val bounds = Bounds.of(quality, request)
         val shape = request.target.screen ?: request.viewer.screen
-        val fits = { longEdge: Int, fps: Int ->
-            request.viewer.decoder.canDecode(quality.codec, VideoScaling.scaled(shape, longEdge), fps)
-        }
         val pick = search(
             sizes = sizeCandidates(quality.resolution, bounds.fit),
             rates = frameRateCandidates(quality.frameRate, bounds.frameRateCeiling),
             fit = bounds.fit,
-            fits = fits
+            fits = { edge, fps ->
+                val size = VideoScaling.scaled(shape, edge)
+                request.viewer.decoder.canDecode(quality.codec, size, fps)
+            }
         )
-        val bitRate = bitRate(quality, VideoScaling.scaled(shape, pick.longEdge), pick.fps, request.transport)
-
+        val scaledSize = VideoScaling.scaled(shape, pick.longEdge)
+        val bitRate = bitRate(
+            quality = quality,
+            size = scaledSize,
+            fps = pick.fps,
+            transport = request.transport,
+            internetMode = request.internetTransportMode
+        )
         return ResolvedQuality(
-            options = MirrorOptions(
-                maxSize = pick.longEdge,
-                videoBitRate = bitRate.bits,
-                maxFps = pick.fps,
-                videoCodec = quality.codec
-            ),
+            options = buildCustomOptions(quality, pick, bitRate.bits, request.transport, isAutoMode),
             expectedSize = request.target.screen?.let { VideoScaling.scaled(it, pick.longEdge) },
             limit = limitOf(quality, request, bounds, pick, bitRate)
         )
     }
+
+    private fun buildCustomOptions(
+        quality: CustomQuality,
+        pick: Pick,
+        bitRateBits: Int,
+        transport: ExternalDeviceTransport,
+        isAutoMode: Boolean
+    ) = MirrorOptions(
+        maxSize = pick.longEdge,
+        videoBitRate = bitRateBits,
+        maxFps = pick.fps,
+        videoCodec = quality.codec,
+        videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS.takeIf {
+            transport == ExternalDeviceTransport.INTERNET_ADB
+        },
+        isAdaptive = isAutoMode && transport != ExternalDeviceTransport.OTG
+    )
 
     private fun sizeCandidates(resolution: ResolutionChoice, fit: Int): List<Int> = when (resolution) {
         ResolutionChoice.Auto -> listOf(fit) + LONG_EDGE_STEPS.filter { it < fit }
@@ -103,22 +146,30 @@ class QualityResolver @Inject constructor() {
         quality: CustomQuality,
         size: VideoSize,
         fps: Int,
-        transport: ExternalDeviceTransport
+        transport: ExternalDeviceTransport,
+        internetMode: InternetAdbTransportMode?
     ): BitRate = when (val bitrate = quality.bitrate) {
         is BitrateChoice.Fixed -> BitRate(bitrate.megabits * MEGABIT, isCapped = false)
-        BitrateChoice.Auto -> autoBitRate(quality.codec, size, fps, transport)
+        BitrateChoice.Auto -> autoBitRate(quality.codec, size, fps, transport, internetMode)
     }
 
     /** Screen content gains less from frames above 60 than camera video does, so they count for half. */
-    private fun autoBitRate(codec: VideoCodec, size: VideoSize, fps: Int, transport: ExternalDeviceTransport): BitRate {
+    private fun autoBitRate(
+        codec: VideoCodec,
+        size: VideoSize,
+        fps: Int,
+        transport: ExternalDeviceTransport,
+        internetMode: InternetAdbTransportMode?
+    ): BitRate {
         val weightedFps = if (fps <= FULL_WEIGHT_FPS) {
             fps.toDouble()
         } else {
             FULL_WEIGHT_FPS + (fps - FULL_WEIGHT_FPS) * EXTRA_FRAME_WEIGHT
         }
         val wanted = (size.width.toLong() * size.height * weightedFps * codec.bitsPerPixel()).roundToInt()
-        val cap = transport.megabitsCap() * MEGABIT
-        return BitRate(wanted.coerceIn(MIN_MEGABITS * MEGABIT, cap), isCapped = wanted > cap)
+        val cap = transport.bitRateCapBps(internetMode)
+        val floor = transport.minMegabits() * MEGABIT
+        return BitRate(wanted.coerceIn(floor, cap), isCapped = wanted > cap)
     }
 
     private fun limitOf(
@@ -160,10 +211,15 @@ class QualityResolver @Inject constructor() {
             return fit == limit && (native == null || limit < native)
         }
 
-        fun isConnectionBound(quality: CustomQuality, request: QualityRequest): Boolean =
-            quality.frameRate == FrameRateChoice.Auto &&
+        fun isConnectionBound(quality: CustomQuality, request: QualityRequest): Boolean {
+            val fpsCapped = quality.frameRate == FrameRateChoice.Auto &&
                 frameRateCeiling == transportFrameRateCap &&
                 transportFrameRateCap < minOf(targetRefreshRate, request.viewer.refreshRate)
+            val resCapped = request.transport == ExternalDeviceTransport.INTERNET_ADB &&
+                quality.resolution == ResolutionChoice.Auto &&
+                fit == request.transport.internetMaxLongEdge(request.internetTransportMode)
+            return fpsCapped || resCapped
+        }
 
         fun isViewerBound(quality: CustomQuality, request: QualityRequest): Boolean {
             val viewer = request.viewer
@@ -178,7 +234,7 @@ class QualityResolver @Inject constructor() {
         companion object {
             fun of(quality: CustomQuality, request: QualityRequest): Bounds {
                 val targetRefreshRate = request.target.refreshRate ?: DEFAULT_REFRESH_RATE
-                val transportCap = request.transport.frameRateCap()
+                val transportCap = request.transport.frameRateCap(request.internetTransportMode)
                 val ceiling = when (val frameRate = quality.frameRate) {
                     is FrameRateChoice.Fixed -> frameRate.fps
                     FrameRateChoice.Auto -> minOf(targetRefreshRate, request.viewer.refreshRate, transportCap)
@@ -195,9 +251,28 @@ class QualityResolver @Inject constructor() {
                 val native = request.target.screen?.longEdge
                 val viewer = request.viewer.screen.longEdge
                 return when (resolution) {
-                    ResolutionChoice.Auto -> minOf(native ?: viewer, viewer)
+                    ResolutionChoice.Auto -> fitAutoLongEdge(
+                        native = native,
+                        viewer = viewer,
+                        transport = request.transport,
+                        internetMode = request.internetTransportMode
+                    )
                     ResolutionChoice.Native -> native ?: NATIVE_SIZE
                     is ResolutionChoice.LongEdge -> native?.let { minOf(resolution.pixels, it) } ?: resolution.pixels
+                }
+            }
+
+            private fun fitAutoLongEdge(
+                native: Int?,
+                viewer: Int,
+                transport: ExternalDeviceTransport,
+                internetMode: InternetAdbTransportMode?
+            ): Int {
+                val bounded = minOf(native ?: viewer, viewer)
+                return if (transport == ExternalDeviceTransport.INTERNET_ADB) {
+                    minOf(bounded, transport.internetMaxLongEdge(internetMode))
+                } else {
+                    bounded
                 }
             }
         }
@@ -213,14 +288,39 @@ private fun capToEncoder(maxSize: Int, encoderLimit: Int?): Int = when {
 private fun CustomQuality.hasFixedValue(): Boolean =
     resolution != ResolutionChoice.Auto || frameRate != FrameRateChoice.Auto || bitrate != BitrateChoice.Auto
 
-private fun ExternalDeviceTransport.frameRateCap(): Int = when (this) {
-    ExternalDeviceTransport.OTG -> USB_FRAME_RATE_CAP
-    ExternalDeviceTransport.WIFI_ADB -> WIFI_FRAME_RATE_CAP
-}
+private fun ExternalDeviceTransport.frameRateCap(internetMode: InternetAdbTransportMode? = null): Int =
+    when (this) {
+        ExternalDeviceTransport.OTG -> USB_FRAME_RATE_CAP
+        ExternalDeviceTransport.WIFI_ADB -> WIFI_FRAME_RATE_CAP
+        ExternalDeviceTransport.INTERNET_ADB -> when (internetMode) {
+            InternetAdbTransportMode.DIRECT_P2P_KCP -> INTERNET_P2P_FRAME_RATE_CAP
+            InternetAdbTransportMode.UDP_RELAY -> INTERNET_UDP_FRAME_RATE_CAP
+            else -> INTERNET_FRAME_RATE_CAP
+        }
+    }
 
-private fun ExternalDeviceTransport.megabitsCap(): Int = when (this) {
-    ExternalDeviceTransport.OTG -> USB_MEGABITS_CAP
-    ExternalDeviceTransport.WIFI_ADB -> WIFI_MEGABITS_CAP
+private fun ExternalDeviceTransport.internetMaxLongEdge(internetMode: InternetAdbTransportMode? = null): Int =
+    when (internetMode) {
+        InternetAdbTransportMode.DIRECT_P2P_KCP -> INTERNET_P2P_MAX_LONG_EDGE
+        InternetAdbTransportMode.UDP_RELAY -> INTERNET_UDP_MAX_LONG_EDGE
+        else -> INTERNET_MAX_LONG_EDGE
+    }
+
+private fun ExternalDeviceTransport.bitRateCapBps(internetMode: InternetAdbTransportMode? = null): Int =
+    when (this) {
+        ExternalDeviceTransport.OTG -> USB_MEGABITS_CAP * MEGABIT
+        ExternalDeviceTransport.WIFI_ADB -> WIFI_MEGABITS_CAP * MEGABIT
+        ExternalDeviceTransport.INTERNET_ADB -> when (internetMode) {
+            InternetAdbTransportMode.DIRECT_P2P_KCP -> INTERNET_P2P_MEGABITS_CAP * MEGABIT
+            InternetAdbTransportMode.UDP_RELAY -> INTERNET_UDP_MEGABITS_CAP * MEGABIT
+            else -> INTERNET_RELAY_BPS_CAP
+        }
+    }
+
+private fun ExternalDeviceTransport.minMegabits(): Int = when (this) {
+    ExternalDeviceTransport.INTERNET_ADB -> INTERNET_MIN_MEGABITS
+    ExternalDeviceTransport.OTG,
+    ExternalDeviceTransport.WIFI_ADB -> MIN_MEGABITS
 }
 
 private fun VideoCodec.bitsPerPixel(): Double = when (this) {

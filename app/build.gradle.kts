@@ -31,7 +31,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = 66
-        versionName = "v8.2.0-alpha01"
+        versionName = "v8.2.0-alpha02"
 
         buildConfigField("String", "DIST_FLAVOR_GITHUB", "\"$flavorGitHub\"")
         buildConfigField("String", "DIST_FLAVOR_FDROID", "\"$flavorFDroid\"")
@@ -229,6 +229,7 @@ dependencies {
     implementation(project(":feature:portforward"))
     implementation(project(":feature:crashreporter"))
     implementation(project(":feature:guides"))
+    implementation(project(":feature:internetadb"))
     githubImplementation(project(":feature:ai"))
 
     implementation(libs.kotlin.reflect)

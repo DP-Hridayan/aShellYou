@@ -36,6 +36,7 @@ import `in`.hridayan.ashell.core.common.domain.provider.SeedColorProvider
 import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.AppDeeplinkHolder
 import `in`.hridayan.ashell.core.navigation.AppDeeplinkHolder.DeeplinkDestination
+import `in`.hridayan.ashell.core.navigation.InternetAdbDeeplinkHolder
 import `in`.hridayan.ashell.core.presentation.components.haptic.scrollBottomHaptic
 import `in`.hridayan.ashell.core.presentation.components.snackbar.SnackBarHost
 import `in`.hridayan.ashell.core.presentation.theme.AshellYouTheme
@@ -207,6 +208,14 @@ class MainActivity : AppCompatActivity() {
                 AppDeeplinkHolder.navigateTo(DeeplinkDestination.PORTS)
             }
         }
+        handleInternetAdbInviteLink(intent)
+    }
+
+    private fun handleInternetAdbInviteLink(intent: Intent?) {
+        val fragment = extractInviteFragment(intent?.data)
+        if (!fragment.isNullOrBlank()) {
+            InternetAdbDeeplinkHolder.emitInviteFragment(fragment)
+        }
     }
 
     private fun handleThemeImport(intent: Intent?) {
@@ -239,5 +248,19 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val SPLASH_SCREEN_DELAY_MS = 650L
         private const val TAG = "MainActivity"
+        private const val SCHEME_HTTPS = "https"
+        private const val SCHEME_ASHELLYOU = "ashellyou"
+        private const val INTERNET_ADB_HOST = "ashellyou.com"
+        private const val INTERNET_ADB_CUSTOM_HOST = "connect"
+        private const val INTERNET_ADB_PATH_PREFIX = "/connect"
+
+        private fun extractInviteFragment(data: Uri?): String? {
+            if (data == null || !data.encodedQuery.isNullOrBlank()) return null
+            val isHttps = data.scheme == SCHEME_HTTPS &&
+                data.host == INTERNET_ADB_HOST &&
+                data.path?.startsWith(INTERNET_ADB_PATH_PREFIX) == true
+            val isCustom = data.scheme == SCHEME_ASHELLYOU && data.host == INTERNET_ADB_CUSTOM_HOST
+            return if (isHttps || isCustom) data.encodedFragment else null
+        }
     }
 }

@@ -3,12 +3,12 @@ package `in`.hridayan.ashell.shell.file_browser.data.executor
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import `in`.hridayan.ashell.core.common.domain.sync.SyncSession
+import `in`.hridayan.ashell.core.common.domain.sync.SyncStat
+import `in`.hridayan.ashell.core.common.domain.sync.SyncTransport
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.shell.common.data.adb.AdbConnectionManager
 import `in`.hridayan.ashell.shell.file_browser.data.protocol.LibadbSyncTransport
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncSession
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncStat
-import `in`.hridayan.ashell.shell.file_browser.domain.protocol.SyncTransport
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CancellationException

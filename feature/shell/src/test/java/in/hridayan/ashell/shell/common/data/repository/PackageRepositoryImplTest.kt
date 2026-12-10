@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceShell
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbConnection
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbDevice
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgConnection
 import `in`.hridayan.ashell.core.common.domain.model.otg.OtgState
 import `in`.hridayan.ashell.core.common.domain.model.wifiadb.WifiAdbConnection
@@ -41,6 +45,7 @@ class PackageRepositoryImplTest {
     private val parser = RemotePackageParser()
     private val otgShell = FakeExternalDeviceShell()
     private val wifiAdbShell = FakeExternalDeviceShell()
+    private val internetAdbShell = FakeExternalDeviceShell()
     private val fakeContext: Context = FakeTestContext()
 
     private lateinit var repository: PackageRepositoryImpl
@@ -49,10 +54,12 @@ class PackageRepositoryImplTest {
     fun setUp() {
         OtgConnection.updateState(OtgState.Idle)
         WifiAdbConnection.reset()
+        InternetAdbConnection.updateState(InternetAdbState.Idle)
         repository = PackageRepositoryImpl(
             context = fakeContext,
             otgShell = otgShell,
             wifiAdbShell = wifiAdbShell,
+            internetAdbShell = internetAdbShell,
             remotePackageParser = parser
         )
     }
@@ -61,6 +68,7 @@ class PackageRepositoryImplTest {
     fun tearDown() {
         OtgConnection.updateState(OtgState.Idle)
         WifiAdbConnection.reset()
+        InternetAdbConnection.updateState(InternetAdbState.Idle)
     }
 
     @Test
@@ -154,5 +162,28 @@ class PackageRepositoryImplTest {
         val updated = repository.getPackagesForTransport(ExternalDeviceTransport.OTG)
         assertEquals(listOf(PackageInfo("com.updated.app", false)), updated)
         assertEquals(2, otgShell.executeCount)
+    }
+
+    @Test
+    fun internetAdbDeviceChangeInvalidatesCacheBySerialOrPeerId() = runTest {
+        internetAdbShell.isConnected = true
+        val dev1 = InternetAdbDevice(peerId = "PEER1", deviceName = "Pixel", serialNumber = "SER1")
+        InternetAdbConnection.updateState(InternetAdbState.Connected(dev1, InternetAdbTransportMode.DIRECT_P2P_KCP))
+        internetAdbShell.output = listOf("package:com.peer1.app")
+
+        val p1 = repository.getPackagesForTransport(ExternalDeviceTransport.INTERNET_ADB)
+        assertEquals(listOf(PackageInfo("com.peer1.app", false)), p1)
+
+        val p1Cached = repository.getPackagesForTransport(ExternalDeviceTransport.INTERNET_ADB)
+        assertEquals(p1, p1Cached)
+        assertEquals(1, internetAdbShell.executeCount)
+
+        val dev2 = InternetAdbDevice(peerId = "PEER2", deviceName = "Galaxy", serialNumber = null)
+        InternetAdbConnection.updateState(InternetAdbState.Connected(dev2, InternetAdbTransportMode.WEBSOCKET_RELAY))
+        internetAdbShell.output = listOf("package:com.peer2.app")
+
+        val p2 = repository.getPackagesForTransport(ExternalDeviceTransport.INTERNET_ADB)
+        assertEquals(listOf(PackageInfo("com.peer2.app", false)), p2)
+        assertEquals(2, internetAdbShell.executeCount)
     }
 }

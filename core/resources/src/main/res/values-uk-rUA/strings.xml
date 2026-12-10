@@ -59,8 +59,8 @@
     <string name="agent_thinking_in_progress" comment="Inline status label while the AI model is reasoning">Мислення…</string>
     <string name="agent_thought_duration_less_than_second" comment="Summary label when AI reasoning finished in under one second">Думка для &lt;1s</string>
     <string name="agent_thought_duration_seconds" comment="Summary label showing how many seconds the AI model spent reasoning. %1$d is seconds">Думки про %1$ds</string>
-    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Думки про процес</string>
-    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Повний вигляд</string>
+    <string name="agent_thought_process" comment="Fallback summary label for an AI turn reasoning and tool timeline when duration was not recorded">Процес мислення</string>
+    <string name="agent_view_full_output" comment="Action label to expand truncated tool output inside the inline AI agent timeline">Переглянути повністю</string>
     <string name="ai_agent_shortcut">AI Агент</string>
     <string name="ai_agent_shortcut_long_label">AI ADB Агент</string>
     <string name="ai_cache_days" comment="Setting label for configuring number of days AI model analysis results are cached">Тривалість кешу</string>
@@ -97,8 +97,8 @@
     <string name="always_allow_exact" comment="Permission rule option in AI chat: automatically approve commands matching exact command string">Завжди дозволяти точні</string>
     <string name="analyse" comment="Action button to request AI analysis of command execution output or error log">Аналіз</string>
     <string name="analysis_failed">Аналіз не вдався</string>
-    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 обмежує пряме вилучення не root-прав для системних програм. aShell включає в себе вбудовані налаштування пакетів pm, видалення cmd, і вилучення adb продовжує працювати через Shizuku, TCP/IP, Wi-Fi ADB і OTG. Відновлювати всі вилучені системні додатки за допомогою установки cmd. Застарілі команди, такі як pm hide все ще вимагають root (замість цього використання pm disable-user --user 0).</string>
-    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 АБР повідомлення</string>
+    <string name="android_17_adb_notice_message" comment="Dismissible home screen notice explaining that Android 17 system app uninstalls now work via an automatic workaround across non-root modes">Android 17 обмежує пряме видалення системних програм без прав root. aShell You містить вбудований спосіб вирішення проблеми, завдяки якому видалення за допомогою pm, видалення пакетів cmd та видалення adb продовжують працювати в Shizuku, TCP/IP, Wi-Fi ADB та OTG. Відновіть будь-яку видалену системну програму будь-коли за допомогою cmd package install-existing. Застарілі команди, такі як pm hide, все ще потребують root. (замість цього використовуйте pm disable-user --user 0).</string>
+    <string name="android_17_adb_notice_title" comment="Title for dismissible home screen notice card about Android 17 compatibility workaround">Android 17 ADB повідомлення</string>
     <string name="api_key" comment="Label for AI provider API key text input field">API ключ</string>
     <string name="api_key_is_saved" comment="Confirmation message in settings indicating API key has been stored">API ключ збережено</string>
     <string name="api_key_required" comment="Dialog title when attempting to use AI feature without an API key configured">Потрібен API ключ</string>
@@ -114,9 +114,12 @@
     <string name="apply">Застосувати</string>
     <string name="apply_to_all" comment="%1$d = number of further name conflicts in the same folder. Checkbox in the file conflict dialog">Застосувати до усієї (%1$d решти)</string>
     <string name="artifact_id" comment="Technical label for AI artifact identifier in developer options">Артефакт ID</string>
+    <string name="audio_routing_off" comment="Tooltip and accessibility label for toggling device audio routing on during screen mirroring">Увімкнути аудіо пристрою</string>
+    <string name="audio_routing_on" comment="Tooltip and accessibility label for toggling device audio routing off during screen mirroring">Вимкнути аудіо пристрою</string>
     <string name="authenticate" comment="Group header for authentication settings">Автентифікація</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">Тайм-аут аутентифікації</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">Авто</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Автоматично (рекомендовано)</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">Авторезервування</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">Резервування вмісту</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">Тека резервування</string>
@@ -457,11 +460,11 @@
     <string name="des_sign_in_with_google" comment="Description card text for Google Account sign-in in cloud backup settings">За бажанням зв\'яжіть свій обліковий запис Google для резервування в хмару</string>
     <string name="des_smooth_scroll" comment="Description under Smooth scrolling setting toggle">Вмикає плавне прокручування у виводі оболонки, при натисканні на верхню або нижню стрілку</string>
     <string name="des_terms_of_service" comment="Subtitle description under Terms of Service menu item">Правила та рекомендації щодо використання aShell You</string>
-    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">За промовчанням моделі</string>
-    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Максимальна міркування про моделі позначки</string>
-    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Світло-міркування з швидкими відповідями</string>
-    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Глибокі аргументи на здатних моделях</string>
-    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Мінімальне мислення для найшвидших відповідей</string>
+    <string name="des_thinking_level_auto" comment="Subtitle in the AI chat thinking selector explaining Automatic mode">Відповідає моделі за замовчуванням</string>
+    <string name="des_thinking_level_high" comment="Subtitle in the AI chat thinking selector explaining High reasoning mode">Максимальне міркування щодо флагманських моделей</string>
+    <string name="des_thinking_level_low" comment="Subtitle in the AI chat thinking selector explaining Low reasoning mode">Легкі міркування зі швидкими відповідями</string>
+    <string name="des_thinking_level_medium" comment="Subtitle in the AI chat thinking selector explaining Medium reasoning mode">Глибші міркування на здатних моделях</string>
+    <string name="des_thinking_level_off" comment="Subtitle in the AI chat thinking selector explaining Off reasoning mode">Мінімум міркування для найшвидших відповідей</string>
     <string name="des_toggleable" comment="Description for Toggleable setting in Quick Settings tile editor">Коли увімкнено, плитка перемикається між станами УВІМК та ВИМК при кожному натисканні, виконуючи різні команди для кожного стану</string>
     <string name="des_translators" comment="Subtitle description under Translators list in About section">Люди, які допомогли перекласти aShellYou</string>
     <string name="des_ui_scale" comment="Description under UI scale setting item">Регулювання масштабу елементів UI та розмір шрифту</string>
@@ -733,6 +736,7 @@
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">Залишити обидва</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">Ключ успішно перевірено</string>
     <string name="label" comment="Field label for custom command label/tag name">Мітка</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Підтримувати вручну</string>
     <string name="languages" comment="Settings section header for language and locale options">Мови</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">Останнє авторезервування у хмарі</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">Останнє локальне авторезервування</string>
@@ -765,8 +769,8 @@
     <string name="local_backup" comment="Option in backup screen to save backup file to device local storage">Локальне резервування</string>
     <string name="local_file" comment="Source option label for picking local backup file">Локальний файл</string>
     <string name="local_file_does_not_exist" comment="Error shown when the chosen file to upload is no longer present on this device">Локальний файл не існує</string>
-    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">Доступ заборонено. Відкрийте налаштування та дозвольте локальній мережі знаходити та підключатися до пристроїв через Wi-Fi ADB.</string>
-    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell Вам потрібен доступ до локальної мережі на Android 17+, щоб знайти сервіси бездротової налагодження та підключити через Wi-Fi ADB.</string>
+    <string name="local_network_access_denied" comment="Explanation shown when Android's local network permission was permanently denied">У доступі було відмовлено. Відкрийте \"Налаштування\" та дозвольте доступ до локальної мережі для виявлення пристроїв через Wi-Fi ADB та підключення до них.</string>
+    <string name="local_network_access_message" comment="Explanation dialog and card body for Android 17's local network permission required for Wireless ADB pairing and connecting">aShell You потрібен доступ до локальної мережі на Android 17+, щоб відкрити для себе служби бездротового налагодження та під\'єднатися через Wi-Fi ADB.</string>
     <string name="local_network_access_title" comment="Dialog and card title requesting Android's local network permission for Wireless ADB">Дозволити доступ до локальної мережі</string>
     <string name="locked" comment="Status badge showing bootloader lock state is locked">Заблоковано</string>
     <string name="log_buffer_size" comment="Title of the setting choosing how much memory the logcat buffer may use">Розмір буфера журналу</string>
@@ -804,6 +808,11 @@
     <string name="message">Повідомлення</string>
     <string name="message_adb_agent" comment="Placeholder text in AI chat text input field">Повідомлення ADB Агенту</string>
     <string name="minimize" comment="Action button to minimize terminal overlay window">Мінімізувати</string>
+    <string name="mirror_audio_decoder_unavailable" comment="Snackbar message when this phone has no decoder for the mirrored audio">Цей телефон не може декодувати аудіо з іншого пристрою.</string>
+    <string name="mirror_audio_encoder_failed" comment="Snackbar message when the other device fails to encode audio and mirroring continues without sound">Інший пристрій не зміг встановити аудіо, тому відео продовжується без звуку.</string>
+    <string name="mirror_audio_requires_android_11" comment="Snackbar message when the user enables audio routing while connected to a device older than Android 11">Маршрутизація аудіо вимагає Android 11 або вище на іншому пристрої.</string>
+    <string name="mirror_audio_unavailable" comment="Snackbar message when the connected device disables audio capture during screen mirroring">Маршрутизація аудіо недоступна з іншого пристрою.</string>
+    <string name="mirror_audio_unlock_device" comment="Snackbar message on Android 11 devices when audio capture fails because the connected device screen is locked">Розблокуйте інший пристрій і знову натисніть на аудіо, щоб переслати звук.</string>
     <string name="mirror_controls" comment="Accessibility label of the floating button that opens the full screen mirror controls">Віддзеркалювати елементи керування</string>
     <string name="mirror_ended_disconnected" comment="Explains that screen mirroring ended because the device disconnected">Пристрій відключено.</string>
     <string name="mirror_ended_server_stopped" comment="Explains that screen mirroring ended from the device's side">Пристрій припинив дзеркальне зображення.</string>
@@ -970,7 +979,7 @@
     <string name="pick_ashellyou_extension" comment="File picker validation error requiring user to select a .ashellyou backup file">Будь ласка, виберіть файл із розширенням \".ashellyou\"</string>
     <string name="pick_color" comment="Button label in theme editor to open color picker palette dialog">Вибрати колір</string>
     <string name="pin_all">Закріпити обране</string>
-    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] приховувати і приховувати pm неприховувати необхідні права MANAGE_USERS для без прав ROOT. Використовуйте pm disable-user --user 0 &lt;package&gt; замість цього або увімкніть режим Root.</string>
+    <string name="pm_hide_non_root_hint" comment="Helpful tip appended when pm hide or unhide fails due to missing MANAGE_USERS permission without root">[aShellYou] pm hide і pm unhide потрібен дозвіл MANAGE_USERS на Android без root. Замість цього використовуйте pm disable-user --user 0 &lt;package&gt; або перейдіть у режим Root.</string>
     <string name="port" comment="Field label for network port number in wireless ADB manual pairing setup">Порт</string>
     <string name="port_forward_alert_stopped" comment="Notification title when a port forwarding tunnel stopped by itself. %1$s is the tunnel name">%1$s зупинено</string>
     <string name="port_forward_allow_lan_sharing" comment="Setting title: let tunnels listen on the Wi-Fi network instead of only on this phone">Дозволити спільний доступ через Wi-Fi</string>
@@ -1122,6 +1131,7 @@
     <string name="qr_scanner_location_hint" comment="Instructional hint directing user where to find system QR scanner in target device Developer Options">Сканер QR доступний в:\nПараметри розробника &gt; Бездротове налагодження &gt; Сполучення за допомогою QR коду</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">Плитки швидких налаштувань</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">Якість</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">плавно адаптує роздільну здатність, частоту кадрів та бітрейту у випадку зміни умов мережі</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">Вибирає найстабільніший потік, який можуть обробляти обидва телефони</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">Користувацька</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">Виберіть кожне значення самостійно</string>
@@ -1131,9 +1141,12 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">Відповідає екрану пристрою</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">Обмежено відеодекодером цього телефону</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">Обмежено екраном цього телефону</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Заблоковано до ваших налаштувань</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">До %1$d px на %2$d fps</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">На пристроях в режимі %1$d fps</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · вплоть до %2$s · %3$s · %4$s</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Перемикання на авто, тому відтворення залишається у стані реагування</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">Швидкі налаштування</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">Плитки швидких налаштувань</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">Швидкі інструменти</string>
@@ -1280,6 +1293,7 @@
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">На вашому пристрої не встановлено або не налаштовано належним чином додаток Shizuku або Shizuku+</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">Показати інструменти пристрою</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">Показати потік статистики</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Перейти в автоматичну</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">Recovery запитуваних даних поза межами кінця файлу</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">Відображає хід передачі пакета на пристрій через sideload</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB Sideload</string>
@@ -1380,9 +1394,9 @@
     <string name="thinking_level" comment="Title or accessibility label for the AI chat thinking level selector">Рівень мислення</string>
     <string name="thinking_level_auto" comment="Label for the Automatic thinking level option in AI chat">Авто</string>
     <string name="thinking_level_high" comment="Label for the High thinking level option in AI chat">Високий</string>
-    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Низька</string>
-    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Медіум</string>
-    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Вимкнено</string>
+    <string name="thinking_level_low" comment="Label for the Low thinking level option in AI chat">Низький</string>
+    <string name="thinking_level_medium" comment="Label for the Medium thinking level option in AI chat">Середній</string>
+    <string name="thinking_level_off" comment="Label for the Off thinking level option in AI chat">Вимк.</string>
     <string name="third_party_libraries" comment="Screen title listing open-source third-party dependencies used in aShellYou">Сторонні бібліотеки</string>
     <string name="this_application" comment="Option label for target scope in Logcat Viewer">Цей додаток</string>
     <string name="this_device" comment="Selection option for target ADB device matching host phone">Цей пристрій</string>
@@ -1488,8 +1502,8 @@
     <plurals name="agent_step_count" comment="Step count shown inside the AI agent turn summary bar. %1$d is the number of reasoning or tool steps">
         <item quantity="one">%1$d крок</item>
         <item quantity="few">%1$d кроки</item>
-        <item quantity="many">%1$d кроки</item>
-        <item quantity="other">%1$d кроки</item>
+        <item quantity="many">%1$d кроків</item>
+        <item quantity="other">%1$d кроків</item>
     </plurals>
     <plurals name="app_count" comment="Accessibility label of the stacked app icons on a logcat filter profile card; %1$d = number of apps the profile matches">
         <item quantity="one">%1$d додаток</item>
@@ -1593,6 +1607,7 @@
         <item quantity="many">%1$d тунелі до цього пристрою буде зупинено.</item>
         <item quantity="other">%1$d тунелі до цього пристрою буде зупинено.</item>
     </plurals>
+    <string name="changelog_v8_1_1">\nВиправлено хибнопозитивні попередження сканера безпеки, що спрацьовували за допомогою помічника з видалення пакетів Android 17\nЗамінено відображення під час виконання на заглушки фреймворку під час компіляції та переупаковано допоміжну функцію як мінімальний архів лише для DEX зі збільшеним стисненням R8</string>
     <string name="changelog_v8_1_0">\nВиправлена ​​помилка сполучення QR-кодів Wi-Fi ADB, яка виникала у версії 8.0.0, та підвищена надійність сполучення за кодом\nВиправлена ​​помилка бездротового налагодження, сполучення та підключення на Android 17 (включаючи обробку дозволів локальної мережі та навігацію за налаштуваннями)\nДодано вбудоване рішення для забезпечення сумісності з Android 17, що дозволяє командам видалення пакетів працювати без root-прав у Shizuku, локальному TCP/IP, Wi-Fi ADB, OTG, користувальницьких плитках QS та AI\nВиправлено помилку, через яку локальний режим ADB TCP/IP помилково визначав «Параметри розробника» як відключені в Android 17, і додано інструкції з налаштування при відмові у з\'єднанні\nВиправлено помилку, через яку коренева оболонка працювала в ізольованому просторі імен монтування, що забезпечувало доступ до таких шляхів, як /data/data\nДля складання GitHub було оновлено ІІ-помічник: тепер він включає вбудовану тимчасову шкалу мислення, потокову передачу відповідей у ​​реальному часі, селектор рівня мислення та динамічне виявлення моделей Gemini/Groq\nДодана кнопка «Доступно оновлення» у верхній панелі «Головний екран» та повідомлення, що закривається, про оновлення Android 17 ADB\nВиправлено проблеми з розміром карток виведення командного рядка, динамічною зміною розміру смуги прокручування та компонуванням інтерфейсу \"Головна/Про застосунок\"\nЗавершено переклад на традиційну китайську мову (zh-TW) та оновлено інші переклади</string>
     <string name="changelog_v8_0_0">\nДля збірок GitHub додано чат-бота зі штучним інтелектом з можливостями виконання команд (потрібна згода користувача), керування базою даних програм та доступу до функцій програм, таких як плитки швидких налаштувань.\nДодано Fastboot, ADB Sideload та спеціальний переглядач Logcat\nДодано функцію переадресації портів\nДодано режим підключення ADB TCP/IP до локального ADB\nДодано функцію дублювання екрана Scrcpy в режимах бездротового налагодження та налагодження USB\nДодано можливість виконання певних команд adb, таких як adb tcpip, adb pair, adb connect, adb devices тощо, через оболонку бездротового налагодження (WiFi-ADB) та режим локального ADB TCP/IP\nДодано режим TCP для виконання плитки швидких налаштувань\nДодано планувальник резервного копіювання (лише для збірок Github)\nДодано можливість вибирати та копіювати текст безпосередньо з виводу оболонки\nПокращено перегляд закладок\nДодано налаштування UI застосунка та масштабу шрифту з функцією автоматичного масштабування\nДодано можливість змінювати шрифт типографіки програми з можливістю імпорту файлів шрифтів користувача\nДодано опцію запуску локального екрана ADB як робочого місця за замовчуванням\nДодано багато значків у функцію вибору значків плиток QS\nІконка застосунка тепер оформлена відповідно до колірної схеми Material You\nДодано перевірки на наявність недійсних або неіснуючих каталогів під час використання команд ADB, таких як cd\nДодано Політику конфіденційності щодо обробки даних користувачів\nБагато покращень UI та UX\nВиправлено купу помилок</string>
     <string name="changelog_v7_4_0">\nТепер ви можете шукати під налаштування на екранах налаштувань\nДодано стилі палітри для колірних схем\nДодано опцію встановлення мови додатка безпосередньо в додатку</string>
@@ -1645,4 +1660,157 @@
     <string name="changelog_v1_0_0">\nДодано ще кілька прикладів команд.\nНезначні UI зміни.\nЗмінено назву пакета, щоб уникнути плутанини версії з оригінальною програмою.</string>
     <string name="changelog_v0_9_1">\nДодано журнали змін у додаток.\nДодано виділений вихід оболонки.\nНезначні UI зміни.</string>
     <string name="changelog_v0_9_0">\nДодано динамічне оформлення матеріалів.\nПовністю перероблений UI щоб надати свіжого вигляду.</string>
+    <!-- Internet ADB -->
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">Internet ADB</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Контроль пристрою в будь-якому місці</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Інтернет</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Тунель Internet ADB</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Тримати віддалені сеанси Internet ADB надійно працює в фоновому режимі</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Хостинг Internet ADB</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Session %1$s waiting for for connection</string>
+    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Сеанс %1$s очікує %2$s</string>
+    <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">Підключено до %1$s (%2$s)</string>
+    <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">Internet ADB підключений</string>
+    <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">Підключено до %1$s через %2$s</string>
+    <string name="internet_adb_tab_connect" comment="Tab title for connecting to a remote Internet ADB host">Підключитися</string>
+    <string name="internet_adb_tab_host" comment="Tab title for sharing this phone via Internet ADB">Носій комп\'ютера</string>
+    <string name="internet_adb_tab_saved" comment="Tab title for saved trusted Internet ADB peers">Надійний</string>
+    <string name="internet_adb_tab_relay" comment="Tab title for configuring custom relay servers and diagnostics">Реле</string>
+    <string name="internet_adb_session_id" comment="Text field label for Internet ADB Session ID">Ідентифікатор сеансу</string>
+    <string name="internet_adb_session_id_hint" comment="Placeholder hint for Session ID input field">12-символьна сесія (напр. X7K9-M2PQ-4R8T)</string>
+    <string name="internet_adb_session_id_too_short" comment="Inline warning when entered Session ID has fewer than 12 valid characters">Session ID must be 12 characters (%1$d/12 entered)</string>
+    <string name="internet_adb_session_id_too_long" comment="Inline warning when entered Session ID exceeds 12 valid characters">Занадто багато символів — ID сесії має складатися з 12 символів (%1$d/12)</string>
+    <string name="internet_adb_session_id_invalid_chars" comment="Inline warning when Session ID contains excluded characters">Використовуйте тільки A–Z (крім I, O) та 2–9 символів</string>
+    <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">PIN-код створення пари 6-цифр</string>
+    <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
+    <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">Сканувати QR-код хоста</string>
+    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">Відскануйте QR-код, що показується на хості телефону, щоб автоматично заповнити ID сесії та PIN-код.</string>
+    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">Enter Session ID &amp; PIN</string>
+    <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">Шлях до транспорту</string>
+    <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">Авто (P2P + станція)</string>
+    <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">Прямий P2P</string>
+    <string name="internet_adb_transport_relay" comment="Transport selector chip: encrypted relay fallback only">Тільки станція</string>
+    <string name="internet_adb_camera_permission_required" comment="Title shown in QR scanner sheet when camera permission is missing">Потрібен доступ до камери</string>
+    <string name="internet_adb_camera_permission_desc" comment="Explanation for requesting camera permission to scan pairing QR codes">Дозволити доступ до камери для сканування QR-коду запрошення до інтернету без введення облікових даних.</string>
+    <string name="internet_adb_grant_camera" comment="Button label to request camera permission">Дозволити камеру</string>
+    <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">Вирівняти QR-код пристрою хосту в кадрі</string>
+    <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">Повідомлення про доступ до пристрою</string>
+    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">Кожен, хто ви надаєте цей ID сесії, PIN-код або QR-посилання може контролювати ваш телефон через ADB. Ви можете шифрувати його в односторонньому вигляді; при роботі з PIN-кодом очищується після створення пари PIN-кодів.</string>
+    <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">Hosting Mobile-Data (TCP 5555)</string>
+    <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">Веде локальний ADB прослуховування на 127.0.0.1:5555 настільки хостинг працює на 4G/5G без бездротового налагодження. Поверніться в будь-який час на 1 клацанням.</string>
+    <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">Увімкнути ADB TCP-режим?</string>
+    <string name="internet_adb_host_tcpip_confirm_desc" comment="Confirmation dialog body explaining local TCP 5555 mode risks and revert action">Це запускає adb tcpip 5555 за допомогою Shizuku або root, так що ADB працює на мобільних даних. Ніколи не залишайте TCP 5555 увімкненим на ненадійних Wi-Fi; aShell Ви матимете доступ до 1-тап повернутися в USB-режим за завершенням.</string>
+    <string name="internet_adb_host_enable_tcpip" comment="Positive action button to enable ADB over TCP 5555">Включити TCP 5555</string>
+    <string name="internet_adb_host_revert_usb" comment="Action button to switch adbd back to USB-only mode">Повернутися до режиму USB</string>
+    <string name="internet_adb_host_tcpip_ready" comment="Status chip showing local adbd is listening on loopback port 5555">ADB Daemon Ready (:5555)</string>
+    <string name="internet_adb_host_tcpip_missing" comment="Status chip warning that local adbd TCP port 5555 is not active yet">ADB TCP порт офлайн</string>
+    <string name="internet_adb_host_start" comment="Button to start hosting an Internet ADB session">Почати хостинг</string>
+    <string name="internet_adb_host_stop" comment="Button to stop hosting an Internet ADB session">Зупинити хостинг</string>
+    <string name="internet_adb_host_rotate_pin" comment="Button to refresh the pairing PIN and QR code">Новий PIN-код</string>
+    <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">Поділіться QR-кодом, запрошувальним посиланням або ID сесії + PIN-кодом зі своїм надійним контролером.</string>
+    <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">Скопіювати запрошення</string>
+    <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">Поділитися запрошенням</string>
+    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">Не вдалося спробувати ПІН: %1$d / %2$d</string>
+    <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">PIN-код заблоковано після 3-х невдалих спроб. Натисніть новий ПІН, щоб повернути облікові дані.</string>
+    <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">Сесія активна для повторного підключення пов’язаного пристрою. Натисніть новий PIN-код, щоб створити пару іншого пристрою.</string>
+    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">Пристрій підключено</string>
+    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">Пристрій від’єднано</string>
+    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">Чекаю на %1$s</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">Очікування на спарений пристрій</string>
+    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">Session %1$s залишається відкритим для 1-тап повторного підключення з надійних пристроїв або генеруйте новий QR-код і PIN-код.</string>
+    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">New QR &amp; PIN</string>
+    <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">Підключено до %1$s</string>
+    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">Безпечний тунель %1$s активний через локальний порт %2$d</string>
+    <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">Відкрита оболонка</string>
+    <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">Немає довірених віддалених пристроїв. Пристрої для швидкого повторного підключення будуть прикріплені до пари криптографічного ключа.</string>
+    <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">Останній шлях: %1$s</string>
+    <string name="internet_adb_remove_device_confirm" comment="Confirmation message before deleting a pinned trusted device">Видалити %1$s з довірених пристроїв? Вам знадобиться новий PIN-код або QR-код, щоб знову під\'єднатись.</string>
+    <string name="internet_adb_rename_device" comment="Dialog title for renaming a saved remote device">Перейменувати пристрій</string>
+    <string name="internet_adb_relay_url_label" comment="Input field label for WebSocket relay server URL">Relay WebSocket URL</string>
+    <string name="internet_adb_relay_test" comment="Button to run a live ping/health test against the relay URL">Перевірка станції</string>
+    <string name="internet_adb_relay_reset_default" comment="Button to restore the official ashellyou.com relay URL">Reset Default</string>
+    <string name="internet_adb_relay_reachable" comment="Relay health check success label">%1$s reachable (%2$d ms)</string>
+    <string name="internet_adb_relay_unreachable" comment="Relay health check failure label">Станція недоступна: %1$s</string>
+    <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d мс</string>
+    <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">Типова публічна естафета використовує справедливі обмеження швидкості для мушлі &amp; Файли. Само-розмістіть свій власний обробник Cloudflare Worker або перейдіть до естафетного URL у будь-який час для повного незгорлого екрану для дзеркала.</string>
+    <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">Прямий P2P</string>
+    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP-станція станції</string>
+    <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">Реле</string>
+    <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">Немає активного сеансу Internet ADB</string>
+    <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">Невірний код запрошення або посилання.</string>
+    <string name="internet_adb_err_invite_expired" comment="Error message when scanned invite timestamp has expired">Термін дії цього запрошувального посилання закінчився. Попросіть господар нового QR-коду.</string>
+    <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">Сеанс не знайдено або немає підключення до мережі.</string>
+    <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">ID сесії вже зайнято активним з\'єднанням.</string>
+    <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">Хост заблокував цю сесію після занадто великої кількості невдалих спроб введення PIN-коду.</string>
+    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">Неправильний PIN-код або аутентифікація для пари.</string>
+    <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">Надійний хост офлайн. Спочатку запустіть хостинг на віддаленому пристрої.</string>
+    <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">Застереження: ключ безпеки хост-ідентифікації змінився. Створіть пару з QR-кодом чи PIN-кодом, щоб продовжити.</string>
+    <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">Host ADB TCP 5555 офлайн. Увімкніть Wireless Debugging або TCP 5555 на пристрої сервера.</string>
+    <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">Досягнуто справедливої квоти на стан. Повторіть спробу в %1$dабо перейдіть на естафету власного хостингу.</string>
+    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">Забагато запитів для відновлення серверу. Повторна спроба в %1$d.</string>
+    <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">Не вдалося зв\'язатися з сервером relay (%1$s). Перевірте підключення до Інтернету або естафетне посилання.</string>
+    <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">Ретрансляцію відхилено запит: %1$s</string>
+    <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">Не вдалося відкрити локальний ADB мост.</string>
+    <string name="internet_adb_err_disconnected" comment="Error message when encrypted tunnel disconnects">Зашифроване тунель закрито (%1$s).</string>
+    <string name="internet_adb_err_protocol" comment="Error message when peer sends invalid encrypted or framed packet">Помилка зашифрованого протоколу: %1$s</string>
+    <string name="manage" comment="Generic button label to open management or connection details screen">Керування</string>
+    <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">Підключення до віддаленого пристрою</string>
+    <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">Сеанс %1$s</string>
+    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">Starting host session…</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
+    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">Updating ADB daemon…</string>
+    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">Завершення сеансу…</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Testing…</string>
+    <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">Режим хоста недоступний</string>
+    <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">Підключено до %1$s як контролера. Від\'єднайте від пристрою до того, як хостинг цього телефону.</string>
+    <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">Триває дистанційне підключення. Зачекайте або скасуйте підключення, перш ніж хостинг цього телефону.</string>
+    <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">Режим підключення недоступний</string>
+    <string name="internet_adb_connect_blocked_hosting" comment="Message explaining why connecting is disabled while hosting an active session">Цей пристрій має доступ до ADB (Session %1$s). Перед підключенням до телефону зупиніть хостинг пристрою.</string>
+    <string name="internet_adb_connect_blocked_starting" comment="Message explaining why connecting is disabled while host mode starts up">Режим хоста починається. Зачекайте або зупиніть хостинг, перш ніж підключатися до іншого телефону.</string>
+    <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">Повторне підключення до збережених пристроїв вимкнуто під час хостингу. Спочатку зупиніть хостинг.</string>
+    <string name="internet_adb_saved_blocked_connected" comment="Banner text explaining trusted reconnect is blocked while already connected">Підключено до %1$s. Від\'єднайтеся перед перемиканням на інший надійний пристрій.</string>
+    <string name="internet_adb_relay_locked_hint" comment="Hint explaining relay URL editing is locked during an active Internet ADB session">Зупинити активну сесію Internet ADB перед зміною URL сервера естафети.</string>
+    <string name="internet_adb_go_to_connect" comment="Button label switching to the Connect tab">Перейти до З\'єднань</string>
+    <string name="internet_adb_go_to_host" comment="Button label switching to the Host Device tab">Перейти до власника пристрою</string>
+    <string name="internet_adb_host_notice" comment="Concise access warning on Internet ADB Host screen matching pair info cards">Кожен, хто ви надасте цей ID сесії, PIN-код або посилання можуть керувати цим телефоном через ADB. Ви можете зашифрувати його через односторонні PIN-повідомлення після парування.</string>
+    <string name="internet_adb_host_tip_expiry" comment="Secondary host tip explaining the idle timer and PIN refresh behavior">Невикористовувані сесії не залишаються відкритими протягом 15 хвилин. Натисніть новий PIN-код у будь-який час, щоб оновити лише QR-код і PIN-код.</string>
+    <string name="internet_adb_connect_tip" comment="Concise tip card on Connect tab matching pairing hint cards">Натисніть на спільне посилання на ashellyou.com, відскануйте QR-код хоста або введіть ідентифікатор сесії в 12 символів і 6-значний PIN-код.</string>
+    <string name="internet_adb_host_hero_title" comment="Headline on Start Hosting card">Хост цього пристрою</string>
+    <string name="internet_adb_host_hero_desc" comment="Subtitle on Start Hosting card">Поділитися віддаленою оболонкою ADB і екраном віддзеркалення через захищену зашифровану сесію з будь-де.</string>
+    <string name="internet_adb_host_badge_ttl" comment="Chip showing waiting timeout duration">15 хв таймер</string>
+    <string name="internet_adb_host_badge_e2e" comment="Chip showing end-to-end encryption">Зашифровано E2E</string>
+    <string name="internet_adb_host_session_label" comment="Caption above formatted Session ID on waiting card">Ідентифікатор сеансу</string>
+    <string name="internet_adb_host_pin_label" comment="Caption above 6-digit pairing PIN on waiting card">Одноразовий PIN-код</string>
+    <string name="internet_adb_host_timer_label" comment="Live countdown pill showing remaining wait time before session expires">Expires in %1$s</string>
+    <string name="internet_adb_host_expired" comment="Message shown when hosting waiting window expires after 15 minutes">Час сесії минув через 15 хвилин без підключення.</string>
+    <string name="internet_adb_server_check" comment="Toolbar action description for checking Internet ADB relay server status">Перевірити сервер</string>
+    <string name="internet_adb_relay_check_online" comment="Relay check dialog title when relay server responds">Relay сервер онлайн</string>
+    <string name="internet_adb_relay_check_offline" comment="Relay check dialog title when relay server cannot be reached">Сервер сервера станції недоступний</string>
+    <string name="internet_adb_relay_check_host" comment="Server host pill label in relay check dialog">Сервер: %1$s</string>
+    <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">Станція RTT: %1$d мс (живий)</string>
+    <string name="internet_adb_relay_check_protocol" comment="Protocol version pill label in relay check dialog">Protocol: v%1$d</string>
+    <string name="internet_adb_relay_section_title" comment="Section title in network ping dialog for relay server latency">Relay Server (Цей пристрій ↔️ Сервер)</string>
+    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">Пристроїв до пристрою (тунель пітера)</string>
+    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">Peer: %1$s • %2$s</string>
+    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">Peer RTT: %1$d ms</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">Підключіться до віддаленого пристрою для вимірювання затримки в реальному пристрої.</string>
+    <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">Приєднатися до Internet ADB Session</string>
+    <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">Перш ніж підключитися, підтвердіть пристрій хосту й код сесії.</string>
+    <string name="internet_adb_invite_sheet_host_label" comment="Label for remote host device row in invite bottom sheet">Пристрій</string>
+    <string name="internet_adb_invite_sheet_fingerprint" comment="Label for cryptographic peer fingerprint in invite bottom sheet">ID хоста</string>
+    <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">Expires in %1$s</string>
+    <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">Підключитися зараз</string>
+    <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">Від\'єднайте вашу активну сесію Internet ADB перед відкриттям спільного посилання на сесію.</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Приєднатися до %1$s на aShell You (Internet ADB)\nID сеансу: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">Увімкніть ADB TCP 555555, щоб %1$s міг виконувати команди терміналу та дзеркало.</string>
+    <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">Увімкнути ADB TCP 5555</string>
+    <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">Контроль</string>
+    <string name="internet_adb_badge_remote_host" comment="Home screen card badge showing this phone can be hosted for remote Internet ADB control">Хост</string>
+    <string name="internet_adb_action_host" comment="Home screen button label to host this phone for remote Internet ADB">Хост</string>
+    <string name="internet_adb_disconnected_title" comment="Dialog title when the remote Internet ADB host stops or drops the connection">Хост від’єднано</string>
+    <string name="internet_adb_err_host_stopped" comment="Error message when the remote Internet ADB host explicitly stopped hosting">Хост пристрій зупинив сеанс Internet ADB</string>
+    <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" припинив проведення сеансу ADB в Інтернеті.</string>
+    <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s disconnected (%2$s).</string>
+    <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">Комплексний пристрій припинив хостинг або закрив сеанс Internet ADB на сервер.</string>
 </resources>
