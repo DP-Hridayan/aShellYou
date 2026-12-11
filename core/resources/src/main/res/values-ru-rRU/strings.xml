@@ -1684,7 +1684,7 @@
     <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">6-значный PIN-код для пары</string>
     <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
     <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">Сканировать QR-код хоста</string>
-    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">Отсканируйте QR-код, показанный на телефоне хоста для автоматического заполнения идентификатора сессии и PIN-кода.</string>
+    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">Просканировать QR код, отображаемый на хост телефоне, чтобы автоматически заполнить ID сессии и PIN-код.</string>
     <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">Введите ID сеанса &amp; PIN</string>
     <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">Путь транспорта</string>
     <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">Авто (P2P + передача)</string>

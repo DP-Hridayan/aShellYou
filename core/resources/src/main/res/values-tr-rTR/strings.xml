@@ -119,7 +119,7 @@
     <string name="authenticate" comment="Group header for authentication settings">Kimlik Doğrulama</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">Kimlik doğrulama zaman aşımı</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">Otomatik</string>
-    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Auto (Recommended)</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Otomatik (Önerilen)</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">Otomatik yedekleme</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">Yedekleme içeriği</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">Yedekleme klasörü</string>
@@ -736,7 +736,7 @@
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">Devam et</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">Anahtar başarıyla doğrulandı</string>
     <string name="label" comment="Field label for custom command label/tag name">Etiket</string>
-    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Keep manual</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Manuelde tut</string>
     <string name="languages" comment="Settings section header for language and locale options">Diller</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">Son bulut yedeği</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">Son yerel yedek</string>
@@ -1131,7 +1131,7 @@
     <string name="qr_scanner_location_hint" comment="Instructional hint directing user where to find system QR scanner in target device Developer Options">QR tarayıcı konumu:\nGeliştirici Seçenekleri &gt; Kablosuz Hata Ayıklama &gt; Cihazı QR kod ile eşle</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">Hızlı Ayarlar kutucukları</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">Kalite</string>
-    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">Adapts resolution, frame rate, and bitrate smoothly as network conditions change</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">Ağ koşulları değiştikçe çözünürlüğü, kare hızını ve bit hızını sorunsuz bir şekilde ayarlar</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">Her iki telefonun da zorlanmadan kaldırabileceği en akıcı akışı seçer</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">Özel</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">Tüm değerleri kendiniz belirleyin</string>
@@ -1141,12 +1141,12 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">Cihazın kendi ekran çözünürlüğüyle eşleşiyor</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">Bu telefonun video çözücüsüyle sınırlı</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">Bu telefonun ekranıyla sınırlı</string>
-    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
-    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Locked to your settings</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Canlı: %1$s · en fazla %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Ayarlarınıza kilitlendi</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">%1$d px ve %2$d fps değerine kadar</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">Cihazın tam çözünürlüğünde %1$d fps</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · azami %2$s · %3$s · %4$s</string>
-    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Switched to Auto so playback stays responsive</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Oynatmanın duyarlı kalması için Otomatik moda geçildi</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">Hızlı ayarlar</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">Hızlı Ayarlar Kutucukları</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">Hızlı araçlar</string>
@@ -1293,7 +1293,7 @@
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">Shizuku veya Shizuku+ cihazınızda yüklü değil ya da yapılandırılmamış</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">Cihaz araçlarını göster</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">Akış istatistiklerini göster</string>
-    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Switch to Auto</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Otomatik moda geç</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">Recovery, dosya boyutunun ötesinde bir veri talep etti (aktarım bozulmuş olabilir)</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">Cihaza sideload ile paket yükleme sürecini gösterir</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB Sideload</string>
@@ -1625,13 +1625,13 @@
     <string name="changelog_v0_9_1">\nUygulama içine değişiklik günlüğü eklendi\nKabuk çıktısına sözdizimi vurgulama eklendi\nKüçük görsel düzeltmeler yapıldı</string>
     <string name="changelog_v0_9_0">\nDinamik Material You temalandırması eklendi\nTüm arayüz modern ve taze bir görünüm için baştan tasarlandı</string>
     <!-- Internet ADB -->
-    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">Internet ADB</string>
-    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Control a device anywhere</string>
-    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Internet</string>
-    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Internet ADB Tunnel</string>
-    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Keeps remote Internet ADB sessions running reliably in the background</string>
-    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Hosting Internet ADB</string>
-    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Session %1$s waiting for connection</string>
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">İnternet ADB</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Bir cihazı her yerden kontrol edin</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">İnternet</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">İnternet ADB Tüneli</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Uzak İnternet ADB oturumlarının arka planda sorunsuz çalışmasını sağlar</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">İnternet ADB barındırılıyor</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">%1$s oturumu bağlantı bekliyor</string>
     <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Session %1$s waiting for %2$s</string>
     <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">Connected to %1$s (%2$s)</string>
     <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">Internet ADB Connected</string>

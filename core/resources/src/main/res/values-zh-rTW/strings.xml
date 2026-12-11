@@ -119,7 +119,7 @@
     <string name="authenticate" comment="Group header for authentication settings">驗證</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">驗證逾時</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">自動</string>
-    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Auto (Recommended)</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">自動（建議）</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">自動備份</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">備份內容</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">備份資料夾</string>
@@ -750,7 +750,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">繼續傳輸</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">金鑰驗證成功</string>
     <string name="label" comment="Field label for custom command label/tag name">標籤</string>
-    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Keep manual</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">保持手動</string>
     <string name="languages" comment="Settings section header for language and locale options">語言</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">上次雲端自動備份</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">上次本機自動備份</string>
@@ -1149,7 +1149,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
 開發人員選項 &gt; 無線偵錯 &gt; 使用 QR Code 配對</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">快速設定磚</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">畫質</string>
-    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">Adapts resolution, frame rate, and bitrate smoothly as network conditions change</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">隨網路狀況變化流暢調整解析度、影格率及位元率</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">選擇兩部手機都能流暢處理的串流設定</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">自訂</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">自行選擇各項設定</string>
@@ -1159,12 +1159,12 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">符合裝置本身的螢幕規格</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">受此手機的影片解碼器限制</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">受此手機螢幕限制</string>
-    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
-    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Locked to your settings</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">即時：%1$s · 最高 %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · 已鎖定為您的設定</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">最高 %1$d 像素，%2$d fps</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">裝置原始尺寸，%1$d fps</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · 最高 %2$s · %3$s · %4$s</string>
-    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Switched to Auto so playback stays responsive</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">已切換至自動模式以維持順暢播放</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">快速設定</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">快速設定磚</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">快速工具</string>
@@ -1313,7 +1313,7 @@ aShell You 需要 Shizuku 權限才能執行快速設定磚指令。</string>
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">此裝置未安裝 Shizuku 或 Shizuku+，或尚未正確設定。</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">顯示裝置工具</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">顯示串流統計資料</string>
-    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Switch to Auto</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">切換至自動</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">Recovery 要求讀取超出檔案範圍的資料</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">顯示套件側載至裝置的進度</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB 側載</string>
@@ -1834,110 +1834,110 @@ GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、
 新增動態 Material 主題。
 重新設計整體介面，帶來全新風格。</string>
     <!-- Internet ADB -->
-    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">Internet ADB</string>
-    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Control a device anywhere</string>
-    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Internet</string>
-    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Internet ADB Tunnel</string>
-    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Keeps remote Internet ADB sessions running reliably in the background</string>
-    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Hosting Internet ADB</string>
-    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Session %1$s waiting for connection</string>
-    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Session %1$s waiting for %2$s</string>
-    <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">Connected to %1$s (%2$s)</string>
-    <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">Internet ADB Connected</string>
-    <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">Connected to %1$s via %2$s</string>
-    <string name="internet_adb_tab_connect" comment="Tab title for connecting to a remote Internet ADB host">Connect</string>
-    <string name="internet_adb_tab_host" comment="Tab title for sharing this phone via Internet ADB">Host Device</string>
-    <string name="internet_adb_tab_saved" comment="Tab title for saved trusted Internet ADB peers">Trusted</string>
-    <string name="internet_adb_tab_relay" comment="Tab title for configuring custom relay servers and diagnostics">Relay</string>
-    <string name="internet_adb_session_id" comment="Text field label for Internet ADB Session ID">Session ID</string>
-    <string name="internet_adb_session_id_hint" comment="Placeholder hint for Session ID input field">12-character Session ID (e.g. X7K9-M2PQ-4R8T)</string>
-    <string name="internet_adb_session_id_too_short" comment="Inline warning when entered Session ID has fewer than 12 valid characters">Session ID must be 12 characters (%1$d/12 entered)</string>
-    <string name="internet_adb_session_id_too_long" comment="Inline warning when entered Session ID exceeds 12 valid characters">Too many characters — Session ID must be 12 characters (%1$d/12)</string>
-    <string name="internet_adb_session_id_invalid_chars" comment="Inline warning when Session ID contains excluded characters">Use only A–Z (except I, O) and 2–9 characters</string>
-    <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">6-Digit Pairing PIN</string>
-    <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
-    <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">Scan Host QR Code</string>
-    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">Scan the QR code shown on the host phone to fill the Session ID and PIN automatically.</string>
-    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">Enter Session ID &amp; PIN</string>
-    <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">Transport Path</string>
-    <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">Auto (P2P + Relay)</string>
-    <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">Direct P2P</string>
-    <string name="internet_adb_transport_relay" comment="Transport selector chip: encrypted relay fallback only">Relay Only</string>
-    <string name="internet_adb_camera_permission_required" comment="Title shown in QR scanner sheet when camera permission is missing">Camera access needed</string>
-    <string name="internet_adb_camera_permission_desc" comment="Explanation for requesting camera permission to scan pairing QR codes">Allow camera access to scan an Internet ADB invite QR code without typing credentials.</string>
-    <string name="internet_adb_grant_camera" comment="Button label to request camera permission">Allow Camera</string>
-    <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">Align the host device QR code inside the frame</string>
-    <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">Device Access Notice</string>
-    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">Anyone you give this Session ID, PIN, or QR link can control your phone over ADB. End-to-end encrypted; single-use PIN clears after pairing.</string>
-    <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">Mobile-Data Hosting (TCP 5555)</string>
-    <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">Keeps local ADB listening on 127.0.0.1:5555 so hosting works on 4G/5G without Wireless Debugging. Revert anytime with 1 tap.</string>
-    <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">Enable ADB TCP mode?</string>
-    <string name="internet_adb_host_tcpip_confirm_desc" comment="Confirmation dialog body explaining local TCP 5555 mode risks and revert action">This runs adb tcpip 5555 using Shizuku or Root so ADB works on mobile data. Never leave TCP 5555 enabled on untrusted Wi-Fi; aShell You will offer 1-tap revert to USB mode when done.</string>
-    <string name="internet_adb_host_enable_tcpip" comment="Positive action button to enable ADB over TCP 5555">Enable TCP 5555</string>
-    <string name="internet_adb_host_revert_usb" comment="Action button to switch adbd back to USB-only mode">Revert to USB Mode</string>
-    <string name="internet_adb_host_tcpip_ready" comment="Status chip showing local adbd is listening on loopback port 5555">ADB Daemon Ready (:5555)</string>
-    <string name="internet_adb_host_tcpip_missing" comment="Status chip warning that local adbd TCP port 5555 is not active yet">ADB TCP Port Offline</string>
-    <string name="internet_adb_host_start" comment="Button to start hosting an Internet ADB session">Start Hosting</string>
-    <string name="internet_adb_host_stop" comment="Button to stop hosting an Internet ADB session">Stop Hosting</string>
-    <string name="internet_adb_host_rotate_pin" comment="Button to refresh the pairing PIN and QR code">New PIN</string>
-    <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">Share the QR code, invite link, or Session ID + PIN with your trusted controller.</string>
-    <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">Copy Invite</string>
-    <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">Share Invite</string>
-    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">Failed PIN attempts: %1$d / %2$d</string>
-    <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">PIN locked after 3 failed attempts. Tap New PIN to rotate credentials.</string>
-    <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">Session active for paired device reconnect. Tap New PIN to pair a different device.</string>
-    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">Device connected</string>
-    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">Device disconnected</string>
-    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">Waiting for %1$s</string>
-    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">Waiting for paired device</string>
-    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">Session %1$s stays open for 1-tap Reconnect from Trusted devices, or generate a new QR and PIN to pair again.</string>
-    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">New QR &amp; PIN</string>
-    <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">Connected to %1$s</string>
-    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">Secure %1$s tunnel active via local port %2$d</string>
-    <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">Open Shell</string>
-    <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">No trusted remote devices yet. Devices you pair will be pinned by cryptographic key for quick reconnect.</string>
-    <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">Last path: %1$s</string>
-    <string name="internet_adb_remove_device_confirm" comment="Confirmation message before deleting a pinned trusted device">Remove %1$s from trusted devices? You will need a new PIN or QR to pair again.</string>
-    <string name="internet_adb_rename_device" comment="Dialog title for renaming a saved remote device">Rename Device</string>
-    <string name="internet_adb_relay_url_label" comment="Input field label for WebSocket relay server URL">Relay WebSocket URL</string>
-    <string name="internet_adb_relay_test" comment="Button to run a live ping/health test against the relay URL">Test Relay</string>
-    <string name="internet_adb_relay_reset_default" comment="Button to restore the official ashellyou.com relay URL">Reset Default</string>
-    <string name="internet_adb_relay_reachable" comment="Relay health check success label">%1$s reachable (%2$d ms)</string>
-    <string name="internet_adb_relay_unreachable" comment="Relay health check failure label">Relay unreachable: %1$s</string>
-    <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d ms</string>
-    <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">Default public relay uses fair-use rate limits for Shell &amp; Files. Self-host your own Cloudflare Worker or Go relay URL anytime for full unthrottled Screen Mirroring.</string>
-    <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">Direct P2P</string>
-    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP Relay</string>
-    <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">Relay</string>
-    <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">No active Internet ADB session</string>
-    <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">Invalid invite code or link.</string>
-    <string name="internet_adb_err_invite_expired" comment="Error message when scanned invite timestamp has expired">This invite link has expired. Ask the host for a fresh QR code.</string>
-    <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">Session not found or host is not online.</string>
-    <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">Session ID is already occupied by an active connection.</string>
-    <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">Host locked this session after too many failed PIN attempts.</string>
-    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">Incorrect pairing PIN or authentication failed.</string>
-    <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">Trusted host is offline. Start hosting on the remote device first.</string>
-    <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">Security warning: host identity key changed. Re-pair with QR or PIN to continue.</string>
-    <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">Host ADB TCP 5555 is offline. Enable Wireless Debugging or TCP 5555 on the host device.</string>
-    <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">Relay fair-use quota reached. Retry in %1$ds or switch to a self-hosted relay.</string>
-    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">Too many requests to relay. Retrying in %1$ds.</string>
-    <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">Could not reach relay server (%1$s). Check internet connection or relay URL.</string>
-    <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">Relay rejected request: %1$s</string>
-    <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">Could not open local ADB bridge socket.</string>
-    <string name="internet_adb_err_disconnected" comment="Error message when encrypted tunnel disconnects">Encrypted tunnel closed (%1$s).</string>
-    <string name="internet_adb_err_protocol" comment="Error message when peer sends invalid encrypted or framed packet">Encrypted protocol error: %1$s</string>
-    <string name="manage" comment="Generic button label to open management or connection details screen">Manage</string>
-    <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">Connecting to Remote Device</string>
-    <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">Session %1$s</string>
-    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">Starting host session…</string>
-    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
-    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">Updating ADB daemon…</string>
-    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">Closing session…</string>
-    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Testing…</string>
-    <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">Host Mode Unavailable</string>
-    <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">Connected to %1$s as controller. Disconnect from that device before hosting this phone.</string>
-    <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">A remote connection is currently in progress. Wait or cancel connecting before hosting this phone.</string>
-    <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">Connect Mode Unavailable</string>
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">網際網路 ADB</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">隨處控制裝置</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">網際網路</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">網際網路 ADB 通道</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">在背景穩定維持遠端網際網路 ADB 工作階段運作</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">正在主控網際網路 ADB</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">工作階段 %1$s 正在等待連線</string>
+    <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">工作階段 %1$s 正在等待 %2$s</string>
+    <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">已連線至 %1$s (%2$s)</string>
+    <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">網際網路 ADB 已連線</string>
+    <string name="internet_adb_service_client_connected" comment="Foreground notification text showing connected remote device and transport">已透過 %2$s 連線至 %1$s</string>
+    <string name="internet_adb_tab_connect" comment="Tab title for connecting to a remote Internet ADB host">連線</string>
+    <string name="internet_adb_tab_host" comment="Tab title for sharing this phone via Internet ADB">主機裝置</string>
+    <string name="internet_adb_tab_saved" comment="Tab title for saved trusted Internet ADB peers">已信任</string>
+    <string name="internet_adb_tab_relay" comment="Tab title for configuring custom relay servers and diagnostics">中繼</string>
+    <string name="internet_adb_session_id" comment="Text field label for Internet ADB Session ID">工作階段 ID</string>
+    <string name="internet_adb_session_id_hint" comment="Placeholder hint for Session ID input field">12 個字元的工作階段 ID（例如：X7K9-M2PQ-4R8T）</string>
+    <string name="internet_adb_session_id_too_short" comment="Inline warning when entered Session ID has fewer than 12 valid characters">工作階段 ID 必須為 12 個字元（已輸入 %1$d/12）</string>
+    <string name="internet_adb_session_id_too_long" comment="Inline warning when entered Session ID exceeds 12 valid characters">字元過多 — 工作階段 ID 必須為 12 個字元（%1$d/12）</string>
+    <string name="internet_adb_session_id_invalid_chars" comment="Inline warning when Session ID contains excluded characters">僅能使用 A–Z（I、O 除外）及 2–9 字元</string>
+    <string name="internet_adb_pairing_pin" comment="Label above the 6-digit pairing PIN input">6 位數配對 PIN 碼</string>
+    <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">掃描邀請 QR 碼</string>
+    <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">掃描主機 QR 碼</string>
+    <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">掃描主機手機上顯示的 QR 碼，即可自動填入工作階段 ID 與 PIN 碼。</string>
+    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">輸入工作階段 ID &amp; PIN 碼</string>
+    <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">傳輸路徑</string>
+    <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">自動 (P2P + 中繼)</string>
+    <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">直接 P2P</string>
+    <string name="internet_adb_transport_relay" comment="Transport selector chip: encrypted relay fallback only">僅中繼</string>
+    <string name="internet_adb_camera_permission_required" comment="Title shown in QR scanner sheet when camera permission is missing">需要相機存取權限</string>
+    <string name="internet_adb_camera_permission_desc" comment="Explanation for requesting camera permission to scan pairing QR codes">允許相機存取權限即可掃描網際網路 ADB 邀請 QR 碼，無需手動輸入憑證。</string>
+    <string name="internet_adb_grant_camera" comment="Button label to request camera permission">允許相機</string>
+    <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">將主機裝置的 QR 碼對準框內</string>
+    <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">裝置存取須知</string>
+    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">任何取得此工作階段 ID、PIN 碼或 QR 連結的人都可以透過 ADB 控制您的手機。採端對端加密；單次性 PIN 碼在配對後即清除。</string>
+    <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">行動數據主機模式 (TCP 5555)</string>
+    <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">讓本機 ADB 監聽 127.0.0.1:5555，以便在沒有無線偵錯的情況下透過 4G/5G 建立主機。隨時可一鍵還原。</string>
+    <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">啟用 ADB TCP 模式？</string>
+    <string name="internet_adb_host_tcpip_confirm_desc" comment="Confirmation dialog body explaining local TCP 5555 mode risks and revert action">這將透過 Shizuku 或 Root 執行 adb tcpip 5555，使 ADB 能在行動數據下運作。切勿在不受信任的 Wi-Fi 上保持啟用 TCP 5555；完成後，aShell You 會提供一鍵還原至 USB 模式。</string>
+    <string name="internet_adb_host_enable_tcpip" comment="Positive action button to enable ADB over TCP 5555">啟用 TCP 5555</string>
+    <string name="internet_adb_host_revert_usb" comment="Action button to switch adbd back to USB-only mode">還原至 USB 模式</string>
+    <string name="internet_adb_host_tcpip_ready" comment="Status chip showing local adbd is listening on loopback port 5555">ADB 常駐程式就緒 (:5555)</string>
+    <string name="internet_adb_host_tcpip_missing" comment="Status chip warning that local adbd TCP port 5555 is not active yet">ADB TCP 連接埠離線</string>
+    <string name="internet_adb_host_start" comment="Button to start hosting an Internet ADB session">開始主機模式</string>
+    <string name="internet_adb_host_stop" comment="Button to stop hosting an Internet ADB session">停止主機模式</string>
+    <string name="internet_adb_host_rotate_pin" comment="Button to refresh the pairing PIN and QR code">新 PIN 碼</string>
+    <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">與受信任的控制裝置分享 QR 碼、邀請連結或工作階段 ID + PIN 碼。</string>
+    <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">複製邀請</string>
+    <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">分享邀請</string>
+    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">PIN 碼嘗試失敗次數：%1$d / %2$d</string>
+    <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">連續嘗試失敗 3 次後已鎖定 PIN 碼。輕觸「新 PIN 碼」以更換憑證。</string>
+    <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">工作階段已啟動以供已配對裝置重新連線。輕觸「新 PIN 碼」以配對其他裝置。</string>
+    <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">裝置已連線</string>
+    <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">裝置已中斷連線</string>
+    <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">正在等待 %1$s</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">正在等待已配對的裝置</string>
+    <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">工作階段 %1$s 將保持開啟，以便已信任裝置一鍵重新連線；或產生新的 QR 碼和 PIN 碼以重新配對。</string>
+    <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">新 QR 碼 &amp; PIN 碼</string>
+    <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">已連線至 %1$s</string>
+    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">安全 %1$s 通道已透過本機連接埠 %2$d 啟用</string>
+    <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">開啟 Shell</string>
+    <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">尚無受信任的遠端裝置。配對的裝置將透過密碼編譯金鑰固定，以便快速重新連線。</string>
+    <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">上次路徑：%1$s</string>
+    <string name="internet_adb_remove_device_confirm" comment="Confirmation message before deleting a pinned trusted device">要將 %1$s 從受信任裝置中移除嗎？您將需要新的 PIN 碼或 QR 碼才能重新配對。</string>
+    <string name="internet_adb_rename_device" comment="Dialog title for renaming a saved remote device">重新命名裝置</string>
+    <string name="internet_adb_relay_url_label" comment="Input field label for WebSocket relay server URL">中繼 WebSocket 網址</string>
+    <string name="internet_adb_relay_test" comment="Button to run a live ping/health test against the relay URL">測試中繼</string>
+    <string name="internet_adb_relay_reset_default" comment="Button to restore the official ashellyou.com relay URL">重設為預設值</string>
+    <string name="internet_adb_relay_reachable" comment="Relay health check success label">%1$s 可連線 (%2$d 毫秒)</string>
+    <string name="internet_adb_relay_unreachable" comment="Relay health check failure label">中繼無法連線：%1$s</string>
+    <string name="internet_adb_relay_latency" comment="Label showing current ping latency to relay server">%1$d 毫秒</string>
+    <string name="internet_adb_relay_cf_quota_note" comment="Informational note explaining self-hosted relay option and free relay fair-use policy">預設公開中繼針對 Shell &amp; 檔案管理採用公平使用頻寬限制。您隨時可以自行託管 Cloudflare Worker 或 Go 中繼網址，以享有完全不限速的螢幕鏡像輸出。</string>
+    <string name="internet_adb_status_p2p" comment="Human-readable label for Direct P2P transport">直接 P2P</string>
+    <string name="internet_adb_status_udp_relay" comment="Human-readable label for Fast UDP Relay transport">UDP 中繼</string>
+    <string name="internet_adb_status_relay" comment="Human-readable label for Encrypted Relay transport">中繼</string>
+    <string name="internet_adb_shell_no_connection" comment="Prompt on shell screen when Internet ADB session is disconnected">沒有進行中的網際網路 ADB 工作階段</string>
+    <string name="internet_adb_err_invalid_invite" comment="Error message for malformed QR or invite URL">邀請碼或連結無效。</string>
+    <string name="internet_adb_err_invite_expired" comment="Error message when scanned invite timestamp has expired">此邀請連結已過期。請向主機索取新的 QR 碼。</string>
+    <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">找不到工作階段，或主機未處於線上狀態。</string>
+    <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">該工作階段 ID 已被有效連線佔用。</string>
+    <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">由於 PIN 碼嘗試失敗次數過多，主機已鎖定此工作階段。</string>
+    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">配對 PIN 碼不正確或驗證失敗。</string>
+    <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">受信任的主機已離線。請先在遠端裝置上啟動主機模式。</string>
+    <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">安全性警告：主機身分識別金鑰已變更。請使用 QR 碼或 PIN 碼重新配對以繼續。</string>
+    <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">主機 ADB TCP 5555 已離線。請在主機裝置上啟用無線偵錯或 TCP 5555。</string>
+    <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">已達中繼公平使用額度。請在 %1$d 秒後重試，或切換至自行託管的中繼伺服器。</string>
+    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">對中繼伺服器的請求過多。將在 %1$d 秒後重試。</string>
+    <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">無法連線至中繼伺服器 (%1$s)。請檢查網際網路連線或中繼網址。</string>
+    <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">中繼拒絕了請求：%1$s</string>
+    <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">無法開啟本機 ADB 橋接通訊端。</string>
+    <string name="internet_adb_err_disconnected" comment="Error message when encrypted tunnel disconnects">加密通道已關閉 (%1$s)。</string>
+    <string name="internet_adb_err_protocol" comment="Error message when peer sends invalid encrypted or framed packet">加密協定錯誤：%1$s</string>
+    <string name="manage" comment="Generic button label to open management or connection details screen">管理</string>
+    <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">正在連線至遠端裝置</string>
+    <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">工作階段 %1$s</string>
+    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">正在啟動主機工作階段……</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">正在重新整理 PIN 碼……</string>
+    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">正在更新 ADB 常駐程式……</string>
+    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">正在關閉工作階段……</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">測試中……</string>
+    <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">無法使用主機模式</string>
+    <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">已作為控制器連線至 %1$s。請先中斷與該裝置的連線，然後再將此手機作為主機。</string>
+    <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">目前正在嘗試進行遠端連線。請稍候或取消連線，然後再將此手機作為主機。</string>
+    <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">無法使用連線模式</string>
     <string name="internet_adb_connect_blocked_hosting" comment="Message explaining why connecting is disabled while hosting an active session">This device is sharing ADB access (Session %1$s). Stop hosting before connecting to another phone.</string>
     <string name="internet_adb_connect_blocked_starting" comment="Message explaining why connecting is disabled while host mode starts up">Host mode is starting up. Wait or stop hosting before connecting to another phone.</string>
     <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">Reconnecting to saved devices is disabled while hosting. Stop hosting first.</string>
@@ -1966,7 +1966,7 @@ GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、
     <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">Device-to-Device (Peer Tunnel)</string>
     <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">Peer: %1$s • %2$s</string>
     <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">Peer RTT: %1$d ms</string>
-    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">對等節點 RTT：測量中……</string>
     <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">Connect to a remote device to measure live device-to-device latency.</string>
     <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">Join Internet ADB Session</string>
     <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">Verify host device and Session ID before connecting.</string>
@@ -1975,7 +1975,7 @@ GitHub 版本新增 AI 聊天機器人，可在使用者同意後執行指令、
     <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">Expires in %1$s</string>
     <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">Connect Now</string>
     <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">Disconnect your active Internet ADB session before opening a shared session link.</string>
-    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Join %1$s on aShell You (Internet ADB)\nSession ID: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">在 aShell You (網際網路 ADB) 上加入 %1$s\n工作階段 ID：%2$s\nPIN 碼：%3$s\n連結：%4$s</string>
     <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">Enable ADB TCP 5555 so %1$s can run shell commands and mirror your screen.</string>
     <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">Enable ADB TCP 5555</string>
     <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">Control</string>

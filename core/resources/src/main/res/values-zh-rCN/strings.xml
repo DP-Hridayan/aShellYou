@@ -1671,7 +1671,7 @@ UI 小幅更改。</string>
     <string name="internet_adb_host_waiting_hint" comment="Helper text shown under QR code while host awaits controller">与您的信任控制器分享二维码、邀请链接或会话 ID + PIN。</string>
     <string name="internet_adb_host_copy_link" comment="Button to copy the invite app-link URL">复制邀请</string>
     <string name="internet_adb_host_share_link" comment="Button to open Android share sheet for an Internet ADB invite link">分享邀请</string>
-    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">Failed PIN attempts: %1$d / %2$d</string>
+    <string name="internet_adb_host_pin_attempts" comment="Counter showing failed PIN attempts on host">PIN 尝试失败次数：%1$d / %2$d</string>
     <string name="internet_adb_host_locked_out" comment="Warning shown when 3 wrong PINs lock the current host room">三次尝试失败后PIN码被锁定。点击新PIN来旋转凭据。</string>
     <string name="internet_adb_host_paired_reconnect_ready" comment="Status shown on Host waiting screen after a paired device disconnects while the host session remains open">已配对设备重新连接的会话已激活。点击新的 PIN 进行配对。</string>
     <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">设备已连接</string>
@@ -1718,7 +1718,7 @@ UI 小幅更改。</string>
     <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">连接到远程设备</string>
     <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">会话 %1$s</string>
     <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">开始主机会话…</string>
-    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">正在刷新 PIN……</string>
     <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">正在更新 ADB 守护进程…</string>
     <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">正在结束会话…</string>
     <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">测试中…</string>
@@ -1754,7 +1754,7 @@ UI 小幅更改。</string>
     <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">切换到设备 (节点Tunnel)</string>
     <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">节点: %1$s • %2$s</string>
     <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">节点RT： %1$d 毫秒</string>
-    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">对端 RTT：正在测量……</string>
     <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">连接到远程设备以测量设备间距延迟。</string>
     <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">加入 Internet ADB 会话</string>
     <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">连接前验证主机设备和会话 ID。</string>
@@ -1763,7 +1763,7 @@ UI 小幅更改。</string>
     <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">过期于 %1$s</string>
     <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">立即连接</string>
     <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">打开共享会话链接之前断开您活跃的 Internet ADB 会话。</string>
-    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Join %1$s on aShell You (Internet ADB)\nSession ID: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">在 aShell You (Internet ADB) 上加入 %1$s\n会话 ID：%2$s\nPIN：%3$s\n链接：%4$s</string>
     <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">启用 ADB TCP 5555 ，以便 %1$s 可以运行 shell 命令并镜像您的屏幕。</string>
     <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">启用 ADB TCP 5555</string>
     <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">控制</string>
