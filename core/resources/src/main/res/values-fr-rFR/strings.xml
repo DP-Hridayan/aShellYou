@@ -1142,7 +1142,7 @@
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">Limité par le décodeur vidéo de ce téléphone</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">Limité par l\'écran de ce téléphone</string>
     <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">En direct : %1$s · jusqu\'à %2$s · %3$s</string>
-    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Locked to your settings</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Verrouillé sur vos paramètres</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">Jusqu\'à %1$d px à %2$d ips</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">La taille totale de l\'appareil à %1$d i/s</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · jusqu\'à %2$s · %3$s · %4$s</string>

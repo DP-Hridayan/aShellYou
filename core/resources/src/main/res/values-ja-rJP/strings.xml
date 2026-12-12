@@ -1649,7 +1649,7 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="internet_adb_scan_qr" comment="Button to launch CameraX QR code scanner for Internet ADB invite links">Scan Invite QR</string>
     <string name="internet_adb_scan_qr_title" comment="Title on QR invite scanner card in Connect tab">ホストの QR コードをスキャン</string>
     <string name="internet_adb_scan_qr_desc" comment="Subtitle explaining scanning host QR fills Session ID and PIN automatically">ホスト電話に表示されているQRコードをスキャンして、セッションIDとPINを自動的に入力します。</string>
-    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">Enter Session ID &amp; PIN</string>
+    <string name="internet_adb_manual_connect_title" comment="Section title on manual Connect card">セッションIDとPINを入力</string>
     <string name="internet_adb_transport_preference" comment="Section title for choosing P2P or Relay transport mode">トランスポートパス</string>
     <string name="internet_adb_transport_auto" comment="Transport selector chip: automatically prefer direct P2P and fall back to relay">自動 (P2P+リレー)</string>
     <string name="internet_adb_transport_p2p" comment="Transport selector chip: direct peer-to-peer UDP/KCP tunnel only">Direct P2P</string>
@@ -1684,7 +1684,7 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">セッション %1$s は、信頼できるデバイスから1タップ再接続するために開いたままにするか、新しいQRとPINを生成して再度ペアリングします。</string>
     <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">新しいQR &amp; PIN</string>
     <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">%1$s に接続しました</string>
-    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">Secure %1$s tunnel active via local port %2$d</string>
+    <string name="internet_adb_connected_subtitle" comment="Dialog subtitle showing transport mode and loopback port">ローカルポート %2$d 経由で安全な %1$s トンネルが有効</string>
     <string name="internet_adb_open_shell" comment="Button to launch the remote Internet ADB shell screen">シェルを開く</string>
     <string name="internet_adb_no_saved_devices" comment="Empty state text on Trusted Devices tab">信頼できるリモートデバイスはまだありません。ペアリングされたデバイスは、迅速に再接続するための暗号鍵で固定されます。</string>
     <string name="internet_adb_last_connected" comment="Subtitle showing transport mode for a saved trusted device">最後のパス: %1$s</string>
@@ -1720,11 +1720,11 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="manage" comment="Generic button label to open management or connection details screen">管理</string>
     <string name="internet_adb_connecting_title" comment="Progress card title while connecting to a remote Internet ADB device">リモートデバイスに接続中</string>
     <string name="internet_adb_connecting_session" comment="Session identifier subtitle shown while connecting to Internet ADB host">セッション %1$s</string>
-    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">Starting host session…</string>
-    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Refreshing PIN…</string>
-    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">Updating ADB daemon…</string>
-    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">Closing session…</string>
-    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Testing…</string>
+    <string name="internet_adb_host_starting" comment="Progress label shown while initializing host session on relay">ホストセッションを開始中…</string>
+    <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">PINを更新中…</string>
+    <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">ADBデーモンを更新中…</string>
+    <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">セッションを終了中…</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">テスト中…</string>
     <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">ホスト モードは利用できません</string>
     <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">コントローラとして %1$s に接続しました。この端末をホストする前にデバイスから切断してください。</string>
     <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">リモート接続が進行中です。この端末をホストする前に接続をキャンセルするかお待ちください。</string>
@@ -1757,7 +1757,7 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">デバイス間デバイス (ピア・トンネル)</string>
     <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">ピア: %1$s • %2$s</string>
     <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">ピアRTT: %1$d ms</string>
-    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Measuring…</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">ピアRTT: 測定中…</string>
     <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">リモートデバイスに接続して、ライブデバイス間のレイテンシーを測定します。</string>
     <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">インターネットADBセッションに参加</string>
     <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">接続する前にホストデバイスとセッションIDを確認してください。</string>
@@ -1766,7 +1766,7 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">%1$sで期限切れ</string>
     <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">今すぐ接続</string>
     <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">共有セッションリンクを開く前に、アクティブなインターネット ADB セッションを切断します。</string>
-    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Join %1$s on aShell You (Internet ADB)\nSession ID: %2$s\nPIN: %3$s\nLink: %4$s</string>
+    <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">aShell You (インターネットADB) で %1$s に参加\nセッションID: %2$s\nPIN: %3$s\nリンク: %4$s</string>
     <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">ADB TCP 5555 を有効にすると、 %1$s はシェルコマンドを実行し、画面をミラーすることができます。</string>
     <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">ADB TCP 5555 を有効にする</string>
     <string name="internet_adb_badge_remote_control" comment="Home screen card badge showing this phone can control remote Internet ADB devices">コントロール</string>

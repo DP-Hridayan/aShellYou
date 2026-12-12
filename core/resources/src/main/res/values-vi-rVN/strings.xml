@@ -119,7 +119,7 @@
     <string name="authenticate" comment="Group header for authentication settings">Xác thực</string>
     <string name="authentication_timeout" comment="Title for authentication timeout setting">Thời gian chờ xác thực</string>
     <string name="auto" comment="Selection option for automatic theme/mode handling">Tự động</string>
-    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Auto (Recommended)</string>
+    <string name="auto_recommended" comment="Label for the recommended Auto video quality mode">Tự động (Khuyến nghị)</string>
     <string name="auto_backup" comment="Setting toggle title for scheduled automatic backups">Tự động sao lưu</string>
     <string name="auto_backup_content_type" comment="Setting title for selecting items to include in automatic backups">Nội dung sao lưu</string>
     <string name="auto_backup_folder" comment="Setting title for selecting target local folder for automatic backups">Thư mục sao lưu</string>
@@ -736,7 +736,7 @@
     <string name="keep_transferring" comment="Button that dismisses the cancel confirmation and lets the transfer continue">Tiếp tục</string>
     <string name="key_verified_success_msg" comment="Confirmation text when entered AI API key is validated successfully">Xác minh khóa thành công</string>
     <string name="label" comment="Field label for custom command label/tag name">Nhãn</string>
-    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Keep manual</string>
+    <string name="keep_manual" comment="Snackbar action that reverts an automatic quality switch back to the user's previous manual quality choice">Giữ thủ công</string>
     <string name="languages" comment="Settings section header for language and locale options">Ngôn ngữ</string>
     <string name="last_auto_backup_cloud" comment="Card label showing timestamp of last Google Drive auto backup">Bản tự động sao lưu đám mây gần nhất</string>
     <string name="last_auto_backup_local" comment="Card label showing timestamp of last local storage auto backup">Bản tự động sao lưu cục bộ gần nhất</string>
@@ -1131,7 +1131,7 @@
     <string name="qr_scanner_location_hint" comment="Instructional hint directing user where to find system QR scanner in target device Developer Options">Trình quét QR có trong:\nTùy chọn nhà phát triển &gt; Gỡ lỗi không dây &gt; Ghép nối thiết bị bằng mã QR</string>
     <string name="qs_tiles" comment="Refers to Android System Quick Settings tiles configured for custom ADB scripts">Ô Cài đặt nhanh</string>
     <string name="quality" comment="Section title in the video quality sheet for picking a quality level">Chất lượng</string>
-    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">Adapts resolution, frame rate, and bitrate smoothly as network conditions change</string>
+    <string name="quality_auto_adaptive_description" comment="Explains Auto video quality when wireless live adaptation is active">Tự động điều chỉnh độ phân giải, tốc độ khung hình và tốc độ bit mượt mà khi điều kiện mạng thay đổi</string>
     <string name="quality_auto_description" comment="Explains the Auto video quality level">Chọn luồng mượt nhất mà cả hai điện thoại xử lý được</string>
     <string name="quality_custom" comment="Video quality level where the user picks the resolution, frame rate, bitrate and codec">Tùy chỉnh</string>
     <string name="quality_custom_description" comment="Explains the Custom video quality level">Tự chọn từng giá trị</string>
@@ -1141,12 +1141,12 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">Khớp với màn hình của thiết bị</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">Bị giới hạn bởi bộ giải mã video của điện thoại này</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">Bị giới hạn bởi màn hình của điện thoại này</string>
-    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
-    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Locked to your settings</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Trực tiếp: %1$s · tối đa %2$s · %3$s</string>
+    <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · Đã khóa theo cài đặt của bạn</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">Tối đa %1$d px ở %2$d fps</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">Kích thước đầy đủ của thiết bị ở %1$d fps</string>
     <string name="quality_summary" comment="What the mirrored video will stream at. %1$s is a size such as 1080 × 2400, %2$s a frame rate such as 60 fps, %3$s a data rate such as 8 Mbps, %4$s a codec such as H.264">%1$s · tối đa %2$s · %3$s · %4$s</string>
-    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Switched to Auto so playback stays responsive</string>
+    <string name="quality_switched_to_auto" comment="Snackbar message when manual quality struggled and switched automatically to Auto mode">Đã chuyển sang Tự động để duy trì khả năng phản hồi khi phát</string>
     <string name="quick_settings" comment="Button that pulls down the quick settings panel on the mirrored device">Cài đặt nhanh</string>
     <string name="quick_settings_tiles" comment="Title for the quick settings skill toggle in AI settings">Ô cài đặt nhanh</string>
     <string name="quick_tools" comment="Section header for fast access utility tools">Công cụ nhanh</string>
@@ -1293,7 +1293,7 @@
     <string name="shizuku_unavailable_message" comment="Dialog body text explaining Shizuku (or Shizuku+) is not running or missing permissions">Shizuku hoặc Shizuku+ chưa được cài đặt hoặc cấu hình đúng trên thiết bị của bạn</string>
     <string name="show_device_tools" comment="Accessibility action that expands the device tools side toolbar">Hiện công cụ thiết bị</string>
     <string name="show_stream_statistics" comment="Switch in the video quality sheet">Hiện thống kê luồng</string>
-    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Switch to Auto</string>
+    <string name="switch_to_auto" comment="Snackbar action switching video quality mode to Auto">Chuyển sang Tự động</string>
     <string name="sideload_block_out_of_range" comment="Error shown when the target device recovery requested a part of the package beyond its end; usually indicates a corrupted transfer">Recovery yêu cầu dữ liệu vượt quá phần cuối của tệp</string>
     <string name="sideload_channel_description" comment="Notification channel description explaining that the channel shows sideload transfer progress">Hiển thị tiến trình của một gói đang được sideload vào thiết bị</string>
     <string name="sideload_channel_name" comment="Notification channel name for the ongoing ADB sideload transfer">ADB Sideload</string>
@@ -1607,13 +1607,13 @@
     <string name="changelog_v0_9_1">\nĐã thêm nhật ký thay đổi vào ứng dụng.\nĐã thêm đánh dấu đầu ra shell.\nThay đổi nhỏ về UI.</string>
     <string name="changelog_v0_9_0">\nĐã thêm chủ đề động.\nĐã thiết kế lại toàn bộ UI.</string>
     <!-- Internet ADB -->
-    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">Internet ADB</string>
-    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Control a device anywhere</string>
-    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Internet</string>
-    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Internet ADB Tunnel</string>
-    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Keeps remote Internet ADB sessions running reliably in the background</string>
-    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Hosting Internet ADB</string>
-    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Session %1$s waiting for connection</string>
+    <string name="internet_adb" comment="Feature title for remote ADB control over the internet">ADB qua Internet</string>
+    <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Điều khiển thiết bị ở bất cứ đâu</string>
+    <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Qua Internet</string>
+    <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Đường hầm Internet ADB</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Duy trì các phiên Internet ADB từ xa chạy ổn định dưới nền</string>
+    <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Đang làm máy chủ Internet ADB</string>
+    <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Phiên %1$s đang chờ kết nối</string>
     <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Session %1$s waiting for %2$s</string>
     <string name="internet_adb_service_host_connected" comment="Foreground notification text when a remote controller is connected">Connected to %1$s (%2$s)</string>
     <string name="internet_adb_service_client_title" comment="Foreground notification title when connected to a remote Internet ADB device">Internet ADB Connected</string>
