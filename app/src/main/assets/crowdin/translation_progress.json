@@ -23,7 +23,7 @@
     "androidCode": "es-rES",
     "editorCode": "es",
     "locale": "es-ES",
-    "translationProgress": 99,
+    "translationProgress": 100,
     "approvalProgress": 0
   },
   {
@@ -96,7 +96,7 @@
     "editorCode": "ru",
     "locale": "ru-RU",
     "translationProgress": 100,
-    "approvalProgress": 89
+    "approvalProgress": 100
   },
   {
     "languageId": "tr",
@@ -131,7 +131,7 @@
     "androidCode": "zh-rCN",
     "editorCode": "zhcn",
     "locale": "zh-CN",
-    "translationProgress": 99,
+    "translationProgress": 100,
     "approvalProgress": 0
   },
   {

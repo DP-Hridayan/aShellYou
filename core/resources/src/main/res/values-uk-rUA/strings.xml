@@ -1665,7 +1665,7 @@
     <string name="internet_adb_desc" comment="Subtitle for Internet ADB card on the Home screen">Керуйте пристроєм будь-де</string>
     <string name="port_forward_transport_internet" comment="How a device is connected: remotely over the internet">Інтернет</string>
     <string name="internet_adb_channel_name" comment="Notification channel title for Internet ADB tunnel sessions">Інтернет Тунель ADB</string>
-    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Зберігає віддалені інтернет-сеанси ADB у фоновому режимі</string>
+    <string name="internet_adb_channel_description" comment="Notification channel description for Internet ADB active host/client sessions">Зберігає віддалені інтернет-сесії ADB у фоновому режимі</string>
     <string name="internet_adb_service_host_title" comment="Foreground notification title when hosting a device for Internet ADB">Хостинг Інтернет ADB</string>
     <string name="internet_adb_service_host_waiting" comment="Foreground notification text while host awaits peer authentication">Сесія %1$s очікування на з\'єднання</string>
     <string name="internet_adb_service_host_waiting_reconnect" comment="Foreground notification text while host awaits reconnect from a paired controller">Сесія %1$s очікує %2$s</string>
@@ -1695,7 +1695,7 @@
     <string name="internet_adb_grant_camera" comment="Button label to request camera permission">Дозволити камеру</string>
     <string name="internet_adb_qr_scan_hint" comment="Hint displayed beneath the QR camera viewfinder">Вирівняйте QR-код хост-пристрою всередині рамки</string>
     <string name="internet_adb_host_warning_title" comment="Security reminder card title when hosting a device">Повідомлення про доступ до пристрою</string>
-    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">Будь-хто, кому ви надасте цей ідентифікатор сеансу, PIN-код або QR-посилання, зможе керувати вашим телефоном через ADB. Наскрізне шифрування; одноразовий PIN-код видаляється після сполучення.</string>
+    <string name="internet_adb_host_warning_desc" comment="Security warning explaining what sharing a pairing PIN/QR grants">Будь-хто, кому ви надасте цей ID сесії, PIN-код або QR-посилання, зможе керувати вашим телефоном через ADB. Наскрізне шифрування; одноразовий PIN-код видаляється після сполучення.</string>
     <string name="internet_adb_host_tcpip_toggle" comment="Switch label to enable ADB TCP listener for mobile-data hosting">Хостинг Мобільних Даних (TCP 5555)</string>
     <string name="internet_adb_host_tcpip_desc" comment="Explanation of TCP 5555 mode needed on 4G/5G without Wi-Fi">Продовжує прослуховування локального ADB на 127.0.0.1:5555, тому хостинг працює на 4G/5G без бездротового налагодження. Поверніться будь-коли 1 дотиком.</string>
     <string name="internet_adb_host_tcpip_confirm_title" comment="Confirmation dialog title before switching adbd to tcpip 5555">Увімкнути режим ADB TCP?</string>
@@ -1716,7 +1716,7 @@
     <string name="internet_adb_host_status_connected" comment="Status badge shown on Host screen while a controller is actively connected">Пристрій під\'єднано</string>
     <string name="internet_adb_host_status_disconnected" comment="Status badge shown on Host screen after the paired controller disconnects">Пристрій від’єднано</string>
     <string name="internet_adb_host_paired_waiting_title" comment="Heading on Host card when waiting for a previously paired controller to reconnect">Чекання на %1$s</string>
-    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">Очікування сполучення пристрою</string>
+    <string name="internet_adb_host_paired_waiting_generic" comment="Fallback heading on Host card when waiting for a previously paired controller to reconnect">Очікування сполученого пристрою</string>
     <string name="internet_adb_host_paired_waiting_desc" comment="Body text explaining how a disconnected paired device can reconnect or re-pair via a new QR/PIN">Сесія %1$s залишається відкритим для повторного підключення 1 дотиком з довірених пристроїв, або згенеруйте новий QR-код та PIN-код для повторного сполучення.</string>
     <string name="internet_adb_host_new_qr_pin" comment="Primary button label on Host reconnect-waiting card to generate a fresh QR code and PIN">Новий QR &amp; PIN</string>
     <string name="internet_adb_connected_title" comment="Dialog title after connecting to a remote Internet ADB device">Під\'єднано до %1$s</string>
@@ -1742,12 +1742,12 @@
     <string name="internet_adb_err_session_not_found" comment="Error message when entered Session ID does not exist on the relay">Сеанс не знайдено або хост не онлайн.</string>
     <string name="internet_adb_err_session_full" comment="Error message when another device already occupies the Session ID">Сесія ID вже зайнята активним з\'єднанням.</string>
     <string name="internet_adb_err_pin_locked_out" comment="Error message when host locked session after too many wrong PINs">Хост заблокував цю сесію після занадто великої кількості невдалих спроб введення PIN.</string>
-    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">Неправильний PIN-код для сполучення або невдала автентифікація.</string>
+    <string name="internet_adb_err_auth_failed" comment="Error message when pairing PIN verification failed">Неправильний PIN для сполучення або невдала автентифікація.</string>
     <string name="internet_adb_err_peer_offline" comment="Error message when paired trusted device is not currently hosting">Довірений хост не в мережі. Спочатку почніть хостинг на віддаленому пристрої.</string>
     <string name="internet_adb_err_peer_key_mismatch" comment="Security error when remote host identity key does not match pinned key">Застереження: ключ безпеки хост-ідентифікації змінився. Створіть пару з QR-кодом чи PIN-кодом, щоб продовжити.</string>
     <string name="internet_adb_err_host_adbd" comment="Error message when local host ADB daemon TCP 5555 is unavailable">Хост ADB TCP 5555 не в мережі. Увімкнути бездротове налагодження або TCP 5555 на хост-пристрої.</string>
     <string name="internet_adb_err_relay_quota" comment="Error message when relay server daily or session quota is reached">Досягнуто квоти добросовісного використання ретрансляції. Повторити за %1$ds або перейти на власний хост ретрансляції.</string>
-    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">Забагато запитів для відновлення серверу. Повторна спроба в %1$d.</string>
+    <string name="internet_adb_err_relay_rate_limit" comment="Error message when relay throttles reconnect or control bursts">Забагато запитів для ретрансляції. Повторна спроба %1$ds.</string>
     <string name="internet_adb_err_relay_unreachable" comment="Error message when phone cannot reach configured relay URL">Не вдалося зв\'язатися з сервером ретрансляції (%1$s). Перевірте підключення до Інтернету або URL ретрансляції.</string>
     <string name="internet_adb_err_relay_policy" comment="Error message when relay closes connection for policy reason">Ретрансляція відхилила запит: %1$s</string>
     <string name="internet_adb_err_loopback" comment="Error message when local 127.0.0.1 bridge socket cannot bind">Не вдалося відкрити локальний сокет мосту ADB.</string>
@@ -1767,16 +1767,16 @@
     <string name="internet_adb_connect_blocked_title" comment="Card title explaining connect mode is blocked while hosting this device">Режим підключення недоступний</string>
     <string name="internet_adb_connect_blocked_hosting" comment="Message explaining why connecting is disabled while hosting an active session">Цей пристрій надає доступ до ADB разом з іншими пристроями (Сесія %1$s). Припиніть хостинг, перш ніж підключатися до іншого телефону.</string>
     <string name="internet_adb_connect_blocked_starting" comment="Message explaining why connecting is disabled while host mode starts up">Режим хост починається. Зачекайте або зупиніть хостинг, перш ніж підключатися до іншого телефону.</string>
-    <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">Повторне підключення до збережених пристроїв вимкнуто під час хостингу. Спочатку зупиніть хостинг.</string>
+    <string name="internet_adb_saved_blocked_hosting" comment="Banner text explaining trusted reconnect is blocked while hosting">Повторне підключення до збережених пристроїв вимкнено під час хостингу. Спочатку припиніть хостинг.</string>
     <string name="internet_adb_saved_blocked_connected" comment="Banner text explaining trusted reconnect is blocked while already connected">Під\'єднано до %1$s. Від\'єднайтеся перед перемиканням на інший надійний пристрій.</string>
-    <string name="internet_adb_relay_locked_hint" comment="Hint explaining relay URL editing is locked during an active Internet ADB session">Зупинити активну сесію Internet ADB перед зміною URL сервера естафети.</string>
-    <string name="internet_adb_go_to_connect" comment="Button label switching to the Connect tab">Перейти до З\'єднань</string>
+    <string name="internet_adb_relay_locked_hint" comment="Hint explaining relay URL editing is locked during an active Internet ADB session">Зупинити активну сесію Internet ADB перед зміною URL-адреси ретрансляційного сервера.</string>
+    <string name="internet_adb_go_to_connect" comment="Button label switching to the Connect tab">Перейти до Підключення</string>
     <string name="internet_adb_go_to_host" comment="Button label switching to the Host Device tab">Перейдіть до хост-пристрою</string>
     <string name="internet_adb_host_notice" comment="Concise access warning on Internet ADB Host screen matching pair info cards">Будь-кому, кому ти це даси ID Сесію, PIN, або посилання може керувати цим телефоном через ADB. Наскрізне шифрування; Одноразовий PIN-код видаляється після сполучення.</string>
     <string name="internet_adb_host_tip_expiry" comment="Secondary host tip explaining the idle timer and PIN refresh behavior">Невикористані сесії залишаються відкритими протягом 15 хвилин. Натисніть новий PIN у будь-який час, щоб оновити лише QR код та PIN.</string>
     <string name="internet_adb_connect_tip" comment="Concise tip card on Connect tab matching pairing hint cards">Натисніть на спільне посилання-запрошення на ashellyou.com, просканувати QR код організатора, або введіть 12-значний ID сесії та 6-значний PIN-код.</string>
     <string name="internet_adb_host_hero_title" comment="Headline on Start Hosting card">Хост цього Пристрою</string>
-    <string name="internet_adb_host_hero_desc" comment="Subtitle on Start Hosting card">Поділитися віддаленою оболонкою ADB і екраном віддзеркалення через захищену зашифровану сесію з будь-де.</string>
+    <string name="internet_adb_host_hero_desc" comment="Subtitle on Start Hosting card">Діліться віддаленою оболонкою ADB та дзеркальним зображенням екрана через безпечний зашифрований сеанс з будь-якого місця.</string>
     <string name="internet_adb_host_badge_ttl" comment="Chip showing waiting timeout duration">15 хв таймер</string>
     <string name="internet_adb_host_badge_e2e" comment="Chip showing end-to-end encryption">E2E зашифровано</string>
     <string name="internet_adb_host_session_label" comment="Caption above formatted Session ID on waiting card">Сесія ID</string>
@@ -1790,18 +1790,18 @@
     <string name="internet_adb_relay_check_latency" comment="Latency pill label in relay check dialog">Ретрансляція RTT: %1$d мс (Наживо)</string>
     <string name="internet_adb_relay_check_protocol" comment="Protocol version pill label in relay check dialog">Протокол: v%1$d</string>
     <string name="internet_adb_relay_section_title" comment="Section title in network ping dialog for relay server latency">Сервер Ретрансляції (Цей пристрій ↔ Сервер)</string>
-    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">Пристрій до Пристрою (Peer Тунель)</string>
-    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">Peer: %1$s • %2$s</string>
-    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">Peer RTT: %1$d ms</string>
-    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Peer RTT: Вимірювання…</string>
+    <string name="internet_adb_peer_section_title" comment="Section title in network ping dialog for real peer-to-peer tunnel latency">Пристрій до Пристрою (Тунель між пристроями)</string>
+    <string name="internet_adb_peer_check_target" comment="Target peer and active transport pill label in ping dialog">Вузол: %1$s • %2$s</string>
+    <string name="internet_adb_peer_latency" comment="Live device-to-device peer round-trip latency label">Вузол RTT: %1$d мс</string>
+    <string name="internet_adb_peer_latency_measuring" comment="Shown while awaiting first peer tunnel ping response">Вузол RTT: Вимірювання…</string>
     <string name="internet_adb_peer_latency_idle" comment="Shown when no remote peer session is connected yet">Під\'єднатися до віддаленого пристрою, щоб виміряти затримку між пристроями в режимі реального часу.</string>
     <string name="internet_adb_invite_sheet_title" comment="Bottom sheet title when opening an Internet ADB session link">Приєднатися до Internet ADB сесії</string>
     <string name="internet_adb_invite_sheet_subtitle" comment="Bottom sheet subtitle prompting user to inspect session details">Перевірте хост-пристрій та ID сесії перед підключенням.</string>
     <string name="internet_adb_invite_sheet_host_label" comment="Label for remote host device row in invite bottom sheet">Пристрій</string>
-    <string name="internet_adb_invite_sheet_fingerprint" comment="Label for cryptographic peer fingerprint in invite bottom sheet">Хост Peer ID</string>
+    <string name="internet_adb_invite_sheet_fingerprint" comment="Label for cryptographic peer fingerprint in invite bottom sheet">Хост Вузол ID</string>
     <string name="internet_adb_invite_sheet_expiry" comment="Badge showing when invite link expires">Термін дії закінчується через %1$s</string>
     <string name="internet_adb_invite_sheet_connect_now" comment="Primary button in invite bottom sheet to begin connecting">Підключитися зараз</string>
-    <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">Від\'єднайте вашу активну сесію Internet ADB перед відкриттям спільного посилання на сесію.</string>
+    <string name="internet_adb_invite_sheet_busy" comment="Warning shown if user opens a session link while another Internet ADB session is active">Вимкніть активну сесію Інтернет ADB перед відкриттям посилання на спільний сеанс.</string>
     <string name="internet_adb_share_invite_message" comment="Readable multi-line message copied or shared for an Internet ADB session">Приєднатися %1$s на aShell You (Internet ADB)\nСесія ID: %2$s\nPIN: %3$s\nПосилання: %4$s</string>
     <string name="internet_adb_host_enable_tcpip_short_note" comment="Short explanation shown when a controller connects to Host and TCP 5555 is still off">Увімкнути ADB TCP 5555 так %1$s може виконувати команди оболонки та показувати екран.</string>
     <string name="internet_adb_host_enable_tcpip_btn" comment="Primary button label to enable local ADB TCP 5555 when a peer connects">Увімкнути ADB TCP 5555</string>
@@ -1812,5 +1812,5 @@
     <string name="internet_adb_err_host_stopped" comment="Error message when the remote Internet ADB host explicitly stopped hosting">Хост-пристрій зупинив Internet ADB сесію.</string>
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" зупинений хостинг та Internet ADB сесія.</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s відключений (%2$s).</string>
-    <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">Хост-пристрій зупинив хостинг та закрив Internet ADB сесію.</string>
+    <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">Хост-пристрій зупинив хостинг та закрив Інтернет ADB сесію.</string>
 </resources>
