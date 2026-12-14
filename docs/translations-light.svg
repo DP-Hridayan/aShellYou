@@ -10,8 +10,8 @@
 <text x="460" y="55" text-anchor="start">100%</text>
 <text x="140" y="85" text-anchor="end"><![CDATA[Spanish]]></text>
 <rect x="150" y="71" width="300" height="14" fill="#E0E0E0" rx="8" ry="8" />
-<rect x="150" y="71" width="297" height="14" fill="#106a0f" rx="8" ry="8" />
-<text x="460" y="85" text-anchor="start">99%</text>
+<rect x="150" y="71" width="300" height="14" fill="#0f6b0f" rx="8" ry="8" />
+<text x="460" y="85" text-anchor="start">100%</text>
 <text x="140" y="115" text-anchor="end"><![CDATA[Persian]]></text>
 <rect x="150" y="101" width="300" height="14" fill="#E0E0E0" rx="8" ry="8" />
 <rect x="150" y="101" width="258" height="14" fill="#256111" rx="8" ry="8" />
@@ -58,8 +58,8 @@
 <text x="460" y="415" text-anchor="start">85%</text>
 <text x="140" y="445" text-anchor="end"><![CDATA[Chinese Simplified]]></text>
 <rect x="150" y="431" width="300" height="14" fill="#E0E0E0" rx="8" ry="8" />
-<rect x="150" y="431" width="297" height="14" fill="#106a0f" rx="8" ry="8" />
-<text x="460" y="445" text-anchor="start">99%</text>
+<rect x="150" y="431" width="300" height="14" fill="#0f6b0f" rx="8" ry="8" />
+<text x="460" y="445" text-anchor="start">100%</text>
 <text x="140" y="475" text-anchor="end"><![CDATA[Chinese Traditional]]></text>
 <rect x="150" y="461" width="300" height="14" fill="#E0E0E0" rx="8" ry="8" />
 <rect x="150" y="461" width="276" height="14" fill="#1c6510" rx="8" ry="8" />

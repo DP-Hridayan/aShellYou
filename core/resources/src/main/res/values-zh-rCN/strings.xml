@@ -1144,7 +1144,7 @@
     <string name="quality_limit_target_screen" comment="Why the mirrored video's quality is what it is">匹配设备自己的屏幕</string>
     <string name="quality_limit_viewer_decoder" comment="Why the mirrored video's quality is what it is">受此手机视频解码器限制</string>
     <string name="quality_limit_viewer_screen" comment="Why the mirrored video's quality is what it is">受此手机屏幕限制</string>
-    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">Live: %1$s · up to %2$s · %3$s</string>
+    <string name="quality_live_active" comment="Shows the live Auto quality currently streaming. %1$s is resolution/edge, %2$s is fps, %3$s is bitrate">实时：%1$s · 最高 %2$s · %3$s</string>
     <string name="quality_locked_description" comment="Footnote under manual quality options explaining settings stay fixed until Auto is needed">%1$s · 锁定您的设置</string>
     <string name="quality_preset_description" comment="Explains a video quality level. %1$d is a size in pixels, %2$d is frames per second">%2$d fps 上的 %1$d px</string>
     <string name="quality_sharp_description" comment="Explains the Sharp video quality level. %1$d is frames per second">设备的完整大小为 %1$d fps</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="_import" comment="Action button to import theme or database file">
-Importar</string>
+    <string name="_import" comment="Action button to import theme or database file">Importar</string>
     <string name="_new" comment="Badge or tab label for new items">Nuevo</string>
     <string name="abort_command" comment="Toast warning shown when trying to perform an action while an ADB shell command is currently running">Aborta el comando primero</string>
     <string name="about">Acerca de</string>
@@ -1725,7 +1724,7 @@ Importar</string>
     <string name="internet_adb_host_rotating_pin" comment="Progress label shown while rotating host session PIN">Actualizando PIN…</string>
     <string name="internet_adb_host_tcpip_updating" comment="Progress label shown while enabling or reverting local ADB TCP 5555 mode">Actualizando daemon de ADB…</string>
     <string name="internet_adb_disconnecting" comment="Progress label shown while tearing down an active Internet ADB session">Cerrando sesión…</string>
-    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Testing…</string>
+    <string name="internet_adb_relay_testing" comment="Button label shown while relay latency probe is running">Probando…</string>
     <string name="internet_adb_host_blocked_title" comment="Card title explaining host mode cannot start while client connection is active">Modo host no disponible</string>
     <string name="internet_adb_host_blocked_connected" comment="Message explaining why hosting is disabled while connected to another device">Conectado a %1$s como controlador. Desconecte de ese dispositivo antes de alojar este teléfono.</string>
     <string name="internet_adb_host_blocked_connecting" comment="Message explaining why hosting is disabled while connecting to another device">Una conexión remota está en progreso. Espere o cancele la conexión antes de alojar este teléfono.</string>
