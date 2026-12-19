@@ -92,7 +92,7 @@ Thanks to these translators and proofreaders, this project exists:
           <br />
           <sub><b>acyzwy</b></sub></a>
         <br />
-        <sub><b>1755 words</b></sub>
+        <sub><b>1759 words</b></sub>
       </td>
       <td align="center" valign="top">
         <a href="https://crowdin.com/profile/Delorean12DMC"><img alt="logo" style="width: 32px" src="https://crowdin-static.cf-downloads.crowdin.com/avatar/17500342/medium/43042e06180b7ad28a147a2b712623af.png" />

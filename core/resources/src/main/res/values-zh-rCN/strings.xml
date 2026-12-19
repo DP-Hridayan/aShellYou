@@ -1348,11 +1348,11 @@
     <string name="stopped" comment="State of something that is not running">已停止</string>
     <string name="storage_used_by_ai_models" comment="%.1f = storage size in megabytes">AI 模型已使用 %.1f MB</string>
     <string name="stream_statistics" comment="Overlay over the mirrored video. %1$s is a size, %2$s a frame rate, %3$d a count of dropped frames, %4$s a data rate, %5$s a codec">%1$s · %2$s · %3$d · %4$s · %5$s</string>
-    <string name="style_filled">填充的</string>
-    <string name="style_outlined">外观</string>
+    <string name="style_filled">填充</string>
+    <string name="style_outlined">描边</string>
     <string name="style_rounded">圆角</string>
-    <string name="style_sharp">锋利的</string>
-    <string name="style_two_tone">双音调</string>
+    <string name="style_sharp">直角</string>
+    <string name="style_two_tone">双色</string>
     <string name="subtitle" comment="Field label for Quick Settings tile subtitle text">副标题</string>
     <string name="subtitle_off_state" comment="Field label for tile subtitle text when Quick Settings tile is OFF">副标题 (关闭状态)</string>
     <string name="subtitle_on_state" comment="Field label for tile subtitle text when Quick Settings tile is ON">副标题 (开启状态)</string>
