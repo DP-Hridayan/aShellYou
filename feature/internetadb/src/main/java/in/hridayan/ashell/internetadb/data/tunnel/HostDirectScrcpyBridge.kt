@@ -1,5 +1,10 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import `in`.hridayan.ashell.core.common.domain.media.HostMediaBweController
+import `in`.hridayan.ashell.core.common.domain.media.InputDatagramCodec
+import `in`.hridayan.ashell.core.common.domain.media.InputDatagramDeduplicator
+import `in`.hridayan.ashell.core.common.domain.media.MediaDatagramMessage
+import `in`.hridayan.ashell.core.common.domain.media.MediaSliceCodec
 import `in`.hridayan.ashell.core.common.result.runQuietly
 import `in`.hridayan.ashell.internetadb.data.crypto.DatagramFrameCipher
 import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
@@ -24,6 +29,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 private const val LOOPBACK_HOST = "127.0.0.1"
 private const val SOCKET_TIMEOUT_CONNECT_MS = 2_000
@@ -41,10 +47,11 @@ private const val MAX_HOST_PACING_BPS = 12_000_000
 private const val PACER_HEADROOM_NUM = 5L
 private const val PACER_HEADROOM_DEN = 4L
 private const val BITS_PER_BYTE_NS = 8_000_000_000L
-private const val MIN_PACER_SLEEP_NS = 1_500_000L
+private const val MIN_PACER_SLEEP_NS = 1_000_000L
 private const val MAX_PACER_SLEEP_MS = 40L
+private const val MAX_PACER_HORIZON_NS = 25_000_000L
 private const val NS_PER_MS = 1_000_000L
-private const val TELEMETRY_INTERVAL_MS = 500L
+private const val TELEMETRY_INTERVAL_MS = 250L
 private const val UDP_MAX_PENDING_BEFORE_SHED = 6
 private const val UDP_MAX_QUEUED_DELTA_AGE_MS = 380L
 private const val RELIABLE_MAX_PENDING_BEFORE_SHED = 6
@@ -78,6 +85,7 @@ internal class HostDirectScrcpyBridge(
     private val inputDeduplicator = InputDatagramDeduplicator()
     private val controlWriteLock = Any()
     private val targetVideoBitRateBps = AtomicInteger(DEFAULT_HOST_PACING_BPS)
+    private val bweController = HostMediaBweController(DEFAULT_HOST_PACING_BPS)
 
     @Volatile
     private var controlSocketId: Int = -1
@@ -91,7 +99,7 @@ internal class HostDirectScrcpyBridge(
         fastTransport = fastTransport,
         mediaCipher = mediaCipher,
         sendFrame = sendFrame,
-        targetBitRateProvider = { targetVideoBitRateBps.get() },
+        targetBitRateProvider = bweController::targetPacingBps,
         streamHooks = DirectBridgeStreamHooks(
             handlesStream = ::handlesStream,
             closeStream = ::closeStream
@@ -103,7 +111,7 @@ internal class HostDirectScrcpyBridge(
         scope.launch { consumeInputDatagrams(fast) }
         scope.launch { consumeMediaFeedback(fast) }
         scope.launch {
-            runHostTelemetryLoop(fast, mediaCipher, sheddingQueues, scope, openFlag, targetVideoBitRateBps)
+            runHostTelemetryLoop(fast, mediaCipher, sheddingQueues, scope, openFlag, bweController::targetPacingBps)
         }
     }
 
@@ -123,7 +131,7 @@ internal class HostDirectScrcpyBridge(
 
     fun writeToControlOrVideo(streamId: Int, payload: ByteArray) {
         if (streamId == controlSocketId) {
-            updateBitRateHintIfPresent(payload, targetVideoBitRateBps)
+            updateBitRateHintIfPresent(payload, targetVideoBitRateBps, bweController)
             writeControlBytes(payload)
             return
         }
@@ -168,6 +176,7 @@ internal class HostDirectScrcpyBridge(
                 val queue = createVideoSheddingQueue(
                     streamId = streamId,
                     fastTransport = fastTransport,
+                    bweController = bweController,
                     isBulkBackpressured = isBulkBackpressured,
                     onRequestSyncFrame = ::injectSyncFrameRequest
                 )
@@ -183,7 +192,7 @@ internal class HostDirectScrcpyBridge(
             val plain = cipher.decrypt(packet).getOrNull() ?: return@collect
             val (streamId, entries) = InputDatagramCodec.decodeWindowWithStream(plain)
             for (batch in inputDeduplicator.collectUnseen(streamId, entries)) {
-                updateBitRateHintIfPresent(batch, targetVideoBitRateBps)
+                updateBitRateHintIfPresent(batch, targetVideoBitRateBps, bweController)
                 writeControlBytes(batch)
             }
         }
@@ -197,7 +206,12 @@ internal class HostDirectScrcpyBridge(
                 is MediaDatagramMessage.Nack -> handleNack(fast, cipher, msg)
                 is MediaDatagramMessage.Pli -> sheddingQueues[msg.streamId]?.onPeerPliReceived()
                 is MediaDatagramMessage.HostTelemetry -> if (msg.targetBps > 0) {
-                    targetVideoBitRateBps.set(msg.targetBps.coerceIn(MIN_HOST_PACING_BPS, MAX_HOST_PACING_BPS))
+                    val clamped = msg.targetBps.coerceIn(MIN_HOST_PACING_BPS, MAX_HOST_PACING_BPS)
+                    targetVideoBitRateBps.set(clamped)
+                    bweController.onViewerTargetBitRateChanged(clamped)
+                }
+                is MediaDatagramMessage.MediaFeedback -> {
+                    bweController.onFeedback(msg)?.let(::writeControlBytes)
                 }
                 else -> Unit
             }
@@ -237,6 +251,7 @@ internal class HostDirectScrcpyBridge(
 private fun createVideoSheddingQueue(
     streamId: Int,
     fastTransport: FastLaneTunnelTransport?,
+    bweController: HostMediaBweController,
     isBulkBackpressured: () -> Boolean,
     onRequestSyncFrame: () -> Unit
 ): HostMediaSheddingQueue {
@@ -247,7 +262,12 @@ private fun createVideoSheddingQueue(
         streamId = streamId,
         isPathCongested = {
             if (hasFastUdp) {
-                fastTransport.isMediaPathCongested || isBulkBackpressured()
+                val mediaCongested = if (bweController.hasActiveFeedback()) {
+                    bweController.isMediaCongested()
+                } else {
+                    fastTransport.isMediaPathCongested
+                }
+                mediaCongested || isBulkBackpressured()
             } else {
                 isBulkBackpressured()
             }
@@ -271,7 +291,8 @@ private data class DirectBridgePumpEnv(
     val mediaCipher: DatagramFrameCipher?,
     val sendFrame: suspend (MultiplexedFrame) -> Result<Unit>,
     val targetBitRateProvider: () -> Int,
-    val streamHooks: DirectBridgeStreamHooks
+    val streamHooks: DirectBridgeStreamHooks,
+    val nextPaceDueNs: AtomicLong = AtomicLong(0L)
 ) {
     fun isStreamActive(streamId: Int): Boolean =
         scope.isActive && openFlag.get() && streamHooks.handlesStream(streamId)
@@ -352,14 +373,14 @@ private suspend fun runHostTelemetryLoop(
     sheddingQueues: ConcurrentHashMap<Int, HostMediaSheddingQueue>,
     scope: CoroutineScope,
     openFlag: AtomicBoolean,
-    targetVideoBitRateBps: AtomicInteger
+    targetBitRateProvider: () -> Int
 ) {
     val activeCipher = cipher ?: return
     while (scope.isActive && openFlag.get()) {
         delay(TELEMETRY_INTERVAL_MS)
         for ((streamId, queue) in sheddingQueues) {
             val sheds = queue.drainShedCount()
-            val pacedBps = effectivePacingBps(fast, targetVideoBitRateBps.get())
+            val pacedBps = effectivePacingBps(fast, targetBitRateProvider())
             val raw = MediaSliceCodec.encodeHostTelemetry(
                 MediaDatagramMessage.HostTelemetry(streamId, sheds, pacedBps)
             )
@@ -368,7 +389,11 @@ private suspend fun runHostTelemetryLoop(
     }
 }
 
-private fun updateBitRateHintIfPresent(bytes: ByteArray, targetBps: AtomicInteger) {
+private fun updateBitRateHintIfPresent(
+    bytes: ByteArray,
+    targetBps: AtomicInteger,
+    bweController: HostMediaBweController
+) {
     if (bytes.isEmpty()) return
     val hint = when {
         bytes.size == SCRCPY_SET_BITRATE_BYTES && bytes[0].toInt() == SCRCPY_SET_BITRATE_CODE ->
@@ -377,7 +402,11 @@ private fun updateBitRateHintIfPresent(bytes: ByteArray, targetBps: AtomicIntege
             ByteBuffer.wrap(bytes, CONSTRAINTS_BITRATE_OFFSET, Int.SIZE_BYTES).order(ByteOrder.BIG_ENDIAN).int
         else -> 0
     }
-    if (hint > 0) targetBps.set(hint.coerceIn(MIN_HOST_PACING_BPS, MAX_HOST_PACING_BPS))
+    if (hint > 0) {
+        val clamped = hint.coerceIn(MIN_HOST_PACING_BPS, MAX_HOST_PACING_BPS)
+        targetBps.set(clamped)
+        bweController.onViewerTargetBitRateChanged(clamped)
+    }
 }
 
 private suspend fun emitQueuedDirectFrame(
@@ -406,12 +435,11 @@ private suspend fun emitFastDatagramSlices(
     try {
         val slices = queue.sliceWithParity(frame)
         val paceBps = effectivePacingBps(fast, env.targetBitRateProvider())
-        var nextDueNs = System.nanoTime()
         for (slice in slices) {
             if (!env.openFlag.get() || !fast.isOpen) return
             val sealed = cipher.encrypt(slice).getOrNull() ?: return
             fast.sendMediaDatagram(sealed)
-            nextDueNs = paceSliceDelay(nextDueNs, sealed.size, paceBps)
+            paceSliceDelay(env.nextPaceDueNs, sealed.size, paceBps)
         }
     } finally {
         if (frame.isKeyFrame) queue.setActiveKeyFrameTx(false)
@@ -422,19 +450,25 @@ private fun effectivePacingBps(fast: FastLaneTunnelTransport, targetBps: Int): I
     val clampedTarget = targetBps.coerceIn(MIN_HOST_PACING_BPS, MAX_HOST_PACING_BPS).toLong()
     val scaledTarget = (clampedTarget * PACER_HEADROOM_NUM / PACER_HEADROOM_DEN)
         .coerceIn(MIN_HOST_PACING_BPS.toLong(), MAX_HOST_PACING_BPS.toLong())
-    val kcpBwe = fast.estimatedMediaBweBps
-    if (kcpBwe <= 0) return scaledTarget.toInt()
-    return minOf(scaledTarget, kcpBwe.toLong()).coerceAtLeast(MIN_HOST_PACING_BPS.toLong()).toInt()
+    val fallbackBwe = fast.estimatedMediaBweBps
+    if (fallbackBwe <= 0) return scaledTarget.toInt()
+    return minOf(scaledTarget, fallbackBwe.toLong()).coerceAtLeast(MIN_HOST_PACING_BPS.toLong()).toInt()
 }
 
-private suspend fun paceSliceDelay(previousDueNs: Long, packetBytes: Int, pacingBps: Int): Long {
+private suspend fun paceSliceDelay(dueStateNs: AtomicLong, packetBytes: Int, pacingBps: Int) {
     val serializeNs = (packetBytes.toLong() * BITS_PER_BYTE_NS) / maxOf(MIN_HOST_PACING_BPS, pacingBps)
-    val nextDueNs = maxOf(previousDueNs, System.nanoTime()) + serializeNs
-    val waitNs = nextDueNs - System.nanoTime()
+    val nowNs = System.nanoTime()
+    val prevDue = dueStateNs.get()
+    val baseNs = when {
+        prevDue <= 0L || nowNs - prevDue > MAX_PACER_HORIZON_NS -> nowNs
+        else -> prevDue
+    }
+    val nextDueNs = minOf(nowNs + MAX_PACER_HORIZON_NS, baseNs + serializeNs)
+    dueStateNs.set(nextDueNs)
+    val waitNs = nextDueNs - nowNs
     if (waitNs >= MIN_PACER_SLEEP_NS) {
         delay(minOf(MAX_PACER_SLEEP_MS, waitNs / NS_PER_MS))
     }
-    return nextDueNs
 }
 
 private suspend fun pumpDirectRawStream(streamId: Int, socket: Socket, env: DirectBridgePumpEnv) {

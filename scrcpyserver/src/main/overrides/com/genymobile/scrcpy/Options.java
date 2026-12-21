@@ -72,6 +72,7 @@ public class Options {
     private boolean keepActive;
     private boolean ignoreVideoEncoderConstraints;
     private boolean adaptiveStall;
+    private boolean wirelessTuning;
     private boolean directTcp;
     private boolean directTcpBindAll;
 
@@ -284,6 +285,10 @@ public class Options {
 
     public boolean getAdaptiveStall() {
         return adaptiveStall;
+    }
+
+    public boolean getWirelessTuning() {
+        return wirelessTuning;
     }
 
     public boolean getDirectTcp() {
@@ -564,6 +569,9 @@ public class Options {
                     break;
                 case "adaptive_stall":
                     options.adaptiveStall = Boolean.parseBoolean(value);
+                    break;
+                case "wireless_tuning":
+                    options.wirelessTuning = Boolean.parseBoolean(value);
                     break;
                 case "direct_tcp":
                     options.directTcp = Boolean.parseBoolean(value);

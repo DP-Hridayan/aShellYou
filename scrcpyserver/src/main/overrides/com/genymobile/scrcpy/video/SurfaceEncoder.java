@@ -55,6 +55,7 @@ public class SurfaceEncoder implements AsyncProcessor {
     private final int minSizeAlignment;
     private final boolean ignoreVideoEncoderConstraints;
     private final boolean adaptiveStall;
+    private final boolean wirelessTuning;
 
     private boolean firstFrameSent;
     private int consecutiveErrors;
@@ -78,6 +79,7 @@ public class SurfaceEncoder implements AsyncProcessor {
         this.minSizeAlignment = options.getMinSizeAlignment();
         this.ignoreVideoEncoderConstraints = options.getIgnoreVideoEncoderConstraints();
         this.adaptiveStall = options.getAdaptiveStall();
+        this.wirelessTuning = options.getWirelessTuning();
     }
 
     private void streamCapture() throws IOException, ConfigurationException {
@@ -114,8 +116,11 @@ public class SurfaceEncoder implements AsyncProcessor {
             streamer.writeVideoHeader();
 
             int retainedResetReasons = 0;
+            boolean useWirelessProtections = adaptiveStall || wirelessTuning;
             boolean intraRefreshSupported = isIntraRefreshSupported(codecCaps);
             boolean intraRefreshDisabled = false;
+            boolean bitrateModeDisabled = false;
+            boolean explicitBitrateMode = hasOptionKey(codecOptions, MediaFormat.KEY_BITRATE_MODE);
 
             do {
                 int resetReasons = captureControl.consumeReset();
@@ -138,16 +143,24 @@ public class SurfaceEncoder implements AsyncProcessor {
 
                 int targetBitRate = captureControl.getTargetBitRateOrDefault(videoBitRate);
                 float targetMaxFps = captureControl.getTargetMaxFpsOrDefault(maxFps);
-                boolean enableIntraRefresh = adaptiveStall && intraRefreshSupported && !intraRefreshDisabled;
+                boolean liveFpsPacing = capture.supportsLiveFpsPacing();
+                if (liveFpsPacing) {
+                    capture.updateLiveMaxFps(targetMaxFps);
+                }
+                // Keep MediaCodec input FPS ceiling at the session maximum when GL pacing handles down/up steps live
+                float encoderMaxFps = liveFpsPacing && maxFps > 0f ? Math.max(maxFps, targetMaxFps) : targetMaxFps;
+                boolean enableIntraRefresh = useWirelessProtections && intraRefreshSupported && !intraRefreshDisabled;
+                boolean enableCbr = useWirelessProtections && !bitrateModeDisabled && !explicitBitrateMode;
                 MediaFormat format = createFormat(
                         codec.getMimeType(),
                         targetBitRate,
-                        targetMaxFps,
+                        encoderMaxFps,
                         codecOptions,
-                        adaptiveStall,
-                        enableIntraRefresh
+                        useWirelessProtections,
+                        enableIntraRefresh,
+                        enableCbr
                 );
-                if (adaptiveStall) {
+                if (useWirelessProtections) {
                     format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, ADAPTIVE_I_FRAME_INTERVAL);
                 }
                 format.setInteger(MediaFormat.KEY_BIT_RATE, targetBitRate);
@@ -192,9 +205,14 @@ public class SurfaceEncoder implements AsyncProcessor {
                         throw e;
                     }
                     Ln.e("Capture/encoding error: " + e.getClass().getName() + ": " + e.getMessage());
-                    if (adaptiveStall && intraRefreshSupported && !intraRefreshDisabled && !firstFrameSent) {
+                    if (useWirelessProtections && intraRefreshSupported && !intraRefreshDisabled && !firstFrameSent) {
                         // Some SoCs advertise FEATURE_IntraRefresh yet fail configure() when paired with virtual displays.
                         intraRefreshDisabled = true;
+                        retainedResetReasons = resetReasons;
+                        alive = true;
+                    } else if (useWirelessProtections && !bitrateModeDisabled && !explicitBitrateMode && !firstFrameSent) {
+                        // Fall back cleanly if a vendor encoder rejects BITRATE_MODE_CBR during configure().
+                        bitrateModeDisabled = true;
                         retainedResetReasons = resetReasons;
                         alive = true;
                     } else if (!prepareRetry(caps, size)) {
@@ -333,7 +351,7 @@ public class SurfaceEncoder implements AsyncProcessor {
                                     && finishMs - lastStallAdjustAtMs >= STALL_COOLDOWN_MS) {
                                 lastStallAdjustAtMs = finishMs;
                                 consecutiveStalls = 0;
-                                if (adaptiveStall) {
+                                if (adaptiveStall || wirelessTuning) {
                                     int currentBps = captureControl.getTargetBitRateOrDefault(videoBitRate);
                                     int reducedBps = Math.max(STALL_MIN_BITRATE, (int) (currentBps * 0.8));
                                     captureControl.setVideoBitrate(reducedBps);
@@ -394,18 +412,34 @@ public class SurfaceEncoder implements AsyncProcessor {
                 && codecCaps.isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_IntraRefresh);
     }
 
+    private static boolean hasOptionKey(List<CodecOption> codecOptions, String targetKey) {
+        if (codecOptions == null) {
+            return false;
+        }
+        for (CodecOption option : codecOptions) {
+            if (targetKey.equals(option.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static MediaFormat createFormat(
             String videoMimeType,
             int bitRate,
             float maxFps,
             List<CodecOption> codecOptions,
             boolean adaptiveMode,
-            boolean enableIntraRefresh
+            boolean enableIntraRefresh,
+            boolean enableCbr
     ) {
         int nominalFps = maxFps > 0 ? Math.max(1, Math.round(maxFps)) : 60;
         MediaFormat format = new MediaFormat();
         format.setString(MediaFormat.KEY_MIME, videoMimeType);
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
+        if (enableCbr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            format.setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR);
+        }
         // Align KEY_FRAME_RATE with active maxFps so MediaCodec per-frame bit budgets scale cleanly below 60 FPS.
         format.setInteger(MediaFormat.KEY_FRAME_RATE, nominalFps);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);

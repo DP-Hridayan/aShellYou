@@ -51,7 +51,7 @@ private const val HEALTH_POLL_INTERVAL_MS = 1_500L
 private const val WS_PING_INTERVAL_MS = 20_000L
 private const val CLOSE_FLUSH_TIMEOUT_MS = 400L
 private const val INCOMING_BINARY_QUEUE_CAPACITY = 64
-private const val SOCKET_SEND_BUFFER_BYTES = 256 * 1024
+private const val SOCKET_SEND_BUFFER_BYTES = 32 * 1024
 private const val IPTOS_LOWDELAY = 0x10
 
 /** Ktor WebSocket connection wrapping encrypted binary relay frames and JSON signaling control messages. */

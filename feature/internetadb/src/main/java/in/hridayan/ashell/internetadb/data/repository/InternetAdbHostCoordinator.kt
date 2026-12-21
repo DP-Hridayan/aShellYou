@@ -234,6 +234,7 @@ private suspend fun notifyRelayStopAndClose(reg: HostSessionRegistration?, sessi
             reg.relay.sendSignal(RelaySignalMessage.StopSession(sessionId))
         }
     }
+    reg.closeAuxResources()
     reg.relay.close()
     try {
         reg.udpSocket?.close()

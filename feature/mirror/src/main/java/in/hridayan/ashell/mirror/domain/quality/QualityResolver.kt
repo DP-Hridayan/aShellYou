@@ -118,7 +118,8 @@ class QualityResolver @Inject constructor() {
         videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS.takeIf {
             transport == ExternalDeviceTransport.INTERNET_ADB
         },
-        isAdaptive = isAutoMode && transport != ExternalDeviceTransport.OTG
+        isAdaptive = isAutoMode && transport != ExternalDeviceTransport.OTG,
+        wirelessTuning = transport != ExternalDeviceTransport.OTG
     )
 
     private fun sizeCandidates(resolution: ResolutionChoice, fit: Int): List<Int> = when (resolution) {

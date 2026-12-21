@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
-import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
@@ -44,25 +42,66 @@ private const val CLOSE_BURST_INTERVAL_MS = 20L
 private const val UDP_BURST_PACING_CHUNKS = 6
 private const val UDP_BURST_PACING_DELAY_MS = 1L
 private const val MAX_RETRANSMITS_PER_TICK = 6
-private const val CONGESTION_NUMERATOR = 3
-private const val CONGESTION_DENOMINATOR = 4
 private const val DGRAM_HEADER_BYTES = 9
 private const val MAX_DGRAM_PAYLOAD_BYTES = 1400
+private const val SPRAY_TRIGGER_ATTEMPT = 3
+private const val SPRAY_PORT_DELTA_RANGE = 3
 
 /**
  * Pure-Kotlin Selective-ARQ reliable UDP [TunnelTransport] protected outside ARQ headers by
  * [PreKcpPacketAuthenticator] so spoofed or replayed datagrams are rejected before buffering.
  */
-class KcpP2pTransport(
-    private val socket: DatagramSocket,
+class KcpP2pTransport private constructor(
+    private val wireEndpoint: DatagramWireEndpoint,
     initialPeer: InetSocketAddress,
     private val authenticator: PreKcpPacketAuthenticator,
     @Suppress("UNUSED_PARAMETER") conversationId: Int = 0,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val punchCandidates: List<InetSocketAddress> = listOf(initialPeer),
     override val mode: InternetAdbTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP,
-    private val relayRoutingPrefix: ByteArray? = null
+    private val relayRoutingPrefix: ByteArray? = null,
+    private val onCloseExtra: () -> Unit = {}
 ) : FastLaneTunnelTransport {
+
+    constructor(
+        socket: DatagramSocket,
+        initialPeer: InetSocketAddress,
+        authenticator: PreKcpPacketAuthenticator,
+        conversationId: Int = 0,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        punchCandidates: List<InetSocketAddress> = listOf(initialPeer),
+        mode: InternetAdbTransportMode = InternetAdbTransportMode.DIRECT_P2P_KCP,
+        relayRoutingPrefix: ByteArray? = null
+    ) : this(
+        wireEndpoint = RawDatagramWireEndpoint(socket),
+        initialPeer = initialPeer,
+        authenticator = authenticator,
+        conversationId = conversationId,
+        ioDispatcher = ioDispatcher,
+        punchCandidates = punchCandidates,
+        mode = mode,
+        relayRoutingPrefix = relayRoutingPrefix
+    )
+
+    internal companion object {
+        fun createWithEndpoint(
+            wireEndpoint: DatagramWireEndpoint,
+            initialPeer: InetSocketAddress,
+            authenticator: PreKcpPacketAuthenticator,
+            ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+            punchCandidates: List<InetSocketAddress> = listOf(initialPeer),
+            mode: InternetAdbTransportMode = InternetAdbTransportMode.UDP_RELAY,
+            onCloseExtra: () -> Unit = {}
+        ): KcpP2pTransport = KcpP2pTransport(
+            wireEndpoint = wireEndpoint,
+            initialPeer = initialPeer,
+            authenticator = authenticator,
+            ioDispatcher = ioDispatcher,
+            punchCandidates = punchCandidates,
+            mode = mode,
+            onCloseExtra = onCloseExtra
+        )
+    }
 
     private val openFlag = AtomicBoolean(true)
     private val closingFlag = AtomicBoolean(false)
@@ -77,7 +116,7 @@ class KcpP2pTransport(
     private val ackTracker = CoalescedAckTracker(ACK_COALESCE_INTERVAL)
     private val wireCtx = KcpWireContext(
         endpoint = KcpSocketEndpoint(
-            socket = socket,
+            wireEndpoint = wireEndpoint,
             peerAddress = peerAddress,
             openFlag = openFlag,
             closingFlag = closingFlag,
@@ -99,7 +138,7 @@ class KcpP2pTransport(
     private var recvJob: Job? = null
 
     override val isOpen: Boolean
-        get() = openFlag.get() && !closingFlag.get() && !socket.isClosed
+        get() = openFlag.get() && !closingFlag.get() && !wireEndpoint.isClosed
 
     override val incomingPackets: Flow<ByteArray> = incomingChannel.receiveAsFlow()
 
@@ -108,27 +147,32 @@ class KcpP2pTransport(
     override val incomingMediaDatagrams: Flow<ByteArray> = incomingMediaChannel.receiveAsFlow()
 
     override val isMediaPathCongested: Boolean
-        get() = arq.windowSize() * CONGESTION_DENOMINATOR >= maxOf(MIN_CWND_SEGMENTS, arq.congestionWindow()) *
-            CONGESTION_NUMERATOR
+        get() = false
 
     override val estimatedMediaBweBps: Int
-        get() = arq.estimatedBweBps
+        get() = 0
 
     fun start() {
         if (tickJob != null) return
-        runQuietly { socket.receiveBufferSize = UDP_RECEIVE_BUFFER_BYTES }
-        runQuietly { socket.sendBufferSize = UDP_SEND_BUFFER_BYTES }
+        wireEndpoint.configureBuffers()
         recvJob = scope.launch { runKcpReceiveLoop(wireCtx) }
         tickJob = scope.launch { runKcpRetransmitLoop(wireCtx) }
     }
 
     suspend fun awaitHolePunch(timeoutMs: Long): Boolean {
         start()
-        val targets = punchCandidates.ifEmpty { listOf(peerAddress.get()) }
+        val sprayTargets = buildSprayTargets(punchCandidates, mode)
         val confirmed = withTimeoutOrNull(timeoutMs) {
             val punchSeg = arq.buildControlSegment(SEG_TYPE_PUNCH, 0)
+            var attempt = 0
             while (!punchConfirmed.get() && isOpen) {
-                targets.forEach { target -> wireCtx.endpoint.sendRawTo(punchSeg, target) }
+                attempt++
+                if (punchCandidates.isNotEmpty()) {
+                    punchCandidates.forEach { target -> wireCtx.endpoint.sendRawTo(punchSeg, target) }
+                    if (attempt >= SPRAY_TRIGGER_ATTEMPT && sprayTargets.isNotEmpty()) {
+                        sprayTargets.forEach { target -> wireCtx.endpoint.sendRawTo(punchSeg, target) }
+                    }
+                }
                 delay(PUNCH_INTERVAL_MS)
             }
             punchConfirmed.get()
@@ -186,9 +230,9 @@ class KcpP2pTransport(
 
     override suspend fun close() {
         if (!closingFlag.compareAndSet(false, true)) return
-        if (arq.windowSize() > 0 && openFlag.get() && !socket.isClosed) {
+        if (arq.windowSize() > 0 && openFlag.get() && !wireEndpoint.isClosed) {
             withTimeoutOrNull(CLOSE_FLUSH_TIMEOUT_MS) {
-                while (arq.windowSize() > 0 && openFlag.get() && !socket.isClosed) {
+                while (arq.windowSize() > 0 && openFlag.get() && !wireEndpoint.isClosed) {
                     ackWakeup.receiveCatching()
                 }
             }
@@ -199,7 +243,8 @@ class KcpP2pTransport(
 
     private fun shutdownResources() {
         if (!openFlag.compareAndSet(true, false)) return
-        runQuietly { socket.close() }
+        runQuietly { wireEndpoint.close() }
+        runQuietly { onCloseExtra() }
         runQuietly { tickJob?.cancel() }
         runQuietly { recvJob?.cancel() }
         ackWakeup.close()
@@ -211,7 +256,7 @@ class KcpP2pTransport(
 }
 
 private class KcpSocketEndpoint(
-    val socket: DatagramSocket,
+    val wireEndpoint: DatagramWireEndpoint,
     val peerAddress: AtomicReference<InetSocketAddress>,
     val openFlag: AtomicBoolean,
     val closingFlag: AtomicBoolean,
@@ -221,7 +266,7 @@ private class KcpSocketEndpoint(
     fun sendRawToPeer(segmentBytes: ByteArray) = sendRawTo(segmentBytes, peerAddress.get())
 
     fun sendRawTo(segmentBytes: ByteArray, target: InetSocketAddress) {
-        if (!openFlag.get() || socket.isClosed) return
+        if (!openFlag.get() || wireEndpoint.isClosed) return
         val sealed = authenticator.seal(segmentBytes)
         val wire = if (relayRoutingPrefix == null || relayRoutingPrefix.isEmpty()) {
             sealed
@@ -231,8 +276,26 @@ private class KcpSocketEndpoint(
                 System.arraycopy(sealed, 0, this, relayRoutingPrefix.size, sealed.size)
             }
         }
-        runQuietly { socket.send(DatagramPacket(wire, wire.size, target)) }
+        wireEndpoint.send(wire, wire.size, target)
     }
+}
+
+private fun buildSprayTargets(
+    candidates: List<InetSocketAddress>,
+    mode: InternetAdbTransportMode
+): List<InetSocketAddress> {
+    if (mode != InternetAdbTransportMode.DIRECT_P2P_KCP) return emptyList()
+    val out = mutableListOf<InetSocketAddress>()
+    for (cand in candidates) {
+        val addr = cand.address
+        if (addr.address.size != 4 || addr.isSiteLocalAddress || addr.isLoopbackAddress) continue
+        for (delta in -SPRAY_PORT_DELTA_RANGE..SPRAY_PORT_DELTA_RANGE) {
+            if (delta == 0) continue
+            val p = cand.port + delta
+            if (p in 1..65_535) out += InetSocketAddress(addr, p)
+        }
+    }
+    return out.distinct().filter { it !in candidates }
 }
 
 private data class KcpArqPipes(
@@ -252,7 +315,7 @@ private data class KcpWireContext(
 )
 
 private suspend fun sendKcpCloseBurst(ctx: KcpWireContext) {
-    if (!ctx.endpoint.openFlag.get() || ctx.endpoint.socket.isClosed) return
+    if (!ctx.endpoint.openFlag.get() || ctx.endpoint.wireEndpoint.isClosed) return
     val closeWire = ctx.pipes.arq.buildControlSegment(SEG_TYPE_CLOSE, 0)
     repeat(CLOSE_SIGNAL_BURST_COUNT) { idx ->
         ctx.endpoint.sendRawToPeer(closeWire)
@@ -291,21 +354,15 @@ private suspend fun awaitKcpCwndRoom(ctx: KcpWireContext, isOpen: () -> Boolean)
 private suspend fun runKcpReceiveLoop(ctx: KcpWireContext) {
     val buf = ByteArray(UDP_BUFFER_BYTES)
     val endpoint = ctx.endpoint
-    while (currentCoroutineContext().isActive && endpoint.openFlag.get() && !endpoint.socket.isClosed) {
-        val packet = receiveUdpPacketOrNull(endpoint.socket, buf) ?: break
-        val verified = endpoint.authenticator.open(packet.data, packet.length).getOrNull()
+    while (currentCoroutineContext().isActive && endpoint.openFlag.get() && !endpoint.wireEndpoint.isClosed) {
+        val (length, sender) = endpoint.wireEndpoint.receive(buf) ?: break
+        val verified = endpoint.authenticator.open(buf, length).getOrNull()
         if (verified != null) {
-            (packet.socketAddress as? InetSocketAddress)?.let { endpoint.peerAddress.set(it) }
+            sender?.let { endpoint.peerAddress.set(it) }
             ctx.punchConfirmed.set(true)
             handleVerifiedKcpSegment(verified, ctx)
         }
     }
-}
-
-private fun receiveUdpPacketOrNull(socket: DatagramSocket, buf: ByteArray): DatagramPacket? = try {
-    DatagramPacket(buf, buf.size).also(socket::receive)
-} catch (_: IOException) {
-    null
 }
 
 private fun handleVerifiedKcpSegment(segment: ByteArray, ctx: KcpWireContext) {

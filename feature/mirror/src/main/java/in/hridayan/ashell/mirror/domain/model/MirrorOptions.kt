@@ -17,6 +17,7 @@ const val INTERNET_AUDIO_BIT_RATE = 64_000
  * @property audioBitRate target compressed audio bitrate in bits per second.
  * @property videoCodecOptions optional comma-separated scrcpy `video_codec_options` entries.
  * @property isAdaptive true only in Auto mode on wireless transports, allowing live bitrate/FPS/resolution adaptation.
+ * @property wirelessTuning true on any Wi-Fi or Internet ADB session (including presets/custom), enabling CBR, low-latency stall protection, and idle repeat throttling while keeping OTG untouched.
  */
 data class MirrorOptions(
     val maxSize: Int,
@@ -28,7 +29,8 @@ data class MirrorOptions(
     val audioCodec: AudioCodec = AudioCodec.OPUS,
     val audioBitRate: Int = DEFAULT_AUDIO_BIT_RATE,
     val videoCodecOptions: String? = null,
-    val isAdaptive: Boolean = false
+    val isAdaptive: Boolean = false,
+    val wirelessTuning: Boolean = false
 )
 
 /** Active live capture tier reported while Auto mode adapts mid-session. */

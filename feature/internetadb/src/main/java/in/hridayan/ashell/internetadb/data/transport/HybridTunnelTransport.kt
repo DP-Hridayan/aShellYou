@@ -13,7 +13,11 @@ import `in`.hridayan.ashell.internetadb.data.crypto.HostAuthPolicy
 import `in`.hridayan.ashell.internetadb.data.crypto.SecureHandshakeEngine
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMessage
+import `in`.hridayan.ashell.internetadb.data.transport.stun.NatPortMapper
+import `in`.hridayan.ashell.internetadb.data.transport.stun.PortMappingLease
 import `in`.hridayan.ashell.internetadb.data.transport.stun.StunClient
+import `in`.hridayan.ashell.internetadb.data.transport.turn.TurnServerConfig
+import `in`.hridayan.ashell.internetadb.data.transport.turn.TurnUdpSession
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import `in`.hridayan.ashell.internetadb.domain.model.toInternetAdbError
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
@@ -58,21 +62,35 @@ data class HostSessionRegistration(
     val directP2pReady: Boolean,
     val initialReady: RelaySignalMessage.SessionReady,
     val relayUrl: String = ""
-)
+) {
+    internal var portMapping: PortMappingLease? = null
+    internal var localTurnSession: TurnUdpSession? = null
+
+    fun closeAuxResources() {
+        portMapping?.release()
+        portMapping = null
+        localTurnSession?.close()
+        localTurnSession = null
+    }
+}
 
 private const val TRANSIENT_FULL_RETRY_DELAY_MS = 450L
+private const val MAX_ALTERNATE_PUNCH_CANDIDATES = 4
 
 /**
  * Establishes signaling and mutual E2EE authentication via [KtorWebSocketTransport] first, then
- * upgrades seamlessly to P2P UDP using STUN hole punching whenever NAT permits direct UDP.
+ * upgrades seamlessly to P2P UDP (via STUN + asymmetric NAT punch + UPnP/NAT-PMP) or TURN/Go UDP
+ * relay whenever direct connectivity requires traversal assistance.
  */
 class HybridTunnelTransport(
     private val httpClient: HttpClient,
     private val stunClient: StunClient = StunClient(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val appLogger: AppLogger = NoOpAppLogger
+    private val appLogger: AppLogger = NoOpAppLogger,
+    private val turnConfigProvider: suspend () -> TurnServerConfig? = { null }
 ) {
     private val negotiator = RelaySessionNegotiator(ioDispatcher)
+    private val natPortMapper = NatPortMapper(ioDispatcher)
 
     suspend fun connectClient(
         sessionId: String,
@@ -99,9 +117,15 @@ class HybridTunnelTransport(
     ): Result<AuthenticatedTunnelSession> = coroutineScope {
         val relay = connectRelayOrFail(relayUrl, sessionId).getOrElse { return@coroutineScope Result.failure(it) }
         val udpSocket = negotiator.prepareUdpSocket(preference != InternetAdbTransportMode.WEBSOCKET_RELAY)
-        val (punchAddr, altPunchAddrs) = async { discoverPunchAddresses(udpSocket) }.await()
-        val sessionReady = joinClientSession(relay, sessionId, localIdentity, punchAddr, altPunchAddrs).getOrElse {
-            cleanupOnFailure(relay, udpSocket)
+        val discovered = async { discoverPunchCandidates(udpSocket, preference) }.await()
+        val sessionReady = joinClientSession(
+            relay,
+            sessionId,
+            localIdentity,
+            discovered.primaryAddress,
+            discovered.alternateAddresses
+        ).getOrElse {
+            cleanupOnFailure(relay, udpSocket, discovered.portMapping, discovered.turnSession)
             return@coroutineScope Result.failure(it)
         }
         finalizeClientSession(
@@ -117,7 +141,12 @@ class HybridTunnelTransport(
                 peerAlternatePunchAddresses = sessionReady.peerAlternatePunchAddresses,
                 udpRelayAddress = sessionReady.udpRelayAddress,
                 udpRelayToken = sessionReady.udpRelayToken,
-                preference = preference
+                preference = preference,
+                portMapping = discovered.portMapping,
+                localTurnSession = discovered.turnSession,
+                stunTurnUrls = sessionReady.stunTurnUrls,
+                turnUsername = sessionReady.turnUsername,
+                turnPassword = sessionReady.turnPassword
             )
         )
     }
@@ -160,7 +189,12 @@ class HybridTunnelTransport(
         val peerAlternatePunchAddresses: List<String>,
         val udpRelayAddress: String,
         val udpRelayToken: String,
-        val preference: InternetAdbTransportMode
+        val preference: InternetAdbTransportMode,
+        val portMapping: PortMappingLease? = null,
+        val localTurnSession: TurnUdpSession? = null,
+        val stunTurnUrls: List<String> = emptyList(),
+        val turnUsername: String = "",
+        val turnPassword: String = ""
     ) {
         fun toSelectionRequest(handshake: HandshakeResult) = TransportSelectionRequest(
             relay = relay,
@@ -172,7 +206,12 @@ class HybridTunnelTransport(
             peerAlternatePunchAddresses = peerAlternatePunchAddresses,
             udpRelayAddress = udpRelayAddress,
             udpRelayToken = udpRelayToken,
-            relayUrl = relayUrl
+            relayUrl = relayUrl,
+            portMapping = portMapping,
+            localTurnSession = localTurnSession,
+            stunTurnUrls = stunTurnUrls,
+            turnUsername = turnUsername,
+            turnPassword = turnPassword
         )
     }
 
@@ -184,11 +223,11 @@ class HybridTunnelTransport(
             localDeviceName = ctx.localDeviceName
         )
         val handshake = negotiator.driveHandshakeOverRelay(ctx.relay, session, sendInitialHello = true).getOrElse {
-            cleanupOnFailure(ctx.relay, ctx.udpSocket)
+            cleanupOnFailure(ctx.relay, ctx.udpSocket, ctx.portMapping, ctx.localTurnSession)
             return Result.failure(it)
         }
         val transport = negotiator.selectDataTransport(ctx.toSelectionRequest(handshake)).getOrElse {
-            cleanupOnFailure(ctx.relay, ctx.udpSocket)
+            cleanupOnFailure(ctx.relay, ctx.udpSocket, ctx.portMapping, ctx.localTurnSession)
             return Result.failure(it)
         }
         return Result.success(
@@ -245,7 +284,12 @@ class HybridTunnelTransport(
         peerAlternatePunchAddresses = peerAlternatePunchAddresses,
         udpRelayAddress = udpRelayAddress.ifBlank { registration.initialReady.udpRelayAddress },
         udpRelayToken = udpRelayToken.ifBlank { registration.initialReady.udpRelayToken },
-        relayUrl = relayUrl.ifBlank { registration.relayUrl }
+        relayUrl = relayUrl.ifBlank { registration.relayUrl },
+        portMapping = registration.portMapping,
+        localTurnSession = registration.localTurnSession,
+        stunTurnUrls = registration.initialReady.stunTurnUrls,
+        turnUsername = registration.initialReady.turnUsername,
+        turnPassword = registration.initialReady.turnPassword
     )
 
     suspend fun openHostSession(
@@ -262,18 +306,24 @@ class HybridTunnelTransport(
             appLogger = appLogger
         ).getOrElse { return Result.failure(it) }
         val udpSocket = negotiator.prepareUdpSocket(preferDirectP2p)
-        val (punchAddr, altPunchAddrs) = discoverPunchAddresses(udpSocket)
+        val pref = if (preferDirectP2p) InternetAdbTransportMode.AUTO_HYBRID else InternetAdbTransportMode.WEBSOCKET_RELAY
+        val discovered = discoverPunchCandidates(udpSocket, pref)
         val signal = RelaySignalMessage.CreateSession(
             sessionId = sessionId,
             peerPublicKeyBase64 = localIdentity.publicKeyBase64(),
-            punchAddress = punchAddr,
-            alternatePunchAddresses = altPunchAddrs
+            punchAddress = discovered.primaryAddress,
+            alternatePunchAddresses = discovered.alternateAddresses
         )
         val ready = negotiator.joinSessionHandlingPow(relay, signal).getOrElse {
-            cleanupOnFailure(relay, udpSocket)
+            cleanupOnFailure(relay, udpSocket, discovered.portMapping, discovered.turnSession)
             return Result.failure(it)
         }
-        return Result.success(HostSessionRegistration(relay, udpSocket, punchAddr.isNotEmpty(), ready, relayUrl))
+        return Result.success(
+            HostSessionRegistration(relay, udpSocket, discovered.primaryAddress.isNotEmpty(), ready, relayUrl).apply {
+                portMapping = discovered.portMapping
+                localTurnSession = discovered.turnSession
+            }
+        )
     }
 
     suspend fun refreshHostRegistration(
@@ -283,16 +333,44 @@ class HybridTunnelTransport(
         localIdentity: DeviceIdentity,
         preferDirectP2p: Boolean
     ): Result<HostSessionRegistration> = refreshHostRegistrationImpl(
-        env = HostSessionEnv(negotiator, httpClient, stunClient, ioDispatcher, appLogger),
+        env = HostSessionEnv(
+            negotiator = negotiator,
+            httpClient = httpClient,
+            stunClient = stunClient,
+            natPortMapper = natPortMapper,
+            turnConfigProvider = turnConfigProvider,
+            ioDispatcher = ioDispatcher,
+            appLogger = appLogger
+        ),
         current = current,
         params = HostOpenParams(relayUrl, sessionId, localIdentity, preferDirectP2p)
     )
 
-    private suspend fun discoverPunchAddresses(udpSocket: DatagramSocket?): Pair<String, List<String>> =
-        discoverStunPunchAddresses(stunClient, udpSocket)
+    private suspend fun discoverPunchCandidates(
+        udpSocket: DatagramSocket?,
+        preference: InternetAdbTransportMode
+    ): DiscoveredCandidates = discoverPunchCandidatesImpl(
+        stunClient = stunClient,
+        natPortMapper = natPortMapper,
+        udpSocket = udpSocket,
+        turnConfig = if (preference != InternetAdbTransportMode.WEBSOCKET_RELAY && preference != InternetAdbTransportMode.DIRECT_P2P_KCP) {
+            turnConfigProvider()
+        } else {
+            null
+        },
+        ioDispatcher = ioDispatcher
+    )
 
-    private suspend fun cleanupOnFailure(relay: KtorWebSocketTransport, udpSocket: DatagramSocket?) =
+    private suspend fun cleanupOnFailure(
+        relay: KtorWebSocketTransport,
+        udpSocket: DatagramSocket?,
+        portMapping: PortMappingLease? = null,
+        turnSession: TurnUdpSession? = null
+    ) {
         cleanupRelayAndUdp(relay, udpSocket)
+        portMapping?.release()
+        turnSession?.close()
+    }
 }
 
 private fun resolveAcceptedHostOutcome(
@@ -324,6 +402,8 @@ private data class HostSessionEnv(
     val negotiator: RelaySessionNegotiator,
     val httpClient: HttpClient,
     val stunClient: StunClient,
+    val natPortMapper: NatPortMapper,
+    val turnConfigProvider: suspend () -> TurnServerConfig?,
     val ioDispatcher: CoroutineDispatcher,
     val appLogger: AppLogger
 )
@@ -335,18 +415,42 @@ private data class HostOpenParams(
     val preferDirectP2p: Boolean
 )
 
-private suspend fun discoverStunPunchAddresses(
+private data class DiscoveredCandidates(
+    val primaryAddress: String,
+    val alternateAddresses: List<String>,
+    val portMapping: PortMappingLease?,
+    val turnSession: TurnUdpSession?
+)
+
+private suspend fun discoverPunchCandidatesImpl(
     stunClient: StunClient,
-    udpSocket: DatagramSocket?
-): Pair<String, List<String>> {
-    if (udpSocket == null) return "" to emptyList()
-    val stunAddresses = stunClient.discoverAllNonSymmetricEndpoints(udpSocket)
-        .mapNotNull { probe -> probe.formatPublicAddress().takeIf { it.isNotBlank() } }
+    natPortMapper: NatPortMapper,
+    udpSocket: DatagramSocket?,
+    turnConfig: TurnServerConfig?,
+    ioDispatcher: CoroutineDispatcher
+): DiscoveredCandidates = coroutineScope {
+    if (udpSocket == null) {
+        return@coroutineScope DiscoveredCandidates("", emptyList(), null, null)
+    }
+    val stunDeferred = async { stunClient.discoverPunchCandidates(udpSocket) }
+    val portMapDeferred = async { natPortMapper.tryMapUdpPort(udpSocket.localPort) }
+    val turnDeferred = async { turnConfig?.let { TurnUdpSession.allocate(it, ioDispatcher) } }
+
+    val stunAddresses = stunDeferred.await()
+    val portMapping = portMapDeferred.await()
+    val turnSession = turnDeferred.await()
     val lanAddresses = discoverSiteLocalUdpAddresses(udpSocket.localPort)
-    val addresses = (stunAddresses + lanAddresses).distinct()
-    val primary = addresses.firstOrNull().orEmpty()
-    val alternates = if (addresses.size > 1) addresses.drop(1) else emptyList()
-    return primary to alternates
+
+    val directAll = (stunAddresses + listOfNotNull(portMapping?.externalEndpoint) + lanAddresses).distinct()
+    val turnCandidate = turnSession?.relayedAddressString?.takeIf { it.isNotBlank() }?.let { "$TURN_CANDIDATE_PREFIX$it" }
+    val primary = directAll.firstOrNull().orEmpty()
+    val directAlternates = if (directAll.size > 1) directAll.drop(1) else emptyList()
+    val boundedAlternates = if (turnCandidate != null) {
+        (directAlternates.take(MAX_ALTERNATE_PUNCH_CANDIDATES - 1) + turnCandidate).distinct()
+    } else {
+        directAlternates.take(MAX_ALTERNATE_PUNCH_CANDIDATES)
+    }
+    DiscoveredCandidates(primary, boundedAlternates, portMapping, turnSession)
 }
 
 private fun discoverSiteLocalUdpAddresses(localPort: Int): List<String> {
@@ -412,18 +516,36 @@ private suspend inline fun registerHostWithSignal(
     udpSocket: DatagramSocket?,
     onPowFailure: suspend (Throwable) -> Result<HostSessionRegistration>
 ): Result<HostSessionRegistration> {
-    val (punchAddr, altPunchAddrs) = discoverStunPunchAddresses(env.stunClient, udpSocket)
+    val pref = if (params.preferDirectP2p) {
+        InternetAdbTransportMode.AUTO_HYBRID
+    } else {
+        InternetAdbTransportMode.WEBSOCKET_RELAY
+    }
+    val discovered = discoverPunchCandidatesImpl(
+        stunClient = env.stunClient,
+        natPortMapper = env.natPortMapper,
+        udpSocket = udpSocket,
+        turnConfig = if (pref != InternetAdbTransportMode.WEBSOCKET_RELAY) env.turnConfigProvider() else null,
+        ioDispatcher = env.ioDispatcher
+    )
     relay.drainIncomingPackets(SecureHandshakeEngine::isInitialClientHandshake)
     relay.drainIncomingSignals()
     val signal = RelaySignalMessage.CreateSession(
         sessionId = params.sessionId,
         peerPublicKeyBase64 = params.localIdentity.publicKeyBase64(),
-        punchAddress = punchAddr,
-        alternatePunchAddresses = altPunchAddrs
+        punchAddress = discovered.primaryAddress,
+        alternatePunchAddresses = discovered.alternateAddresses
     )
     val ready = env.negotiator.joinSessionHandlingPow(relay, signal).getOrElse { err ->
         cleanupRelayAndUdp(relay, udpSocket)
+        discovered.portMapping?.release()
+        discovered.turnSession?.close()
         return onPowFailure(err)
     }
-    return Result.success(HostSessionRegistration(relay, udpSocket, punchAddr.isNotEmpty(), ready, params.relayUrl))
+    return Result.success(
+        HostSessionRegistration(relay, udpSocket, discovered.primaryAddress.isNotEmpty(), ready, params.relayUrl).apply {
+            portMapping = discovered.portMapping
+            localTurnSession = discovered.turnSession
+        }
+    )
 }

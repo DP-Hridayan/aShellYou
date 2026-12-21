@@ -174,6 +174,7 @@ fun BaseShellScreen(
     bookmarkViewModel: BookmarkViewModel = hiltViewModel(),
     extraButtonContent: @Composable (() -> Unit)? = null,
     deviceConnection: DeviceConnection = DeviceConnection.NONE,
+    includeScreenMirror: Boolean = true,
     onOpenScreen: () -> Unit = {},
     onOpenFiles: () -> Unit = {},
     onOpenPorts: () -> Unit = {},
@@ -204,8 +205,13 @@ fun BaseShellScreen(
     val searchOutputResult by shellViewModel.filteredOutput.collectAsState()
     val suggestions by shellViewModel.suggestions.collectAsState()
     val hasOutput = states.output.isNotEmpty()
-    val deviceActions = remember(deviceConnection, hasOutput) {
-        DeviceActionCatalog.actionsFor(deviceConnection, FeatureConfig.isAiEnabled, hasOutput)
+    val deviceActions = remember(deviceConnection, includeScreenMirror, hasOutput) {
+        DeviceActionCatalog.actionsFor(
+            connection = deviceConnection,
+            isAiEnabled = FeatureConfig.isAiEnabled,
+            hasOutput = hasOutput,
+            includeScreenMirror = includeScreenMirror
+        )
     }
 
     val currentBackStackEntry = navController.currentBackStackEntry

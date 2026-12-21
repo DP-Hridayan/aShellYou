@@ -16,7 +16,7 @@ private const val DIRECT_ENDPOINT_PREFIX = "ASHELLYOU_DIRECT="
 private const val MAX_TCP_PORT = 65_535
 private const val EXPECTED_TOKEN_HEX_LEN = 32
 
-internal data class DirectServerEndpoint(val port: Int, val tokenHex: String)
+internal data class DirectServerEndpoint(val port: Int, val tokenHex: String, val udpPort: Int = 0)
 
 /**
  * The running server, reached through the `shell:` stream that launched it.
@@ -60,13 +60,15 @@ class ServerProcess(private val stream: AdbDuplexStream) {
 
     private fun parseDirectEndpoint(line: String): DirectServerEndpoint? {
         val value = line.removePrefix(DIRECT_ENDPOINT_PREFIX).trim()
-        val sep = value.indexOf(':')
-        if (sep <= 0) return null
-        val port = value.substring(0, sep).toIntOrNull() ?: return null
-        val token = value.substring(sep + 1)
+        val parts = value.split(':')
+        if (parts.size !in 2..3) return null
+        val port = parts[0].toIntOrNull() ?: return null
+        val token = parts[1]
+        val udpPort = if (parts.size == 3) parts[2].toIntOrNull() ?: return null else 0
         val validToken = token.length == EXPECTED_TOKEN_HEX_LEN &&
             token.all { it in '0'..'9' || it in 'a'..'f' }
-        return if (port in 1..MAX_TCP_PORT && validToken) DirectServerEndpoint(port, token) else null
+        val validPorts = port in 1..MAX_TCP_PORT && (udpPort == 0 || udpPort in 1..MAX_TCP_PORT)
+        return if (validPorts && validToken) DirectServerEndpoint(port, token, udpPort) else null
     }
 
     /**

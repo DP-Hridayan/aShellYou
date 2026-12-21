@@ -49,7 +49,10 @@ sealed interface RelaySignalMessage {
         val maxFrameBytes: Int = 0,
         val peerAlternatePunchAddresses: List<String> = emptyList(),
         val udpRelayAddress: String = "",
-        val udpRelayToken: String = ""
+        val udpRelayToken: String = "",
+        val stunTurnUrls: List<String> = emptyList(),
+        val turnUsername: String = "",
+        val turnPassword: String = ""
     ) : RelaySignalMessage
 
     @Serializable

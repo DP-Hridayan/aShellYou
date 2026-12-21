@@ -250,4 +250,19 @@ class QualityResolverTest {
 
         assertEquals(VideoCodec.H264, result.options.videoCodec)
     }
+
+    @Test
+    fun `wirelessTuning is enabled for all non-OTG presets and custom sessions`() {
+        val otgPreset = MirrorQualityPreset.BALANCED.toOptions(usb)
+        val wifiPreset = MirrorQualityPreset.BALANCED.toOptions(wifi)
+        val internetPreset = MirrorQualityPreset.SAVER.toOptions(ExternalDeviceTransport.INTERNET_ADB)
+        val wifiCustom = resolver.resolve(
+            QualityRequest(QualityChoice.Custom(CustomQuality()), wifi, target(1080, 2400, 60), viewer(1080, 2400, 60), null)
+        ).options
+
+        assertEquals(false, otgPreset.wirelessTuning)
+        assertEquals(true, wifiPreset.wirelessTuning)
+        assertEquals(true, internetPreset.wirelessTuning)
+        assertEquals(true, wifiCustom.wirelessTuning)
+    }
 }

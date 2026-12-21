@@ -108,6 +108,9 @@ class ServerCommandBuilder(
         if (options.isAdaptive) {
             add("adaptive_stall=true")
         }
+        if (options.wirelessTuning) {
+            add("wireless_tuning=true")
+        }
         if (directTcp) {
             add("direct_tcp=true")
             if (directTcpBindAll) add("direct_tcp_bind_all=true")

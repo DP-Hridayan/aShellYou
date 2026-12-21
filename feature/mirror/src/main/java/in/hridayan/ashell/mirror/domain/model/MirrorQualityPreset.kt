@@ -37,7 +37,12 @@ enum class MirrorQualityPreset(
         internetTransportMode: InternetAdbTransportMode? = null
     ): MirrorOptions = when (transport) {
         ExternalDeviceTransport.OTG -> MirrorOptions(maxSize, usbMegabits * MEGABIT, maxFps)
-        ExternalDeviceTransport.WIFI_ADB -> MirrorOptions(maxSize, wifiMegabits * MEGABIT, maxFps)
+        ExternalDeviceTransport.WIFI_ADB -> MirrorOptions(
+            maxSize = maxSize,
+            videoBitRate = wifiMegabits * MEGABIT,
+            maxFps = maxFps,
+            wirelessTuning = true
+        )
         ExternalDeviceTransport.INTERNET_ADB -> {
             val isDirectP2p = internetTransportMode == InternetAdbTransportMode.DIRECT_P2P_KCP
             val fpsCap = if (isDirectP2p) INTERNET_P2P_MAX_FPS else INTERNET_MAX_FPS
@@ -45,7 +50,8 @@ enum class MirrorQualityPreset(
                 maxSize = internetMaxSize(isDirectP2p),
                 videoBitRate = internetKbps(isDirectP2p) * KILOBIT,
                 maxFps = minOf(maxFps, fpsCap),
-                videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS
+                videoCodecOptions = INTERNET_VIDEO_CODEC_OPTIONS,
+                wirelessTuning = true
             )
         }
     }

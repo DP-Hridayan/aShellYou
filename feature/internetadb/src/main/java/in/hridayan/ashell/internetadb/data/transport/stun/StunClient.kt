@@ -51,6 +51,41 @@ class StunClient(
         )
     }
 
+    /**
+     * Discovers all reachable STUN endpoints including Symmetric NAT ports + predicted sequential
+     * next ports so asymmetric/Cone peers can still punch directly to open holes or spray neighbors.
+     */
+    suspend fun discoverPunchCandidates(
+        socket: DatagramSocket,
+        primaryHost: String = InternetAdbConst.DEFAULT_STUN_PRIMARY_HOST,
+        primaryPort: Int = InternetAdbConst.DEFAULT_STUN_PRIMARY_PORT,
+        secondaryHost: String = InternetAdbConst.DEFAULT_STUN_SECONDARY_HOST,
+        secondaryPort: Int = InternetAdbConst.DEFAULT_STUN_SECONDARY_PORT
+    ): List<String> = withContext(ioDispatcher) {
+        val raw = batchProber.discoverAllResults(
+            socket = socket,
+            targets = StunServerTargets(primaryHost, primaryPort, secondaryHost, secondaryPort)
+        )
+        val nonSymmetric = raw.filter { !it.likelySymmetricNat }
+            .mapNotNull { it.formatPublicAddress().takeIf(String::isNotBlank) }
+        val symmetricCandidates = raw.filter { it.likelySymmetricNat }.flatMap { expandSymmetricCandidates(it) }
+        (nonSymmetric + symmetricCandidates).distinct()
+    }
+
+    private fun expandSymmetricCandidates(probe: StunProbeResult): List<String> {
+        val sec = probe.secondaryEndpoint
+        val baseHost = (sec ?: probe.primaryEndpoint).address.hostAddress ?: return emptyList()
+        if (baseHost.contains(':')) return listOf("[$baseHost]:${(sec ?: probe.primaryEndpoint).port}")
+        val basePort = (sec ?: probe.primaryEndpoint).port
+        val delta = sec?.let { it.port - probe.primaryEndpoint.port } ?: 0
+        val out = mutableListOf("$baseHost:$basePort")
+        if (delta in -16..16 && delta != 0) {
+            val predicted = basePort + delta
+            if (predicted in 1..65_535) out += "$baseHost:$predicted"
+        }
+        return out
+    }
+
     suspend fun discoverPublicEndpoint(
         socket: DatagramSocket,
         primaryHost: String = InternetAdbConst.DEFAULT_STUN_PRIMARY_HOST,

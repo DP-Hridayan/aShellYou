@@ -12,7 +12,9 @@ import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbRela
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.common.domain.repository.InternetAdbRepository
+import `in`.hridayan.ashell.core.common.domain.repository.SettingsRepository
 import `in`.hridayan.ashell.core.common.logging.AppLogger
+import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.internetadb.data.adb.InternetAdbConnectionManager
 import `in`.hridayan.ashell.internetadb.data.channel.InternetAdbDeviceChannel
 import `in`.hridayan.ashell.internetadb.data.codec.InternetAdbInviteCodec
@@ -21,6 +23,7 @@ import `in`.hridayan.ashell.internetadb.data.crypto.IdentityKeys
 import `in`.hridayan.ashell.internetadb.data.session.HostTcpIpHelper
 import `in`.hridayan.ashell.internetadb.data.transport.HybridTunnelTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
+import `in`.hridayan.ashell.internetadb.data.transport.turn.TurnServerConfig
 import `in`.hridayan.ashell.internetadb.di.INTERNET_ADB_RELAY_CLIENT
 import `in`.hridayan.ashell.internetadb.domain.repository.InternetAdbLiveHealthProbe
 import `in`.hridayan.ashell.internetadb.domain.transport.DeviceIdentityStore
@@ -33,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicReference
@@ -49,6 +53,7 @@ class InternetAdbRepositoryImpl @Inject constructor(
     @Named(INTERNET_ADB_RELAY_CLIENT) private val httpClient: HttpClient,
     identityStore: DeviceIdentityStore,
     private val trustedPeers: TrustedPeerRepositoryImpl,
+    private val settingsRepository: SettingsRepository,
     adbManager: InternetAdbConnectionManager,
     deviceChannel: InternetAdbDeviceChannel,
     hostTcpIpHelper: HostTcpIpHelper,
@@ -62,7 +67,13 @@ class InternetAdbRepositoryImpl @Inject constructor(
     private val hybridTransport = HybridTunnelTransport(
         httpClient = httpClient,
         ioDispatcher = ioDispatcher,
-        appLogger = appLogger
+        appLogger = appLogger,
+        turnConfigProvider = {
+            val url = settingsRepository.getString(SettingsKeys.InternetAdbTurnUrl).first()
+            val user = settingsRepository.getString(SettingsKeys.InternetAdbTurnUsername).first()
+            val pass = settingsRepository.getString(SettingsKeys.InternetAdbTurnPassword).first()
+            TurnServerConfig.parse(url, user, pass)
+        }
     )
 
     private val hostCoordinator = InternetAdbHostCoordinator(

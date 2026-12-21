@@ -164,4 +164,31 @@ class StunClientTest {
             s2.close()
         }
     }
+
+    @Test
+    fun `discoverPunchCandidates retains asymmetric primary and sequential predicted symmetric ports`() = runTest {
+        val (s1, host) = startMockStunServer(51000)
+        val (s2, _) = startMockStunServer(51002)
+        val clientSocket = DatagramSocket(0, host)
+        try {
+            val serverJob = async(Dispatchers.IO) {
+                serveOnce(s1, 51000)
+                serveOnce(s2, 51002)
+            }
+            val candidates = StunClient(Dispatchers.IO).discoverPunchCandidates(
+                socket = clientSocket,
+                primaryHost = "127.0.0.1",
+                primaryPort = s1.localPort,
+                secondaryHost = "127.0.0.1",
+                secondaryPort = s2.localPort
+            )
+            serverJob.await()
+
+            assertEquals(listOf("198.51.100.77:51002", "198.51.100.77:51004"), candidates)
+        } finally {
+            clientSocket.close()
+            s1.close()
+            s2.close()
+        }
+    }
 }

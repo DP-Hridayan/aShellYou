@@ -7,10 +7,14 @@ import `in`.hridayan.ashell.internetadb.data.crypto.HandshakePeerSession
 import `in`.hridayan.ashell.internetadb.data.crypto.HandshakeResult
 import `in`.hridayan.ashell.internetadb.data.crypto.PreKcpPacketAuthenticator
 import `in`.hridayan.ashell.internetadb.data.transport.p2p.KcpP2pTransport
+import `in`.hridayan.ashell.internetadb.data.transport.p2p.RawDatagramWireEndpoint
 import `in`.hridayan.ashell.internetadb.data.transport.relay.KtorWebSocketTransport
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelayPowSolver
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMapper
 import `in`.hridayan.ashell.internetadb.data.transport.relay.RelaySignalMessage
+import `in`.hridayan.ashell.internetadb.data.transport.stun.PortMappingLease
+import `in`.hridayan.ashell.internetadb.data.transport.turn.TurnServerConfig
+import `in`.hridayan.ashell.internetadb.data.transport.turn.TurnUdpSession
 import `in`.hridayan.ashell.internetadb.domain.model.InternetAdbException
 import `in`.hridayan.ashell.internetadb.domain.transport.TunnelTransport
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +35,8 @@ private const val IPV4_PORT_PARTS = 2
 private const val HEX_PAIR_CHARS = 2
 private const val UDP_RELAY_TOKEN_BYTES = 8
 private const val HEX_RADIX = 16
+private const val LISTENER_DUMMY_PORT = 9
+internal const val TURN_CANDIDATE_PREFIX = "turn:"
 
 internal data class TransportSelectionRequest(
     val relay: KtorWebSocketTransport,
@@ -42,7 +48,12 @@ internal data class TransportSelectionRequest(
     val peerAlternatePunchAddresses: List<String> = emptyList(),
     val udpRelayAddress: String = "",
     val udpRelayToken: String = "",
-    val relayUrl: String = ""
+    val relayUrl: String = "",
+    val portMapping: PortMappingLease? = null,
+    val localTurnSession: TurnUdpSession? = null,
+    val stunTurnUrls: List<String> = emptyList(),
+    val turnUsername: String = "",
+    val turnPassword: String = ""
 )
 
 internal class RelaySessionNegotiator(
@@ -72,19 +83,42 @@ internal class RelaySessionNegotiator(
     suspend fun selectDataTransport(req: TransportSelectionRequest): Result<TunnelTransport> {
         if (req.preference == InternetAdbTransportMode.WEBSOCKET_RELAY) {
             runQuietly { req.udpSocket?.close() }
+            req.portMapping?.release()
+            req.localTurnSession?.close()
             return Result.success(req.relay)
         }
-        val directP2p = attemptKcpUpgrade(req)
-        if (directP2p != null) return Result.success(directP2p)
+        val rawCandidates = listOf(req.peerPunchAddress) + req.peerAlternatePunchAddresses
+        val directCandidates = rawCandidates
+            .filter { !it.startsWith(TURN_CANDIDATE_PREFIX) }
+            .mapNotNull(::parsePunchEndpoint)
+            .distinct()
+        val peerTurnCandidates = rawCandidates
+            .filter { it.startsWith(TURN_CANDIDATE_PREFIX) }
+            .mapNotNull { parsePunchEndpoint(it.removePrefix(TURN_CANDIDATE_PREFIX)) }
+            .distinct()
+
+        val directP2p = attemptKcpUpgrade(req, directCandidates)
+        if (directP2p != null) {
+            req.localTurnSession?.close()
+            return Result.success(directP2p)
+        }
+        req.portMapping?.release()
 
         if (req.preference == InternetAdbTransportMode.DIRECT_P2P_KCP) {
+            req.localTurnSession?.close()
             return Result.failure(
                 InternetAdbException(InternetAdbError.TransportDisconnected("direct_p2p_unavailable"))
             )
         }
 
         val udpRelay = attemptUdpRelayUpgrade(req)
-        return Result.success(udpRelay ?: req.relay)
+        if (udpRelay != null) {
+            req.localTurnSession?.close()
+            return Result.success(udpRelay)
+        }
+
+        val turnRelay = attemptTurnRelayUpgrade(req, directCandidates, peerTurnCandidates)
+        return Result.success(turnRelay ?: req.relay)
     }
 
     fun prepareUdpSocket(enabled: Boolean): DatagramSocket? {
@@ -157,25 +191,24 @@ internal class RelaySessionNegotiator(
         relay.incomingPackets.firstOrNull()
     }?.let(session::onMessage) ?: timeoutFailure()
 
-    private suspend fun attemptKcpUpgrade(req: TransportSelectionRequest): KcpP2pTransport? {
-        val candidates = (listOf(req.peerPunchAddress) + req.peerAlternatePunchAddresses)
-            .mapNotNull(::parsePunchEndpoint)
-            .distinct()
-        val socket = req.udpSocket
-        if (socket == null || candidates.isEmpty()) {
-            runQuietly { socket?.close() }
-            return null
-        }
-        val conv = ByteBuffer.wrap(req.handshake.keys.sessionCookie).order(ByteOrder.BIG_ENDIAN).int
+    private suspend fun attemptKcpUpgrade(
+        req: TransportSelectionRequest,
+        candidates: List<InetSocketAddress>
+    ): KcpP2pTransport? {
+        val socket = req.udpSocket ?: return null
         val auth = PreKcpPacketAuthenticator(req.handshake.keys.preKcpKey, req.handshake.keys.sessionCookie)
-        val kcp = KcpP2pTransport(
-            socket = socket,
-            initialPeer = candidates.first(),
+        val initialTarget = candidates.firstOrNull()
+            ?: InetSocketAddress(InetAddress.getLoopbackAddress(), LISTENER_DUMMY_PORT)
+        // Even when candidates is empty (peer behind Symmetric NAT), keep socket open and listen so
+        // an asymmetric Cone/UPnP peer or outbound Symmetric peer can complete direct hole-punching.
+        val kcp = KcpP2pTransport.createWithEndpoint(
+            wireEndpoint = RawDatagramWireEndpoint(socket),
+            initialPeer = initialTarget,
             authenticator = auth,
-            conversationId = conv,
             ioDispatcher = ioDispatcher,
             punchCandidates = candidates,
-            mode = InternetAdbTransportMode.DIRECT_P2P_KCP
+            mode = InternetAdbTransportMode.DIRECT_P2P_KCP,
+            onCloseExtra = { req.portMapping?.release() }
         )
         return if (kcp.awaitHolePunch(PUNCH_UPGRADE_TIMEOUT_MS)) {
             kcp
@@ -183,6 +216,61 @@ internal class RelaySessionNegotiator(
             kcp.close()
             null
         }
+    }
+
+    private suspend fun attemptTurnRelayUpgrade(
+        req: TransportSelectionRequest,
+        directCandidates: List<InetSocketAddress>,
+        peerTurnCandidates: List<InetSocketAddress>
+    ): KcpP2pTransport? {
+        val allTargets = (peerTurnCandidates + directCandidates).distinct()
+        val activeTurn = req.localTurnSession ?: allocateTurnFromSignal(req)
+        if (activeTurn != null) {
+            if (allTargets.isEmpty()) {
+                activeTurn.close()
+                return null
+            }
+            activeTurn.createPermissionsAndBind(allTargets)
+            val auth = PreKcpPacketAuthenticator(req.handshake.keys.preKcpKey, req.handshake.keys.sessionCookie)
+            val kcp = KcpP2pTransport.createWithEndpoint(
+                wireEndpoint = activeTurn.asWireEndpoint(),
+                initialPeer = allTargets.first(),
+                authenticator = auth,
+                ioDispatcher = ioDispatcher,
+                punchCandidates = allTargets,
+                mode = InternetAdbTransportMode.UDP_RELAY
+            )
+            return if (kcp.awaitHolePunch(UDP_RELAY_HANDSHAKE_TIMEOUT_MS)) {
+                kcp
+            } else {
+                kcp.close()
+                null
+            }
+        }
+        if (peerTurnCandidates.isEmpty()) return null
+        val punchSocket = prepareUdpSocket(enabled = true) ?: return null
+        val auth = PreKcpPacketAuthenticator(req.handshake.keys.preKcpKey, req.handshake.keys.sessionCookie)
+        val kcp = KcpP2pTransport(
+            socket = punchSocket,
+            initialPeer = peerTurnCandidates.first(),
+            authenticator = auth,
+            ioDispatcher = ioDispatcher,
+            punchCandidates = peerTurnCandidates,
+            mode = InternetAdbTransportMode.UDP_RELAY
+        )
+        return if (kcp.awaitHolePunch(UDP_RELAY_HANDSHAKE_TIMEOUT_MS)) {
+            kcp
+        } else {
+            kcp.close()
+            null
+        }
+    }
+
+    private suspend fun allocateTurnFromSignal(req: TransportSelectionRequest): TurnUdpSession? {
+        val config = req.stunTurnUrls.firstNotNullOfOrNull { rawUrl ->
+            TurnServerConfig.parse(rawUrl, req.turnUsername, req.turnPassword)
+        } ?: return null
+        return TurnUdpSession.allocate(config, ioDispatcher)
     }
 
     private suspend fun attemptUdpRelayUpgrade(req: TransportSelectionRequest): KcpP2pTransport? {

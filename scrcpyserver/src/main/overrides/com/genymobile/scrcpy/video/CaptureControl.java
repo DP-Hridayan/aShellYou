@@ -83,6 +83,10 @@ public class CaptureControl {
     }
 
     public synchronized boolean setVideoConstraints(int maxSize, float maxFps, int bitRate) {
+        return setVideoConstraints(maxSize, maxFps, bitRate, true);
+    }
+
+    public synchronized boolean setVideoConstraints(int maxSize, float maxFps, int bitRate, boolean resetOnFpsChange) {
         int clampedBitRate = Math.max(MIN_VIDEO_BITRATE, Math.min(MAX_VIDEO_BITRATE, bitRate));
         int nextMaxSize = Math.max(0, maxSize);
         float nextMaxFps = Math.max(0f, maxFps);
@@ -93,7 +97,7 @@ public class CaptureControl {
         if (sizeChanged) {
             constraintsDirty = true;
         }
-        if (sizeChanged || fpsChanged) {
+        if (sizeChanged || (fpsChanged && resetOnFpsChange)) {
             targetBitRate = clampedBitRate;
             return true;
         }

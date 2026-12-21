@@ -1,5 +1,13 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import `in`.hridayan.ashell.core.common.domain.media.ClientMediaReassembler
+import `in`.hridayan.ashell.core.common.domain.media.INPUT_REDUNDANCY_WINDOW
+import `in`.hridayan.ashell.core.common.domain.media.InputBatchEntry
+import `in`.hridayan.ashell.core.common.domain.media.InputDatagramCodec
+import `in`.hridayan.ashell.core.common.domain.media.MAX_SINGLE_INPUT_DGRAM_PAYLOAD
+import `in`.hridayan.ashell.core.common.domain.media.MediaDatagramMessage
+import `in`.hridayan.ashell.core.common.domain.media.MediaSliceCodec
+import `in`.hridayan.ashell.core.common.domain.media.ReassemblyOutcome
 import `in`.hridayan.ashell.core.common.domain.model.AdbDuplexStream
 import `in`.hridayan.ashell.core.common.domain.model.DirectScrcpyStreams
 import `in`.hridayan.ashell.core.common.domain.model.MediaStreamTelemetrySnapshot
@@ -23,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val SWEEP_EXPIRED_TICK_MS = 20L
+private const val MEDIA_FEEDBACK_SWEEP_TICKS = 5
 private const val SCRCPY_REQUEST_SYNC_FRAME_CODE = 102
 private const val DEFAULT_ESTIMATED_LINK_BPS = 1_200_000
 
@@ -107,10 +116,13 @@ internal class ClientDirectScrcpyBridge(
 
     private suspend fun sweepLoop(fast: FastLaneTunnelTransport) {
         val cipher = mediaCipher ?: return
+        var tick = 0
         while (scope.isActive && openFlag.get()) {
             delay(SWEEP_EXPIRED_TICK_MS.milliseconds)
+            val collectFeedback = ++tick % MEDIA_FEEDBACK_SWEEP_TICKS == 0
             for ((streamId, stream) in reassemblers) {
-                val feedback = stream.sweepExpired()
+                val feedback = stream.sweepExpired().toMutableList()
+                if (collectFeedback) stream.maybeDrainMediaFeedback()?.let(feedback::add)
                 if (feedback.isNotEmpty()) emitFeedback(fast, cipher, feedback, streamId)
             }
         }
@@ -218,6 +230,8 @@ private class DirectVideoDuplexStream(
         return outcome.outgoingFeedback
     }
 
+    fun maybeDrainMediaFeedback(): ByteArray? = reassembler.maybeDrainMediaFeedback()
+
     private suspend fun pumpReliableChunks() {
         try {
             while (!closedFlag.get()) {
@@ -298,13 +312,13 @@ private class DirectControlDuplexStream(
     private suspend fun trySendFastInput(data: ByteArray): Boolean {
         val fast = fastTransport ?: return false
         val cipher = inputCipher ?: return false
-        if (!fast.isOpen || data.size > MAX_INPUT_DGRAM_PAYLOAD) return false
+        if (!fast.isOpen || data.size > MAX_SINGLE_INPUT_DGRAM_PAYLOAD) return false
         val packed = synchronized(windowLock) {
             val next = InputBatchEntry(seqGen.incrementAndGet(), data)
             if (recentWindow.size >= INPUT_REDUNDANCY_WINDOW) recentWindow.removeFirst()
             recentWindow.addLast(next)
-            InputDatagramCodec.encodeWindow(recentWindow.toList(), handle.streamId)
-        }
+            InputDatagramCodec.encodeWindowBounded(recentWindow, handle.streamId)
+        } ?: return false
         val sealed = cipher.encrypt(packed).getOrNull() ?: return false
         return fast.sendInputDatagram(sealed).isSuccess
     }

@@ -1,5 +1,8 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import `in`.hridayan.ashell.core.common.domain.media.MAX_MEDIA_SLICE_BYTES
+import `in`.hridayan.ashell.core.common.domain.media.MediaDatagramMessage
+import `in`.hridayan.ashell.core.common.domain.media.MediaSliceCodec
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -113,6 +116,7 @@ internal class HostMediaSheddingQueue(
     fun sliceAndRemember(frame: QueuedMediaFrame): List<ByteArray> {
         val bytes = frame.framedScrcpyBytes
         val total = maxOf(1, (bytes.size + MAX_MEDIA_SLICE_BYTES - 1) / MAX_MEDIA_SLICE_BYTES)
+        val sentAtMs = (clockMs() and UINT32_MASK).toInt()
         val slices = ArrayList<ByteArray>(total)
         for (idx in 0 until total) {
             val start = idx * MAX_MEDIA_SLICE_BYTES
@@ -124,7 +128,8 @@ internal class HostMediaSheddingQueue(
                 frameSeq = frame.frameSeq,
                 fragIdx = idx,
                 fragTotal = total,
-                payload = bytes.copyOfRange(start, end)
+                payload = bytes.copyOfRange(start, end),
+                sentAtMs = sentAtMs
             )
             slices += MediaSliceCodec.encodeSlice(slice)
         }

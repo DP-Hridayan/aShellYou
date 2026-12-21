@@ -11,7 +11,8 @@ interface DirectScrcpyChannel {
     suspend fun openDirectScrcpyStreams(
         port: Int,
         tokenHex: String,
-        includeAudio: Boolean
+        includeAudio: Boolean,
+        udpPort: Int = 0
     ): Result<DirectScrcpyStreams>
 }
 

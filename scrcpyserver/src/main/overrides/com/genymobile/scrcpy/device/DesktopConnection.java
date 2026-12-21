@@ -14,6 +14,7 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -32,6 +33,7 @@ public final class DesktopConnection implements Closeable {
     private static final int DIRECT_ACCEPT_BACKLOG = 8;
     private static final int DIRECT_VIDEO_SEND_BUFFER_BYTES = 64 * 1024;
     private static final int DIRECT_CONTROL_RECV_BUFFER_BYTES = 64 * 1024;
+    private static final int LAN_UDP_SOCKET_BUFFER_BYTES = 256 * 1024;
     private static final int IPTOS_LOWDELAY = 0x10;
 
     private final LocalSocket videoSocket;
@@ -41,6 +43,8 @@ public final class DesktopConnection implements Closeable {
     private final Socket directVideoSocket;
     private final Socket directAudioSocket;
     private final Socket directControlSocket;
+    private final OutputStream rawDirectVideoOutputStream;
+    private final LanUdpBridge lanUdpBridge;
 
     private final FileDescriptor videoFd;
     private final FileDescriptor audioFd;
@@ -55,6 +59,8 @@ public final class DesktopConnection implements Closeable {
         this.directVideoSocket = null;
         this.directAudioSocket = null;
         this.directControlSocket = null;
+        this.rawDirectVideoOutputStream = null;
+        this.lanUdpBridge = null;
 
         videoFd = videoSocket != null ? videoSocket.getFileDescriptor() : null;
         audioFd = audioSocket != null ? audioSocket.getFileDescriptor() : null;
@@ -63,21 +69,38 @@ public final class DesktopConnection implements Closeable {
         controlChannel = controlSocket != null ? new ControlChannel(controlSocket) : null;
     }
 
-    private DesktopConnection(Socket directVideoSocket, Socket directAudioSocket, Socket directControlSocket) throws IOException {
+    private DesktopConnection(
+            Socket directVideoSocket,
+            Socket directAudioSocket,
+            Socket directControlSocket,
+            LanUdpBridge lanUdpBridge
+    ) throws IOException {
         this.videoSocket = null;
         this.audioSocket = null;
         this.controlSocket = null;
         this.directVideoSocket = directVideoSocket;
         this.directAudioSocket = directAudioSocket;
         this.directControlSocket = directControlSocket;
+        this.lanUdpBridge = lanUdpBridge;
 
         videoFd = null;
         audioFd = null;
-        videoOutputStream = directVideoSocket != null ? directVideoSocket.getOutputStream() : null;
+        rawDirectVideoOutputStream = directVideoSocket != null ? directVideoSocket.getOutputStream() : null;
+        videoOutputStream = rawDirectVideoOutputStream != null && lanUdpBridge != null
+                ? new LanHybridVideoOutputStream(rawDirectVideoOutputStream, lanUdpBridge)
+                : rawDirectVideoOutputStream;
         audioOutputStream = directAudioSocket != null ? directAudioSocket.getOutputStream() : null;
         controlChannel = directControlSocket != null
-                ? new ControlChannel(directControlSocket.getInputStream(), directControlSocket.getOutputStream())
+                ? new ControlChannel(
+                        directControlSocket.getInputStream(),
+                        directControlSocket.getOutputStream(),
+                        lanUdpBridge != null
+                )
                 : null;
+        if (lanUdpBridge != null && controlChannel != null) {
+            lanUdpBridge.attachControlChannel(controlChannel);
+            lanUdpBridge.start();
+        }
     }
 
     private static LocalSocket connect(String abstractName) throws IOException {
@@ -194,9 +217,14 @@ public final class DesktopConnection implements Closeable {
         Socket videoSock = null;
         Socket audioSock = null;
         Socket controlSock = null;
+        LanUdpBridge udpBridge = null;
         InetAddress bindAddress = bindAll ? null : InetAddress.getByName("127.0.0.1");
         try (ServerSocket server = new ServerSocket(0, DIRECT_ACCEPT_BACKLOG, bindAddress)) {
-            Ln.rawConsoleLine(DIRECT_ANNOUNCEMENT_PREFIX + server.getLocalPort() + ":" + tokenHex);
+            if (bindAll) {
+                udpBridge = createLanUdpBridge(tokenHex);
+            }
+            String endpointSuffix = udpBridge != null ? ":" + udpBridge.getLocalPort() : "";
+            Ln.rawConsoleLine(DIRECT_ANNOUNCEMENT_PREFIX + server.getLocalPort() + ":" + tokenHex + endpointSuffix);
             if (video) {
                 videoSock = acceptAuthenticated(server, expectedToken, true);
                 if (sendDummyByte) {
@@ -217,12 +245,32 @@ public final class DesktopConnection implements Closeable {
                     controlSock.getOutputStream().write(0);
                 }
             }
-            return new DesktopConnection(videoSock, audioSock, controlSock);
+            return new DesktopConnection(videoSock, audioSock, controlSock, udpBridge);
         } catch (IOException | RuntimeException e) {
+            if (udpBridge != null) {
+                udpBridge.close();
+            }
             closeQuietly(videoSock);
             closeQuietly(audioSock);
             closeQuietly(controlSock);
             throw e;
+        }
+    }
+
+    private static LanUdpBridge createLanUdpBridge(String tokenHex) {
+        try {
+            DatagramSocket udpSocket = new DatagramSocket(0);
+            try {
+                udpSocket.setReceiveBufferSize(LAN_UDP_SOCKET_BUFFER_BYTES);
+                udpSocket.setSendBufferSize(LAN_UDP_SOCKET_BUFFER_BYTES);
+                udpSocket.setTrafficClass(IPTOS_LOWDELAY);
+            } catch (IOException ignored) {
+                // Best-effort QoS/buffer hint
+            }
+            return new LanUdpBridge(udpSocket, tokenHex);
+        } catch (IOException e) {
+            Ln.w("LAN UDP fast lane unavailable (" + e.getMessage() + "); staying on direct TCP");
+            return null;
         }
     }
 
@@ -289,6 +337,9 @@ public final class DesktopConnection implements Closeable {
     }
 
     private OutputStream getFirstDirectOutputStream() {
+        if (rawDirectVideoOutputStream != null) {
+            return rawDirectVideoOutputStream;
+        }
         if (videoOutputStream != null) {
             return videoOutputStream;
         }
@@ -333,6 +384,9 @@ public final class DesktopConnection implements Closeable {
     }
 
     public void close() throws IOException {
+        if (lanUdpBridge != null) {
+            lanUdpBridge.close();
+        }
         closeQuietly(videoSocket);
         closeQuietly(audioSocket);
         closeQuietly(controlSocket);
@@ -387,5 +441,66 @@ public final class DesktopConnection implements Closeable {
 
     public ControlChannel getControlChannel() {
         return controlChannel;
+    }
+
+    /**
+     * Routes scrcpy session/config metadata over reliable direct TCP while forwarding discrete video
+     * frames to authenticated [LanUdpBridge] whenever LAN UDP handshake has succeeded.
+     */
+    private static final class LanHybridVideoOutputStream extends OutputStream {
+        private static final int SCRCPY_PACKET_HEADER_BYTES = 12;
+        private static final int FLAG_SESSION_MSB = 0x80;
+        private static final int FLAG_CONFIG_MSB = 0x40;
+        private static final int FLAG_KEYFRAME_MSB = 0x20;
+
+        private final OutputStream reliableTcpOut;
+        private final LanUdpBridge udpBridge;
+
+        LanHybridVideoOutputStream(OutputStream reliableTcpOut, LanUdpBridge udpBridge) {
+            this.reliableTcpOut = reliableTcpOut;
+            this.udpBridge = udpBridge;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            reliableTcpOut.write(b);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            if (len < SCRCPY_PACKET_HEADER_BYTES) {
+                reliableTcpOut.write(b, off, len);
+                return;
+            }
+            int msb = b[off] & 0xFF;
+            if ((msb & FLAG_SESSION_MSB) != 0 && len == SCRCPY_PACKET_HEADER_BYTES) {
+                udpBridge.advanceEpoch();
+                reliableTcpOut.write(b, off, len);
+                reliableTcpOut.flush();
+                return;
+            }
+            if ((msb & FLAG_CONFIG_MSB) != 0) {
+                reliableTcpOut.write(b, off, len);
+                reliableTcpOut.flush();
+                return;
+            }
+            if (udpBridge.isPeerReady()) {
+                byte[] copy = new byte[len];
+                System.arraycopy(b, off, copy, 0, len);
+                udpBridge.enqueueVideoFrame((msb & FLAG_KEYFRAME_MSB) != 0, copy);
+                return;
+            }
+            reliableTcpOut.write(b, off, len);
+        }
+
+        @Override
+        public void flush() throws IOException {
+            reliableTcpOut.flush();
+        }
+
+        @Override
+        public void close() throws IOException {
+            reliableTcpOut.close();
+        }
     }
 }

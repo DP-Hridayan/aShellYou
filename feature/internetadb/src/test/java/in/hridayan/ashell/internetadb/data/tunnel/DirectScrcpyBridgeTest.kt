@@ -1,5 +1,13 @@
 package `in`.hridayan.ashell.internetadb.data.tunnel
 
+import `in`.hridayan.ashell.core.common.domain.media.ClientMediaReassembler
+import `in`.hridayan.ashell.core.common.domain.media.HostMediaBweController
+import `in`.hridayan.ashell.core.common.domain.media.InputBatchEntry
+import `in`.hridayan.ashell.core.common.domain.media.InputDatagramCodec
+import `in`.hridayan.ashell.core.common.domain.media.InputDatagramDeduplicator
+import `in`.hridayan.ashell.core.common.domain.media.MAX_INPUT_DGRAM_WIRE_BYTES
+import `in`.hridayan.ashell.core.common.domain.media.MediaDatagramMessage
+import `in`.hridayan.ashell.core.common.domain.media.MediaSliceCodec
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.internetadb.data.crypto.DatagramFrameCipher
 import `in`.hridayan.ashell.internetadb.data.crypto.DirectionalSessionKeys
@@ -312,10 +320,10 @@ class DirectScrcpyBridgeTest {
     }
 
     @Test
-    fun `relay mux flow window permits high-BDP bulk bursts up to 192KB before gating`() {
+    fun `relay mux flow window stays compact at 64KB to prevent TCP bufferbloat`() {
         val relayWindow = MuxFlowWindow(isRelayMode = true)
         relayWindow.onPeerWindowUpdateLocked(0)
-        repeat(23) { relayWindow.onBulkSentLocked(8 * 1024) }
+        repeat(7) { relayWindow.onBulkSentLocked(8 * 1024) }
         assertTrue(relayWindow.canSendBulkLocked())
         relayWindow.onBulkSentLocked(8 * 1024)
         assertFalse(relayWindow.canSendBulkLocked())
@@ -467,6 +475,69 @@ class DirectScrcpyBridgeTest {
         reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, true, 1, 8, 16, ByteArray(1040)))
         val outcome = reassembler.sweepExpired()
         assertFalse(outcome.outgoingFeedback.any { MediaSliceCodec.decode(it) is MediaDatagramMessage.Pli })
+    }
+
+    @Test
+    fun `bounded input datagram encoder drops oldest entries to fit under 1200 byte wire budget`() {
+        val window = ArrayDeque<InputBatchEntry>()
+        window.addLast(InputBatchEntry(1, ByteArray(500) { 1 }))
+        window.addLast(InputBatchEntry(2, ByteArray(500) { 2 }))
+        window.addLast(InputBatchEntry(3, ByteArray(500) { 3 }))
+
+        val encoded = InputDatagramCodec.encodeWindowBounded(window, streamId = 4)
+        assertNotNull(encoded)
+        assertTrue(encoded!!.size <= MAX_INPUT_DGRAM_WIRE_BYTES)
+        val decoded = InputDatagramCodec.decodeWindowWithStream(encoded).second
+        assertEquals(2, decoded.size)
+        assertEquals(2, decoded.first().seq)
+        assertEquals(3, decoded.last().seq)
+    }
+
+    @Test
+    fun `client reassembler emits 100ms MediaFeedback and host BWE steps down on delay bloat`() {
+        var nowMs = 1_000L
+        val reassembler = ClientMediaReassembler(streamId = 3, clockMs = { nowMs })
+        reassembler.onNewSessionEpoch(1)
+
+        // Warm up baseline offset (rx - tx = 20 ms)
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, true, 1, 0, 1, ByteArray(1000), sentAtMs = 980))
+        assertEquals(null, reassembler.maybeDrainMediaFeedback())
+
+        // 100ms later: inflated one-way delay (rx 1200 - tx 1050 = 150 ms -> +130 ms bloat)
+        nowMs = 1_200L
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, false, 2, 0, 1, ByteArray(1000), sentAtMs = 1050))
+        val feedbackBytes = reassembler.maybeDrainMediaFeedback()
+        assertNotNull(feedbackBytes)
+        val feedback = MediaSliceCodec.decode(feedbackBytes!!) as MediaDatagramMessage.MediaFeedback
+        assertTrue(feedback.queueDelayDeltaMs >= 120)
+
+        var bweNowMs = 1_000L
+        val bwe = HostMediaBweController(initialTargetBps = 2_000_000, clockMs = { bweNowMs })
+        bweNowMs = 1_300L
+        val cmd = bwe.onFeedback(feedback)
+        assertNotNull(cmd)
+        assertEquals(101.toByte(), cmd!![0])
+        assertTrue(bwe.targetPacingBps() < 2_000_000)
+        assertTrue(bwe.isMediaCongested())
+    }
+
+    @Test
+    fun `single transient delta frame expiration does not trigger a 900ms IDR blackout`() {
+        var nowMs = 1_000L
+        val reassembler = ClientMediaReassembler(streamId = 3, clockMs = { nowMs })
+        reassembler.onNewSessionEpoch(1)
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, true, 1, 0, 1, "idr".toByteArray()))
+
+        // Frame 2 drops its first fragment and expires at 1200ms
+        reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, false, 2, 1, 2, "p2".toByteArray()))
+        nowMs = 1_250L
+        val firstMiss = reassembler.sweepExpired()
+        assertFalse(firstMiss.outgoingFeedback.any { MediaSliceCodec.decode(it) is MediaDatagramMessage.Pli })
+
+        // Frame 3 arrives cleanly and delivers immediately without waiting on an IDR
+        val recoveredNext = reassembler.onSlice(MediaDatagramMessage.Slice(3, 1, false, 3, 0, 1, "p3".toByteArray()))
+        assertEquals(1, recoveredNext.readyFrames.size)
+        assertArrayEquals("p3".toByteArray(), recoveredNext.readyFrames.first())
     }
 }
 

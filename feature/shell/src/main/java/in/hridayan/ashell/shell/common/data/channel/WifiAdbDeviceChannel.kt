@@ -61,7 +61,8 @@ class WifiAdbDeviceChannel @Inject constructor(
     override suspend fun openDirectScrcpyStreams(
         port: Int,
         tokenHex: String,
-        includeAudio: Boolean
+        includeAudio: Boolean,
+        udpPort: Int
     ): Result<DirectScrcpyStreams> {
         val deviceIp = resolvedLanHostIp()
             ?: return Result.failure(IOException("Wi-Fi ADB host IP unavailable"))
@@ -80,7 +81,17 @@ class WifiAdbDeviceChannel @Inject constructor(
             val video = openTrackedSocket(session, DIRECT_VIDEO_RECV_BUFFER_BYTES)
             val audio = if (includeAudio) openTrackedSocket(session, DIRECT_AUX_RECV_BUFFER_BYTES) else null
             val control = openTrackedSocket(session, DIRECT_AUX_RECV_BUFFER_BYTES)
-            DirectScrcpyStreams(video = video, control = control, audio = audio)
+            val lanUdp = negotiateLanUdpSocket(deviceIp, udpPort, tokenHex)
+            if (lanUdp != null) {
+                val (udpSocket, cipher) = lanUdp
+                DirectScrcpyStreams(
+                    video = LanHybridVideoStream(video, udpSocket, cipher, Dispatchers.IO),
+                    control = LanHybridControlStream(control, udpSocket, cipher),
+                    audio = audio
+                )
+            } else {
+                DirectScrcpyStreams(video = video, control = control, audio = audio)
+            }
         }.onFailure {
             session.opened.asReversed().forEach { stream -> runQuietly { stream.close() } }
         }
@@ -149,9 +160,9 @@ class WifiAdbDeviceChannel @Inject constructor(
         val socket = Socket()
         runCatching {
             socket.tcpNoDelay = true
-            runCatching { socket.trafficClass = IPTOS_LOWDELAY }
-            runCatching { socket.receiveBufferSize = receiveBufferBytes }
-            runCatching { socket.sendBufferSize = DIRECT_SEND_BUFFER_BYTES }
+            runQuietly { socket.trafficClass = IPTOS_LOWDELAY }
+            runQuietly { socket.receiveBufferSize = receiveBufferBytes }
+            runQuietly { socket.sendBufferSize = DIRECT_SEND_BUFFER_BYTES }
             socket.connect(InetSocketAddress(host, port), DIRECT_CONNECT_TIMEOUT_MS)
             val output = socket.getOutputStream()
             output.write(tokenBytes)

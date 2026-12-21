@@ -133,6 +133,15 @@ class ServerCommandBuilderTest {
     }
 
     @Test
+    fun `includes wireless_tuning flag only when enabled`() {
+        val wireless = builder.build(scid = 1, options = options.copy(wirelessTuning = true)).getOrThrow()
+        val wired = builder.build(scid = 1, options = options.copy(wirelessTuning = false)).getOrThrow()
+
+        assertTrue(wireless.contains("wireless_tuning=true"))
+        assertTrue(!wired.contains("wireless_tuning="))
+    }
+
+    @Test
     fun `includes direct_tcp flag only when requested`() {
         val direct = builder.build(scid = 1, options = options, directTcp = true).getOrThrow()
         val bindAll = builder.build(scid = 1, options = options, directTcp = true, directTcpBindAll = true).getOrThrow()

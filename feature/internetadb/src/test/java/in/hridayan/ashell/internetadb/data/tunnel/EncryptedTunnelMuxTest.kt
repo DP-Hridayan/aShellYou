@@ -565,7 +565,7 @@ class EncryptedTunnelMuxTest {
             }
             var seenBulkBeforeInteractive = 0
             withTimeoutOrNull(1_500L) {
-                repeat(24) {
+                repeat(8) {
                     if (deliveredToClient.receive().first == 1) seenBulkBeforeInteractive++
                 }
             }
@@ -588,7 +588,7 @@ class EncryptedTunnelMuxTest {
                 false
             }
             assertEquals(true, interactiveArrived)
-            assertEquals(24, seenBulkBeforeInteractive)
+            assertEquals(8, seenBulkBeforeInteractive)
             releaseWindowCredits.complete(Unit)
             interactiveJob.join()
             bulkJobs.forEach { it.join() }

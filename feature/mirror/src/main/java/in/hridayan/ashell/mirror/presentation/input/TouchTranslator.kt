@@ -93,6 +93,7 @@ class TouchTranslator {
     private fun preLiftMoveTimeMs(prevMs: Long, liftMs: Long): Long = when {
         liftMs <= 0L -> 0L
         prevMs in 1L until liftMs -> liftMs - 1L
+        prevMs > 0L -> (liftMs - 1L).coerceAtLeast(1L)
         else -> liftMs
     }
 

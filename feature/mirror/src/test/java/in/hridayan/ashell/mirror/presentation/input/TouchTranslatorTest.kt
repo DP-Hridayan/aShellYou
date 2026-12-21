@@ -178,4 +178,45 @@ class TouchTranslatorTest {
         assertEquals(900, up.position.y)
         assertEquals(120L, up.eventTimeMs)
     }
+
+    @Test
+    fun `lifting in same millisecond as previous sample still preserves pre-lift move delta`() {
+        val translator = TouchTranslator()
+        translator.translate(
+            samples = listOf(
+                PointerSample(
+                    id = 1L,
+                    x = 500f,
+                    y = 1400f,
+                    pressure = 1f,
+                    pressed = true,
+                    wasPressed = false,
+                    eventTimeMs = 120L
+                )
+            ),
+            isMoveEvent = false,
+            viewport = viewport
+        )
+        val lift = translator.translate(
+            samples = listOf(
+                PointerSample(
+                    id = 1L,
+                    x = 500f,
+                    y = 1000f,
+                    pressure = 0f,
+                    pressed = false,
+                    wasPressed = true,
+                    eventTimeMs = 120L
+                )
+            ),
+            isMoveEvent = false,
+            viewport = viewport
+        )
+
+        assertEquals(2, lift.size)
+        val finalMove = lift[0] as ControlMessage.InjectTouch
+        val up = lift[1] as ControlMessage.InjectTouch
+        assertEquals(119L, finalMove.eventTimeMs)
+        assertEquals(120L, up.eventTimeMs)
+    }
 }

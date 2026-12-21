@@ -66,6 +66,20 @@ internal class StunBatchProber(
         return assembleNonSymmetricResults(replies)
     }
 
+    suspend fun discoverAllResults(
+        socket: DatagramSocket,
+        targets: StunServerTargets
+    ): List<StunProbeResult> {
+        if (socket.isClosed) return emptyList()
+        val (primaryAddrs, secondaryAddrs) = resolveHostsParallel(targets)
+        val probes = buildBatchProbes(targets, primaryAddrs, secondaryAddrs)
+        if (probes.isEmpty()) return emptyList()
+        val sent = sendBatchRequests(socket, probes)
+        if (sent.isEmpty()) return emptyList()
+        val replies = receiveBatchResponses(socket, sent)
+        return assembleAllUsableResults(replies)
+    }
+
     private suspend fun resolveHostsParallel(
         targets: StunServerTargets
     ): Pair<List<InetAddress>, List<InetAddress>> = coroutineScope {
@@ -191,6 +205,13 @@ private fun assembleNonSymmetricResults(replies: Map<ProbeSlot, MappedEndpoint>)
         ?.takeIf(::isUsableIpv6Probe)
     val ipv4 = buildFamilyResult(replies[ProbeSlot.IPV4_PRIMARY], replies[ProbeSlot.IPV4_SECONDARY])
         ?.takeIf { !it.likelySymmetricNat }
+    return listOfNotNull(ipv6, ipv4)
+}
+
+private fun assembleAllUsableResults(replies: Map<ProbeSlot, MappedEndpoint>): List<StunProbeResult> {
+    val ipv6 = buildFamilyResult(replies[ProbeSlot.IPV6_PRIMARY], replies[ProbeSlot.IPV6_SECONDARY])
+        ?.takeIf { !it.primaryEndpoint.address.isLinkLocalAddress && !it.primaryEndpoint.address.isAnyLocalAddress }
+    val ipv4 = buildFamilyResult(replies[ProbeSlot.IPV4_PRIMARY], replies[ProbeSlot.IPV4_SECONDARY])
     return listOfNotNull(ipv6, ipv4)
 }
 

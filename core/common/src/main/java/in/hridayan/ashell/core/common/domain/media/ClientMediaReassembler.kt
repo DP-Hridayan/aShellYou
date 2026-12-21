@@ -1,4 +1,4 @@
-package `in`.hridayan.ashell.internetadb.data.tunnel
+package `in`.hridayan.ashell.core.common.domain.media
 
 private const val MEDIA_FRAME_DEADLINE_MS = 170L
 private const val MAX_SMALL_FRAME_DEADLINE_MS = 420L
@@ -17,21 +17,27 @@ private const val MIN_ESTIMATED_BPS = 100_000L
 private const val BITS_PER_KB_MS = 8_000L
 private const val RTT_DEADLINE_SCALE_NUM = 3L
 private const val RTT_DEADLINE_SCALE_DEN = 2L
+private const val FEEDBACK_INTERVAL_MS = 100L
+private const val OFFSET_WINDOW_SIZE = 40
+private const val OFFSET_RISE_TOLERANCE_MS = 10L
+private const val MAX_BASE_OFFSET_STEP_MS = 50L
+private const val TRANSIENT_PFRAME_EXPIRE_TOLERANCE = 2
+private const val BITS_PER_SEC_MILLI = 8_000L
+private const val PER_MILLE_SCALE = 1_000
 
-internal data class ReassemblyOutcome(
+data class ReassemblyOutcome(
     val readyFrames: List<ByteArray> = emptyList(),
     val outgoingFeedback: List<ByteArray> = emptyList(),
     val readyEpoch: Int = 0
 )
 
 /**
- * Client-side frame reassembler for Lane 2 (`SEG_TYPE_MEDIA_DGRAM`).
+ * Shared frame reassembler for UDP media slices (`InternetAdb` and `WifiAdb` LAN UDP).
  *
- * Emits selective fragment NACKs on out-of-order slice gaps so single-packet drops recover cleanly,
- * enforces strict IDR dependency ordering (preventing dependent P-frame smear), and sheds overdue
- * incomplete delta frames after [MEDIA_FRAME_DEADLINE_MS] with an immediate PLI request.
+ * Emits selective fragment NACKs, recovers single/dual slice losses via XOR parity, tracks
+ * 100 ms one-way queuing delay + loss feedback, and prevents transient single-P-frame freezes.
  */
-internal class ClientMediaReassembler(
+class ClientMediaReassembler(
     private val streamId: Int,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val rttMsProvider: () -> Long = { 0L },
@@ -165,6 +171,15 @@ internal class ClientMediaReassembler(
     private var lastPliAtMs: Long = 0L
     private var expiredSinceDrain: Int = 0
     private var peakQueueDelaySinceDrainMs: Long = 0L
+    private var consecutiveExpiredDeltas: Int = 0
+    private val clockOffsetWindow = ArrayDeque<Long>(OFFSET_WINDOW_SIZE)
+    private var minClockOffsetMs: Long = Long.MAX_VALUE
+    private var rxBytesInWindow: Long = 0L
+    private var rxSlicesInWindow: Int = 0
+    private var nackSlicesInWindow: Int = 0
+    private var expiredInWindow: Int = 0
+    private var peakOneWayDelayInWindowMs: Long = 0L
+    private var lastFeedbackAtMs: Long = 0L
 
     @Synchronized
     fun drainTelemetrySnapshot(): Pair<Int, Long> {
@@ -175,11 +190,51 @@ internal class ClientMediaReassembler(
     }
 
     @Synchronized
+    fun maybeDrainMediaFeedback(): ByteArray? {
+        val nowMs = clockMs()
+        if (lastFeedbackAtMs == 0L) {
+            lastFeedbackAtMs = nowMs
+            return null
+        }
+        val elapsedMs = nowMs - lastFeedbackAtMs
+        if (elapsedMs < FEEDBACK_INTERVAL_MS) return null
+        if (rxSlicesInWindow == 0 && expiredInWindow == 0) return null
+
+        val receivedBps = ((rxBytesInWindow * BITS_PER_SEC_MILLI) / elapsedMs)
+            .coerceIn(0L, Int.MAX_VALUE.toLong())
+            .toInt()
+        val totalExpected = rxSlicesInWindow + nackSlicesInWindow
+        val lossPerMille = if (totalExpected <= 0) {
+            0
+        } else {
+            ((nackSlicesInWindow * PER_MILLE_SCALE) / totalExpected).coerceIn(0, PER_MILLE_SCALE)
+        }
+        val msg = MediaDatagramMessage.MediaFeedback(
+            streamId = streamId,
+            epoch = activeEpoch,
+            receivedBps = receivedBps,
+            queueDelayDeltaMs = peakOneWayDelayInWindowMs.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+            lossPerMille = lossPerMille,
+            expiredFrames = expiredInWindow
+        )
+        rxBytesInWindow = 0L
+        rxSlicesInWindow = 0
+        nackSlicesInWindow = 0
+        expiredInWindow = 0
+        peakOneWayDelayInWindowMs = 0L
+        lastFeedbackAtMs = nowMs
+        return MediaSliceCodec.encodeMediaFeedback(msg)
+    }
+
+    @Synchronized
     fun onNewSessionEpoch(epoch: Int) {
         if (epoch <= activeEpoch) return
         activeEpoch = epoch
         lastDeliveredSeq = 0
         awaitingCleanIdr = false
+        consecutiveExpiredDeltas = 0
+        minClockOffsetMs = Long.MAX_VALUE
+        clockOffsetWindow.clear()
         partials.clear()
     }
 
@@ -193,11 +248,18 @@ internal class ClientMediaReassembler(
 
         val feedback = mutableListOf<ByteArray>()
         val frame = getOrCreatePartial(slice.epoch, slice.frameSeq, slice.isKeyFrame, slice.fragTotal, nowMs)
-        frame.insert(slice.fragIdx, slice.payload, nowMs)
+        if (frame.insert(slice.fragIdx, slice.payload, nowMs)) {
+            rxBytesInWindow += slice.payload.size + MEDIA_SLICE_HEADER_BYTES
+            rxSlicesInWindow++
+            recordOneWayDelaySample(slice.sentAtMs, nowMs)
+        }
         frame.tryXorRecover(nowMs)
 
         if (!frame.isComplete()) {
-            maybeEmitNack(frame, nowMs)?.let(feedback::add)
+            maybeEmitNack(frame, nowMs)?.let { nackWire ->
+                nackSlicesInWindow++
+                feedback.add(nackWire)
+            }
             maybeNackPriorFrame(slice.frameSeq, nowMs, feedback)
         }
         val ready = tryDeliverCompletedFrames(nowMs, feedback)
@@ -255,6 +317,7 @@ internal class ClientMediaReassembler(
             val idr = partials.remove(completedIdrSeq) ?: return ready
             peakQueueDelaySinceDrainMs = maxOf(peakQueueDelaySinceDrainMs, nowMs - idr.createdAtMs)
             awaitingCleanIdr = false
+            consecutiveExpiredDeltas = 0
             lastDeliveredSeq = completedIdrSeq
             ready += idr.assemble()
         }
@@ -262,6 +325,7 @@ internal class ClientMediaReassembler(
         while (next != null && next.isComplete()) {
             partials.remove(next.frameSeq)
             peakQueueDelaySinceDrainMs = maxOf(peakQueueDelaySinceDrainMs, nowMs - next.createdAtMs)
+            consecutiveExpiredDeltas = 0
             lastDeliveredSeq = next.frameSeq
             ready += next.assemble()
             next = partials[lastDeliveredSeq + 1]
@@ -300,10 +364,47 @@ internal class ClientMediaReassembler(
             }
             .map { it.frameSeq }
         if (expiredSeqs.isEmpty()) return
+        val anyKeyExpired = expiredSeqs.any { partials[it]?.isKeyFrame == true }
+        val maxExpiredSeq = expiredSeqs.maxOrNull() ?: lastDeliveredSeq
         expiredSinceDrain += expiredSeqs.size
+        expiredInWindow += expiredSeqs.size
         expiredSeqs.forEach(partials::remove)
-        awaitingCleanIdr = true
-        emitPliIfDue(nowMs)?.let(feedback::add)
+        if (!anyKeyExpired && maxExpiredSeq > lastDeliveredSeq) {
+            lastDeliveredSeq = maxExpiredSeq
+        }
+        consecutiveExpiredDeltas = if (anyKeyExpired) 0 else consecutiveExpiredDeltas + expiredSeqs.size
+        val needsPliLock = anyKeyExpired || consecutiveExpiredDeltas >= TRANSIENT_PFRAME_EXPIRE_TOLERANCE
+        if (needsPliLock) {
+            val pli = emitPliIfDue(nowMs)
+            if (anyKeyExpired || pli != null) {
+                awaitingCleanIdr = true
+                consecutiveExpiredDeltas = 0
+                pli?.let(feedback::add)
+            }
+        }
+    }
+
+    private fun recordOneWayDelaySample(sentAtMs: Int, nowMs: Long) {
+        if (sentAtMs == 0) return
+        val sampleOffset = (nowMs.toInt() - sentAtMs).toLong()
+        if (clockOffsetWindow.size >= OFFSET_WINDOW_SIZE) clockOffsetWindow.removeFirst()
+        clockOffsetWindow.addLast(sampleOffset)
+        if (minClockOffsetMs == Long.MAX_VALUE || sampleOffset < minClockOffsetMs) {
+            minClockOffsetMs = sampleOffset
+        } else if (clockOffsetWindow.size >= OFFSET_WINDOW_SIZE) {
+            val half = OFFSET_WINDOW_SIZE / 2
+            val olderMin = clockOffsetWindow.take(half).minOrNull()
+            val recentMin = clockOffsetWindow.drop(half).minOrNull()
+            if (olderMin != null && recentMin != null && recentMin <= olderMin + OFFSET_RISE_TOLERANCE_MS) {
+                val rise = minOf(olderMin, recentMin) - minClockOffsetMs
+                if (rise > 0L) {
+                    minClockOffsetMs += (rise / 2L).coerceIn(1L, MAX_BASE_OFFSET_STEP_MS)
+                }
+            }
+        }
+        val excessMs = maxOf(0L, sampleOffset - minClockOffsetMs)
+        peakOneWayDelayInWindowMs = maxOf(peakOneWayDelayInWindowMs, excessMs)
+        peakQueueDelaySinceDrainMs = maxOf(peakQueueDelaySinceDrainMs, excessMs)
     }
 
     private fun maybeEmitNack(frame: PartialFrame, nowMs: Long): ByteArray? {

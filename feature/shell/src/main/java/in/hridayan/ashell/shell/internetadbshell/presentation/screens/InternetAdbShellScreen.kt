@@ -24,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.core.common.domain.model.AdbFileBrowserConnectionMode
 import `in`.hridayan.ashell.core.common.domain.model.ExternalDeviceTransport
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
+import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
@@ -63,12 +64,13 @@ fun InternetAdbShellScreen(
         }
     }
 
-    val isConnected = state is InternetAdbState.Connected
+    val connectedState = state as? InternetAdbState.Connected
+    val isConnected = connectedState != null
+    val hasFastLane = connectedState != null &&
+        connectedState.transportMode != InternetAdbTransportMode.WEBSOCKET_RELAY
     val isHosting = state is InternetAdbState.HostingWaiting || state is InternetAdbState.HostConnected
     val connectedDeviceName = if (isConnected) {
-        (state as? InternetAdbState.Connected)?.device?.deviceName
-            ?: currentDevice?.deviceName
-            ?: res.getString(R.string.none)
+        connectedState.device.deviceName
     } else {
         res.getString(R.string.none)
     }
@@ -79,6 +81,7 @@ fun InternetAdbShellScreen(
         showLocalAdbModes = false,
         runCommandIfPermissionGranted = { shellViewModel.runInternetAdbCommand() },
         deviceConnection = if (isConnected) DeviceConnection.OTHER_DEVICE else DeviceConnection.NONE,
+        includeScreenMirror = hasFastLane,
         shellViewModel = shellViewModel,
         shellMode = ShellMode.INTERNET,
         onOpenScreen = {

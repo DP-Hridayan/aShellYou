@@ -248,6 +248,9 @@ sealed class SettingsKeys<out T>(
     data object MirrorQualityInternet : SettingsKeys<String>("MIRROR_QUALITY_INTERNET", "auto")
     data object InternetAdbRelayUrl : SettingsKeys<String>("INTERNET_ADB_RELAY_URL", "wss://relay.ashellyou.com/ws")
     data object InternetAdbCustomRelayHistory : SettingsKeys<String>("INTERNET_ADB_CUSTOM_RELAY_HISTORY", "")
+    data object InternetAdbTurnUrl : SettingsKeys<String>("INTERNET_ADB_TURN_URL", "")
+    data object InternetAdbTurnUsername : SettingsKeys<String>("INTERNET_ADB_TURN_USERNAME", "")
+    data object InternetAdbTurnPassword : SettingsKeys<String>("INTERNET_ADB_TURN_PASSWORD", "")
 
 
     companion object {

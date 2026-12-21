@@ -71,4 +71,17 @@ class DeviceActionCatalogTest {
             )
         )
     }
+
+    @Test
+    fun `screen mirror is omitted when fast lane is unavailable`() {
+        assertEquals(
+            listOf(DeviceActionId.FILES, DeviceActionId.PORTS),
+            DeviceActionCatalog.actionsFor(
+                connection = DeviceConnection.OTHER_DEVICE,
+                isAiEnabled = false,
+                hasOutput = false,
+                includeScreenMirror = false
+            )
+        )
+    }
 }

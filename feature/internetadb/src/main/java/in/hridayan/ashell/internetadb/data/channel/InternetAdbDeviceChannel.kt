@@ -52,7 +52,8 @@ class InternetAdbDeviceChannel @Inject constructor(
     override suspend fun openDirectScrcpyStreams(
         port: Int,
         tokenHex: String,
-        includeAudio: Boolean
+        includeAudio: Boolean,
+        udpPort: Int
     ): Result<DirectScrcpyStreams> {
         val delegate = directDelegate
             ?: return Result.failure(IllegalStateException("Direct scrcpy delegate unavailable"))

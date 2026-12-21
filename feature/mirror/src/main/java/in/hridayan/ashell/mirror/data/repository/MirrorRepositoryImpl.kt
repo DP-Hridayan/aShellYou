@@ -424,7 +424,8 @@ private suspend fun connectMirrorSockets(
             val direct = channel.openDirectScrcpyStreams(
                 port = endpoint.port,
                 tokenHex = endpoint.tokenHex,
-                includeAudio = launch.options.audioEnabled
+                includeAudio = launch.options.audioEnabled,
+                udpPort = endpoint.udpPort
             ).getOrNull()
             if (direct != null) {
                 return@withContext ScrcpySockets(direct.video, direct.control, direct.audio)

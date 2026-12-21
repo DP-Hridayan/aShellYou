@@ -640,12 +640,19 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
         return Device.injectEvent(event, targetDisplayId, Device.INJECT_MODE_ASYNC);
     }
 
+    private static final long MAX_MONOTONIC_FUTURE_SKEW_MS = 16L;
+
     private long computeMonotonicTouchTime(long now, int deltaMs) {
         if (deltaMs < 0) {
             return Math.max(now, lastTouchEventTime);
         }
         long base = lastTouchEventTime > 0 ? lastTouchEventTime : now;
         long target = base + deltaMs;
+        if (deltaMs > 0 && target > now) {
+            long maxAllowed = now + MAX_MONOTONIC_FUTURE_SKEW_MS;
+            target = Math.min(target, maxAllowed);
+            return Math.max(target, Math.min(maxAllowed, base + 1L));
+        }
         if (target > now) {
             target = now;
         }
@@ -926,12 +933,16 @@ public class Controller implements AsyncProcessor, VirtualDisplayListener {
     private void setVideoConstraints(int maxSize, int maxFps, int bitRate) {
         if (surfaceCapture != null) {
             CaptureControl control = surfaceCapture.getCaptureControl();
-            boolean resetNeeded = control.setVideoConstraints(maxSize, maxFps, bitRate);
+            boolean liveFpsPacing = surfaceCapture.supportsLiveFpsPacing();
+            boolean resetNeeded = control.setVideoConstraints(maxSize, maxFps, bitRate, !liveFpsPacing);
+            if (liveFpsPacing) {
+                surfaceCapture.updateLiveMaxFps(maxFps);
+            }
             if (resetNeeded) {
                 Ln.i("Live video tier adjusted: maxSize=" + maxSize + ", maxFps=" + maxFps + ", bitRate=" + bitRate);
                 control.reset(CaptureControl.RESET_REASON_CLIENT_RESET);
             } else {
-                Ln.d("Live video bitrate adjusted: " + bitRate + " bps");
+                Ln.d("Live video profile adjusted: maxFps=" + maxFps + ", bitRate=" + bitRate + " bps");
             }
         }
     }

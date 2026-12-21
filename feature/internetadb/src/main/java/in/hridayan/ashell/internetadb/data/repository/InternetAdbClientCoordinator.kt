@@ -74,7 +74,8 @@ internal class InternetAdbClientCoordinator(
     override suspend fun openDirectScrcpyStreams(
         port: Int,
         tokenHex: String,
-        includeAudio: Boolean
+        includeAudio: Boolean,
+        udpPort: Int
     ): Result<DirectScrcpyStreams> {
         val mux = activeMux ?: return Result.failure(
             InternetAdbException(InternetAdbError.TransportDisconnected("No active mux"))
