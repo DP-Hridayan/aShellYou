@@ -46,7 +46,7 @@ import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.navigation.navigateBack
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.AnimatedAdbIcon
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.InteractiveAdbMascot
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.cardPressRotation
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
@@ -57,7 +57,7 @@ import `in`.hridayan.ashell.core.presentation.components.svg.DynamicColorImageVe
 import `in`.hridayan.ashell.core.presentation.components.svg.vectors.appBranding
 import `in`.hridayan.ashell.core.presentation.components.text.AutoResizeableText
 import `in`.hridayan.ashell.core.presentation.theme.CustomCardShape
-import `in`.hridayan.ashell.core.presentation.utils.syncedRotationAndScale
+import `in`.hridayan.ashell.core.presentation.utils.steadySlowRotation
 import `in`.hridayan.ashell.core.resources.R
 import `in`.hridayan.ashell.core.utils.openUrl
 import `in`.hridayan.ashell.settings.presentation.components.card.SupportMeCard
@@ -69,7 +69,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
     val navController = LocalNavController.current
     val context = LocalContext.current
     val hapticsEnabled = LocalSettings.current[SettingsKeys.HapticsAndVibration]
-    val (angle, scale) = syncedRotationAndScale()
+    val angle = steadySlowRotation()
     val listState = rememberLazyListState()
     val topAppBarState = rememberTopAppBarState()
 
@@ -107,16 +107,13 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                                     .requiredSize(120.dp)
                                     .graphicsLayer {
                                         rotationZ = angle()
-                                        scaleX = scale()
-                                        scaleY = scale()
                                     }
                                     .clip(MaterialShapes.Cookie9Sided.toShape())
                                     .background(MaterialTheme.colorScheme.primaryContainer)
                             )
-                            AnimatedAdbIcon(
-                                modifier = Modifier.size(75.dp),
-                                headColor = MaterialTheme.colorScheme.tertiary,
-                                eyeColor = MaterialTheme.colorScheme.onTertiary
+                            InteractiveAdbMascot(
+                                modifier = Modifier.size(124.dp),
+                                enableHaptics = hapticsEnabled,
                             )
                         }
 

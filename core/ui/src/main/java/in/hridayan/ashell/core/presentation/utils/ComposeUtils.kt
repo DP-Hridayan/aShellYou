@@ -2,6 +2,11 @@ package `in`.hridayan.ashell.core.presentation.utils
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,4 +52,23 @@ fun syncedRotationAndScale(): Pair<() -> Float, () -> Float> {
             rotation.value
         } to { scale.value }
     }
+}
+
+/**
+ * Returns a lambda supplying a continuous, constant-speed rotation angle in degrees
+ * with zero recomposition when read strictly inside `graphicsLayer`.
+ */
+@Composable
+fun steadySlowRotation(durationMillis: Int = 12_000): () -> Float {
+    val transition = rememberInfiniteTransition(label = "steadySlowRotation")
+    val angle = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "rotationAngle",
+    )
+    return remember(angle) { { angle.value } }
 }

@@ -17,6 +17,7 @@ signing-foss.properties
 .stability/
 /.artifacts
 /.agents
+/design
 *.md
 !CODE_OF_CONDUCT.md
 !CONTRIBUTING.md

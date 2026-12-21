@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.AnimatedAdbIcon
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.InteractiveAdbMascot
 import `in`.hridayan.ashell.core.resources.R
 
 @Composable
@@ -25,10 +25,8 @@ fun NewChatWelcomeUI(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        AnimatedAdbIcon(
-            modifier = Modifier.size(100.dp),
-            headColor = MaterialTheme.colorScheme.tertiary,
-            eyeColor = MaterialTheme.colorScheme.onTertiary
+        InteractiveAdbMascot(
+            modifier = Modifier.size(164.dp),
         )
 
         Spacer(modifier = Modifier.height(24.dp))
