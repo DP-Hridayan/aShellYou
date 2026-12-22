@@ -89,7 +89,8 @@ enum class AdbMascotClip(
         get() = scene.durationMs
 
     companion object {
-        val defaultIdlePool: List<AdbMascotClip> = entries.filter { !it.isInteractive && it != IdleBreathe }
+        val defaultIdlePool: List<AdbMascotClip> =
+            entries.filter { !it.isInteractive && it != IdleBreathe }
         val interactionClips: List<AdbMascotClip> = entries.filter { it.isInteractive }
     }
 }

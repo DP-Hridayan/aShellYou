@@ -104,7 +104,11 @@ fun TransitioningMascotScene(
                     )
                 }
                 launch {
-                    runMascotPlayback(progressState, scene.durationMs.toInt().coerceAtLeast(1), iterations)
+                    runMascotPlayback(
+                        progressState,
+                        scene.durationMs.toInt().coerceAtLeast(1),
+                        iterations
+                    )
                     if (!isLooping) currentOnFinished(playToken)
                 }
             }

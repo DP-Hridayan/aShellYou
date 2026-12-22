@@ -1867,6 +1867,5 @@
     <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">Follow system</string>
     <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">Always animate</string>
     <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">Still pose</string>
-    <string name="mascot_preview_caption" comment="Caption below live mascot preview card in Mascots settings">Tap or hold to preview</string>
     <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">Mascots are turned off</string>
 </resources>

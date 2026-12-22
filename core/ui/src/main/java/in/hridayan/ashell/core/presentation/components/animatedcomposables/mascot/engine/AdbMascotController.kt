@@ -77,7 +77,8 @@ class AdbMascotController(
 
         tapCount = if (canEscalate) tapCount + 1 else 1
         val target = tapClipForCount(tapCount)
-        comboWindowUntilMs = if (tapCount >= RAPID_TAP_THRESHOLD) Long.MIN_VALUE else nowMs + TAP_COMBO_WINDOW_MS
+        comboWindowUntilMs =
+            if (tapCount >= RAPID_TAP_THRESHOLD) Long.MIN_VALUE else nowMs + TAP_COMBO_WINDOW_MS
         isInteractionActive = true
         emit(clip = target, interrupt = true)
         return target

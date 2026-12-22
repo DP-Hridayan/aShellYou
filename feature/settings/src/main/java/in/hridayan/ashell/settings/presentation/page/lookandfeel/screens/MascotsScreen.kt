@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -91,7 +90,7 @@ fun MascotsScreen(modifier: Modifier = Modifier) {
                     switchItem(SettingsKeys.MascotHeroEnabled) {
                         title(R.string.mascot_hero_about)
                         description(R.string.des_mascot_hero_about)
-                        icon(Icons.Rounded.Info)
+                        icon(R.drawable.ic_info)
                         enabled { config.enabled }
                     }
                     switchItem(SettingsKeys.MascotShellEnabled) {
@@ -174,12 +173,12 @@ private fun MascotPreviewHeader(
                 enableInteractions = config.interactionsEnabled,
             )
         }
-        Text(
-            text = stringResource(
-                if (config.enabled) R.string.mascot_preview_caption else R.string.mascot_disabled_preview,
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!config.enabled) {
+            Text(
+                text = stringResource(R.string.mascot_disabled_preview),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

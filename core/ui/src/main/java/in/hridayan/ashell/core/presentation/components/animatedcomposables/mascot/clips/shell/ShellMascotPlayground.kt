@@ -89,7 +89,8 @@ private const val SNUG_PAD_MIN_MASCOT_RATIO = 1.35f
 private const val ANALYSE_SLIDE_MS = 220
 private const val INTRO_CLIP_VERTICAL_FACTOR = 2f
 private const val INTRO_FOOT_Y_FRACTION = 186.5f / INTRO_STAGE_HEIGHT
-private const val GROUND_SURFACE_TOP_DP = INTRO_OFFSET_Y_DP + INTRO_STAGE_HEIGHT_DP * INTRO_FOOT_Y_FRACTION
+private const val GROUND_SURFACE_TOP_DP =
+    INTRO_OFFSET_Y_DP + INTRO_STAGE_HEIGHT_DP * INTRO_FOOT_Y_FRACTION
 private const val GROUND_SURFACE_TOP_FRACTION = GROUND_SURFACE_TOP_DP / BAR_HEIGHT_DP
 private const val SHELL_FOOT_Y_FRACTION = 0.795f
 private const val POST_INTRO_MASCOT_SCALE = 1.45f
@@ -198,7 +199,8 @@ fun ShellMascotPlayground(
     } else {
         LaunchedEffect(input.commandText, input.hasCommandText, input.isRiskyCommand) {
             hasTypedText = input.hasText
-            riskyTypedText = input.isRiskyCommand || ShellMascotStateResolver.isRiskyCommand(input.commandText)
+            riskyTypedText =
+                input.isRiskyCommand || ShellMascotStateResolver.isRiskyCommand(input.commandText)
             if (!input.hasText) {
                 isActivelyTyping = false
             } else {
@@ -255,7 +257,8 @@ fun ShellMascotPlayground(
         if (resolvedPhase != prevPhase) {
             if (resolvedPhase == ShellMascotPhase.TypingEnter) typingEnterDone = false
             if (resolvedPhase == ShellMascotPhase.TypingExit) typingExitDone = false
-            if (resolvedPhase != ShellMascotPhase.IdlePlayground) idleClip = AdbMascotClip.IdleBreathe
+            if (resolvedPhase != ShellMascotPhase.IdlePlayground) idleClip =
+                AdbMascotClip.IdleBreathe
             phase = resolvedPhase
             playToken += 1
         }
@@ -283,7 +286,14 @@ fun ShellMascotPlayground(
         reducedMotion -> false
         else -> true
     }
-    val displayState = remember(phase, sceneSpec, isPlaying, playToken, input.showAnalyseButton, input.isSearchOpen) {
+    val displayState = remember(
+        phase,
+        sceneSpec,
+        isPlaying,
+        playToken,
+        input.showAnalyseButton,
+        input.isSearchOpen
+    ) {
         StageDisplayState(
             phase = phase,
             sceneSpec = sceneSpec,
@@ -305,10 +315,12 @@ fun ShellMascotPlayground(
                     phase = ShellMascotPhase.IdlePlayground
                     playToken += 1
                 }
+
                 ShellMascotPhase.IdlePlayground -> if (currentIdleClip != AdbMascotClip.IdleBreathe) {
                     idleClip = AdbMascotClip.IdleBreathe
                     playToken += 1
                 }
+
                 ShellMascotPhase.AnalyseShock -> analyseShockDone = true
                 ShellMascotPhase.TypingEnter -> typingEnterDone = true
                 ShellMascotPhase.TypingExit -> {
@@ -321,10 +333,12 @@ fun ShellMascotPlayground(
                     }
                     playToken += 1
                 }
+
                 ShellMascotPhase.SuccessNod,
                 ShellMascotPhase.ErrorOops,
                 ShellMascotPhase.Aborted,
-                -> currentOnResultConsumed()
+                    -> currentOnResultConsumed()
+
                 else -> Unit
             }
         }
@@ -368,7 +382,8 @@ private fun PlaygroundStage(
         val shellMascotSize = SHELL_MASCOT_SIZE_DP.dp
         val introOffsetXPx = with(density) { INTRO_OFFSET_X_DP.dp.toPx() }
         val homeCenterPx = with(density) { HOME_CENTER_X_DP.dp.toPx() }
-        val introPillRightPx = with(density) { INTRO_GROUND_PILL_RIGHT_DP.dp.toPx() }.coerceAtMost(totalWidthPx)
+        val introPillRightPx =
+            with(density) { INTRO_GROUND_PILL_RIGHT_DP.dp.toPx() }.coerceAtMost(totalWidthPx)
         val introFullWidthFraction = (introPillRightPx / totalWidthPx).coerceIn(0f, 1f)
         val introCenterPx = introPillRightPx * 0.5f
         val targetPadFraction = computeSnugPadFraction(maxWidth, shellMascotSize)
@@ -388,7 +403,8 @@ private fun PlaygroundStage(
         }
         val currentStageDims = sceneSpec.scene.stageWidth to sceneSpec.scene.stageHeight
         var lastStageDims by remember { mutableStateOf(currentStageDims) }
-        val allowPoseBlend = lastStageDims == currentStageDims && phase != ShellMascotPhase.BrandingIntro
+        val allowPoseBlend =
+            lastStageDims == currentStageDims && phase != ShellMascotPhase.BrandingIntro
         SideEffect { lastStageDims = currentStageDims }
 
         LaunchedEffect(phase, isSearchOpen, maxWidth) {
@@ -399,7 +415,8 @@ private fun PlaygroundStage(
                 mascotScale.snapTo(1f)
                 return@LaunchedEffect
             }
-            val targetScale = if (isSearchOpen) SEARCH_OPEN_MASCOT_SCALE else POST_INTRO_MASCOT_SCALE
+            val targetScale =
+                if (isSearchOpen) SEARCH_OPEN_MASCOT_SCALE else POST_INTRO_MASCOT_SCALE
             coroutineScope {
                 launch {
                     padWidthFraction.animateTo(
@@ -441,16 +458,17 @@ private fun PlaygroundStage(
         }
 
         val isIntro = phase == ShellMascotPhase.BrandingIntro
-        val groundWidthProvider = remember(isIntro, introFullWidthFraction, motionState, padWidthFraction) {
-            {
-                if (isIntro) {
-                    val f = motionState.introProgress.value * BrandingTakeoverClip.frameCount
-                    unrollFractionAt(f) * introFullWidthFraction
-                } else {
-                    padWidthFraction.value
+        val groundWidthProvider =
+            remember(isIntro, introFullWidthFraction, motionState, padWidthFraction) {
+                {
+                    if (isIntro) {
+                        val f = motionState.introProgress.value * BrandingTakeoverClip.frameCount
+                        unrollFractionAt(f) * introFullWidthFraction
+                    } else {
+                        padWidthFraction.value
+                    }
                 }
             }
-        }
         val groundCenterProvider = remember(isIntro, introCenterPx, totalWidthPx, padCenterPx) {
             {
                 if (isIntro) {
@@ -483,9 +501,19 @@ private fun PlaygroundStage(
 
         AnimatedVisibility(
             visible = showAnalyseButton,
-            enter = slideInHorizontally(tween(ANALYSE_SLIDE_MS, easing = FastOutSlowInEasing)) { it } +
+            enter = slideInHorizontally(
+                tween(
+                    ANALYSE_SLIDE_MS,
+                    easing = FastOutSlowInEasing
+                )
+            ) { it } +
                 fadeIn(tween(ANALYSE_SLIDE_MS)),
-            exit = slideOutHorizontally(tween(ANALYSE_SLIDE_MS, easing = FastOutSlowInEasing)) { it } +
+            exit = slideOutHorizontally(
+                tween(
+                    ANALYSE_SLIDE_MS,
+                    easing = FastOutSlowInEasing
+                )
+            ) { it } +
                 fadeOut(tween(ANALYSE_SLIDE_MS)),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
@@ -495,29 +523,31 @@ private fun PlaygroundStage(
         val boxWidthDp = if (isIntro) stageWidth else shellMascotSize
         val boxHeightDp = if (isIntro) stageHeight else shellMascotSize
         val footFraction = if (isIntro) INTRO_FOOT_Y_FRACTION else SHELL_FOOT_Y_FRACTION
-        val topOffsetDp = BAR_HEIGHT_DP * GROUND_SURFACE_TOP_FRACTION - boxHeightDp.value * footFraction
+        val topOffsetDp =
+            BAR_HEIGHT_DP * GROUND_SURFACE_TOP_FRACTION - boxHeightDp.value * footFraction
         val boxWidthPx = with(density) { boxWidthDp.toPx() }
         val boxHeightPx = with(density) { boxHeightDp.toPx() }
         val sceneProgress = remember(sceneSpec.scene) {
             if (isIntro) motionState.introProgress else Animatable(0f)
         }
-        val introRightClip = remember(isIntro, totalWidthPx, introOffsetXPx, boxWidthPx, boxHeightPx) {
-            if (isIntro) {
-                val clipRightPx = (totalWidthPx - introOffsetXPx).coerceAtMost(boxWidthPx)
-                Modifier.drawWithContent {
-                    clipRect(
-                        left = -boxWidthPx,
-                        top = -boxHeightPx * INTRO_CLIP_VERTICAL_FACTOR,
-                        right = clipRightPx,
-                        bottom = boxHeightPx * INTRO_CLIP_VERTICAL_FACTOR,
-                    ) {
-                        this@drawWithContent.drawContent()
+        val introRightClip =
+            remember(isIntro, totalWidthPx, introOffsetXPx, boxWidthPx, boxHeightPx) {
+                if (isIntro) {
+                    val clipRightPx = (totalWidthPx - introOffsetXPx).coerceAtMost(boxWidthPx)
+                    Modifier.drawWithContent {
+                        clipRect(
+                            left = -boxWidthPx,
+                            top = -boxHeightPx * INTRO_CLIP_VERTICAL_FACTOR,
+                            right = clipRightPx,
+                            bottom = boxHeightPx * INTRO_CLIP_VERTICAL_FACTOR,
+                        ) {
+                            this@drawWithContent.drawContent()
+                        }
                     }
+                } else {
+                    Modifier
                 }
-            } else {
-                Modifier
             }
-        }
 
         TransitioningMascotScene(
             scene = sceneSpec.scene,
@@ -533,7 +563,8 @@ private fun PlaygroundStage(
                 .align(Alignment.TopStart)
                 .graphicsLayer {
                     val scale = if (isIntro) 1f else mascotScale.value
-                    translationX = if (isIntro) introOffsetXPx else targetCenterPx.value - boxWidthPx * 0.5f
+                    translationX =
+                        if (isIntro) introOffsetXPx else targetCenterPx.value - boxWidthPx * 0.5f
                     translationY = topOffsetDp.dp.toPx()
                     scaleX = scale
                     scaleY = scale
@@ -554,22 +585,29 @@ private fun computeSnugPadFraction(maxWidth: Dp, shellMascotSize: Dp): Float {
     return (padDp / widthDp).coerceIn(0f, 1f)
 }
 
-private fun sceneSpecFor(phase: ShellMascotPhase, idleClip: AdbMascotClip): SceneSpec = when (phase) {
-    ShellMascotPhase.BrandingIntro -> SceneSpec(
-        scene = BrandingTakeoverClip,
-        shapes = BrandIntroShapes.all,
-        isLooping = false,
-    )
-    ShellMascotPhase.IdlePlayground -> SceneSpec(
-        scene = idleClip.scene,
-        shapes = AdbMascotShapes.all,
-        isLooping = idleClip.isLooping,
-    )
-    else -> {
-        val clip = SHELL_PHASE_CLIPS[phase] ?: ShellMascotClip.TypingHold
-        SceneSpec(scene = clip.scene, shapes = ShellMascotShapes.all, isLooping = clip.isLooping)
+private fun sceneSpecFor(phase: ShellMascotPhase, idleClip: AdbMascotClip): SceneSpec =
+    when (phase) {
+        ShellMascotPhase.BrandingIntro -> SceneSpec(
+            scene = BrandingTakeoverClip,
+            shapes = BrandIntroShapes.all,
+            isLooping = false,
+        )
+
+        ShellMascotPhase.IdlePlayground -> SceneSpec(
+            scene = idleClip.scene,
+            shapes = AdbMascotShapes.all,
+            isLooping = idleClip.isLooping,
+        )
+
+        else -> {
+            val clip = SHELL_PHASE_CLIPS[phase] ?: ShellMascotClip.TypingHold
+            SceneSpec(
+                scene = clip.scene,
+                shapes = ShellMascotShapes.all,
+                isLooping = clip.isLooping
+            )
+        }
     }
-}
 
 private fun unrollFractionAt(frame: Float): Float {
     if (frame <= INTRO_GROUND_START_FRAME) return 0f

@@ -41,7 +41,7 @@ data class AdbMascotPalette(
         MascotColorRole.Fixed,
         MascotColorRole.Shadow,
         MascotColorRole.Keylight,
-        -> null
+            -> null
     }
 }
 

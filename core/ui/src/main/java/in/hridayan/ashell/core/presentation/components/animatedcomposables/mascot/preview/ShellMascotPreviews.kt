@@ -165,7 +165,12 @@ private fun PreviewShellMascotGalleryLight() {
             modifier = Modifier.padding(8.dp),
         ) {
             for ((clip, label, progress) in entries) {
-                ShellClipPreviewCard(clip = clip, label = label, progress = progress, isDark = false)
+                ShellClipPreviewCard(
+                    clip = clip,
+                    label = label,
+                    progress = progress,
+                    isDark = false
+                )
             }
         }
     }
@@ -193,15 +198,40 @@ private fun PreviewShellMascotGalleryDark() {
     }
 }
 
-@Preview(name = "Branding Takeover Beats (Light)", widthDp = 360, heightDp = 520, showBackground = true)
+@Preview(
+    name = "Branding Takeover Beats (Light)",
+    widthDp = 360,
+    heightDp = 520,
+    showBackground = true
+)
 @Composable
 private fun PreviewBrandingTakeoverBeats() {
     Surface(color = ShellPreviewLightScheme.surface) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            IntroBeatPreviewCard(label = "f0 — Untouched aShellYou", frame = 0, widthFraction = 0f, isDark = false)
-            IntroBeatPreviewCard(label = "f62 — Cannonball", frame = 62, widthFraction = 0.96f, isDark = false)
-            IntroBeatPreviewCard(label = "f209 — Body slam", frame = 209, widthFraction = 0.96f, isDark = false)
-            IntroBeatPreviewCard(label = "f246 — Happy wave", frame = 246, widthFraction = 0.96f, isDark = false)
+            IntroBeatPreviewCard(
+                label = "f0 — Untouched aShellYou",
+                frame = 0,
+                widthFraction = 0f,
+                isDark = false
+            )
+            IntroBeatPreviewCard(
+                label = "f62 — Cannonball",
+                frame = 62,
+                widthFraction = 0.96f,
+                isDark = false
+            )
+            IntroBeatPreviewCard(
+                label = "f209 — Body slam",
+                frame = 209,
+                widthFraction = 0.96f,
+                isDark = false
+            )
+            IntroBeatPreviewCard(
+                label = "f246 — Happy wave",
+                frame = 246,
+                widthFraction = 0.96f,
+                isDark = false
+            )
         }
     }
 }
@@ -227,7 +257,12 @@ private fun PreviewMascotPlaygroundGroundSnug() {
     }
 }
 
-@Preview(name = "Post-Intro 1.45x Scale in 48dp Bar", widthDp = 360, heightDp = 340, showBackground = true)
+@Preview(
+    name = "Post-Intro 1.45x Scale in 48dp Bar",
+    widthDp = 360,
+    heightDp = 340,
+    showBackground = true
+)
 @Composable
 private fun PreviewShellPostIntroScaledRow() {
     MaterialTheme(colorScheme = ShellPreviewLightScheme) {
@@ -292,7 +327,12 @@ private fun PreviewShellPostIntroScaledRow() {
     }
 }
 
-@Preview(name = "Branding Exact Overlay vs Static", widthDp = 360, heightDp = 240, showBackground = true)
+@Preview(
+    name = "Branding Exact Overlay vs Static",
+    widthDp = 360,
+    heightDp = 240,
+    showBackground = true
+)
 @Composable
 private fun PreviewBrandingExactOverlay() {
     MaterialTheme(colorScheme = ShellPreviewLightScheme) {
@@ -304,13 +344,20 @@ private fun PreviewBrandingExactOverlay() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
-                Box(modifier = Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     Image(
                         imageVector = DynamicColorImageVectors.appBrandingNoPadding(),
                         contentDescription = null,
                     )
                 }
-                Box(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)) {
                     MascotSceneFrame(
                         scene = BrandingTakeoverClip,
                         shapes = BrandIntroShapes.all,
@@ -326,7 +373,12 @@ private fun PreviewBrandingExactOverlay() {
                             .size(width = 300.dp, height = 75.dp),
                     )
                 }
-                Box(modifier = Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     MascotSceneFrame(
                         scene = BrandingTakeoverClip,
                         shapes = BrandIntroShapes.all,
@@ -352,7 +404,12 @@ private fun PreviewBrandingExactOverlay() {
     }
 }
 
-@Preview(name = "48dp Shell Row Ground Alignment", widthDp = 360, heightDp = 320, showBackground = true)
+@Preview(
+    name = "48dp Shell Row Ground Alignment",
+    widthDp = 360,
+    heightDp = 320,
+    showBackground = true
+)
 @Composable
 private fun PreviewShellRowGroundAlignment() {
     MaterialTheme(colorScheme = ShellPreviewLightScheme) {
@@ -363,7 +420,9 @@ private fun PreviewShellRowGroundAlignment() {
                 verticalArrangement = Arrangement.spacedBy(28.dp),
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 32.dp),
             ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                BoxWithConstraints(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)) {
                     val stageWidth = maxWidth.coerceAtMost(360.dp)
                     val stageHeight = stageWidth * (240f / 960f)
                     val stageOffsetDp = 48f * 0.84f - stageHeight.value * 0.777f
@@ -385,7 +444,9 @@ private fun PreviewShellRowGroundAlignment() {
                             .size(width = stageWidth, height = stageHeight),
                     )
                 }
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                BoxWithConstraints(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)) {
                     val stageWidth = maxWidth.coerceAtMost(360.dp)
                     val mascotSize = stageWidth * (200f / 960f)
                     val homeCenterFrac = (stageWidth.value * (228f / 960f)) / maxWidth.value
@@ -413,7 +474,9 @@ private fun PreviewShellRowGroundAlignment() {
                             .size(mascotSize),
                     )
                 }
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                BoxWithConstraints(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)) {
                     val stageWidth = maxWidth.coerceAtMost(360.dp)
                     val stageHeight = stageWidth * (240f / 960f)
                     val topOffsetDp = 48f * 0.84f - stageHeight.value * 0.777f

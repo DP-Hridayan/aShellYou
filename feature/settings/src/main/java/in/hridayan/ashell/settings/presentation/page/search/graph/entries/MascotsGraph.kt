@@ -2,7 +2,6 @@ package `in`.hridayan.ashell.settings.presentation.page.search.graph.entries
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.navigation.NavController
@@ -32,7 +31,7 @@ private fun SearchScreenScope.addMascotPlacementEntries() {
     entry(key = SettingsKeys.MascotHeroEnabled) {
         title(R.string.mascot_hero_about)
         description(R.string.des_mascot_hero_about)
-        icon(Icons.Rounded.Info)
+        icon(R.drawable.ic_info)
     }
     entry(key = SettingsKeys.MascotShellEnabled) {
         title(R.string.mascot_shell_screens)

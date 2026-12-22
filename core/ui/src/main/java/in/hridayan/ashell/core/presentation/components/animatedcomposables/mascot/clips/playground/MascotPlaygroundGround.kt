@@ -109,7 +109,8 @@ fun MascotPlaygroundGround(
         val pillWidth = (size.width * widthFraction).coerceAtLeast(pillHeight)
         val halfWidth = pillWidth * HALF
         val rawCenterX = size.width * centerFractionProvider().coerceIn(0f, 1f)
-        val centerX = rawCenterX.coerceIn(halfWidth, (size.width - halfWidth).coerceAtLeast(halfWidth))
+        val centerX =
+            rawCenterX.coerceIn(halfWidth, (size.width - halfWidth).coerceAtLeast(halfWidth))
         val left = centerX - halfWidth
         val top = size.height * surfaceTopYFraction + dipOffsetPxProvider()
 
@@ -135,7 +136,10 @@ private fun DrawScope.drawGroundShadow(
     val inset = (pillWidth * SHADOW_WIDTH_INSET_FRACTION).coerceAtMost(8.dp.toPx())
     drawOval(
         color = shadowColor,
-        topLeft = Offset(left + inset, bottomY - shadowHeight * SHADOW_OVERLAP_FRACTION + SHADOW_OFFSET_DP.dp.toPx()),
+        topLeft = Offset(
+            left + inset,
+            bottomY - shadowHeight * SHADOW_OVERLAP_FRACTION + SHADOW_OFFSET_DP.dp.toPx()
+        ),
         size = Size((pillWidth - inset * 2f).coerceAtLeast(0f), shadowHeight),
         alpha = alpha,
     )
@@ -203,7 +207,12 @@ private fun DrawScope.drawGroundInlays(
             )
             x += dashWidth
         } else {
-            drawCircle(color = inlayColor, radius = dotRadius, center = Offset(x, cy), alpha = alpha)
+            drawCircle(
+                color = inlayColor,
+                radius = dotRadius,
+                center = Offset(x, cy),
+                alpha = alpha
+            )
         }
         x += gap
         drawDash = !drawDash

@@ -42,7 +42,8 @@ private data class MaskShapePair(
 
 internal class MascotRenderState {
     val liveBones: Array<MascotTransform> = Array(MascotBone.entries.size) { MascotTransform() }
-    val blendFromBones: Array<MascotTransform> = Array(MascotBone.entries.size) { MascotTransform() }
+    val blendFromBones: Array<MascotTransform> =
+        Array(MascotBone.entries.size) { MascotTransform() }
     val liveBoneDrawn: BooleanArray = BooleanArray(MascotBone.entries.size)
     val hasBone: BooleanArray = BooleanArray(MascotBone.entries.size)
     val tempLayerTransform: MascotTransform = MascotTransform()
@@ -167,8 +168,10 @@ private fun DrawScope.renderSingleLayer(layer: MascotLayer, ctx: RenderContext) 
     }
     val maskBone = layer.maskBone
     if (maskBone != null) {
-        val maskIndex = if (maskBone == MascotBone.Head) ctx.masks.headMaskIndex else ctx.masks.bodyMaskIndex
-        val maskXf = if (maskBone == MascotBone.Head) ctx.state.headTransform else ctx.state.bodyTransform
+        val maskIndex =
+            if (maskBone == MascotBone.Head) ctx.masks.headMaskIndex else ctx.masks.bodyMaskIndex
+        val maskXf =
+            if (maskBone == MascotBone.Head) ctx.state.headTransform else ctx.state.bodyTransform
         drawMaskedShape(layer.shapeIndex, xf, maskIndex, maskXf, ctx.cache, ctx.state)
     } else {
         drawUnmaskedShape(layer.shapeIndex, ctx.cache.paths[layer.shapeIndex], xf, ctx.cache)
@@ -298,9 +301,11 @@ private fun DrawScope.drawSinglePaint(
         is MascotPaint.SolidStroke -> if (stroke != null) {
             drawPath(path = shapePath, color = color, alpha = alpha, style = stroke)
         }
+
         is MascotPaint.LinearGradientFill -> if (brush != null) {
             drawPath(path = shapePath, brush = brush, alpha = alpha)
         }
+
         is MascotPaint.RadialGradientFill -> if (brush != null) {
             drawRadialFill(shapePath, brush, paint, alpha)
         }
@@ -371,6 +376,7 @@ private fun buildBrush(paint: MascotPaint, palette: AdbMascotPalette): Brush? = 
         start = Offset(paint.startX, paint.startY),
         end = Offset(paint.endX, paint.endY),
     )
+
     is MascotPaint.RadialGradientFill -> {
         val alphaScale = when (paint.role) {
             MascotColorRole.Shadow -> palette.shadowAlphaScale
@@ -386,6 +392,7 @@ private fun buildBrush(paint: MascotPaint, palette: AdbMascotPalette): Brush? = 
             radius = paint.radius.coerceAtLeast(MIN_GRADIENT_RADIUS),
         )
     }
+
     else -> null
 }
 

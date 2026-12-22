@@ -82,14 +82,20 @@ object ShellMascotStateResolver {
         typingExitFinished: Boolean = true,
     ): ShellMascotPhase {
         val engaged = isUserEngaged(input)
-        val analyseShockActive = shouldPlayAnalyseShock(input, currentPhase, wasAnalyseVisible, analyseShockFinished)
+        val analyseShockActive =
+            shouldPlayAnalyseShock(input, currentPhase, wasAnalyseVisible, analyseShockFinished)
         val resultPhase = resultPhaseFor(input.pendingResult)
         return when {
             !hasCompletedIntro && !engaged -> ShellMascotPhase.BrandingIntro
             input.isBusy -> ShellMascotPhase.RunningWork
             resultPhase != null -> resultPhase
             analyseShockActive -> ShellMascotPhase.AnalyseShock
-            else -> resolveTypingOrIdle(input, currentPhase, typingEnterFinished, typingExitFinished)
+            else -> resolveTypingOrIdle(
+                input,
+                currentPhase,
+                typingEnterFinished,
+                typingExitFinished
+            )
         }
     }
 
@@ -112,8 +118,9 @@ object ShellMascotStateResolver {
         currentPhase: ShellMascotPhase,
         typingEnterFinished: Boolean,
         typingExitFinished: Boolean,
-    ): ShellMascotPhase = resolveTypingPhase(input, currentPhase, typingEnterFinished, typingExitFinished)
-        ?: if (input.isDisconnected) ShellMascotPhase.SignalSearching else ShellMascotPhase.IdlePlayground
+    ): ShellMascotPhase =
+        resolveTypingPhase(input, currentPhase, typingEnterFinished, typingExitFinished)
+            ?: if (input.isDisconnected) ShellMascotPhase.SignalSearching else ShellMascotPhase.IdlePlayground
 
     private fun resultPhaseFor(result: ShellMascotResult?): ShellMascotPhase? = when (result) {
         ShellMascotResult.Success -> ShellMascotPhase.SuccessNod
@@ -133,7 +140,11 @@ object ShellMascotStateResolver {
             input.isCommandFieldError -> ShellMascotPhase.ErrorOops
             input.isRiskyCommand || isRiskyCommand(input.commandText) -> ShellMascotPhase.DangerPeek
             !wantsTyping -> resolveBlurredTypingPhase(currentPhase, typingExitFinished)
-            else -> resolveActiveTypingPhase(input.isActivelyTyping, currentPhase, typingEnterFinished)
+            else -> resolveActiveTypingPhase(
+                input.isActivelyTyping,
+                currentPhase,
+                typingEnterFinished
+            )
         }
     }
 
