@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -205,13 +206,15 @@ private fun IconGrid(
         return
     }
 
+    val uniqueIcons = remember(icons) { icons.distinctBy(MaterialIconEntry::name) }
+
     LazyVerticalGrid(
         modifier = modifier,
         columns = GridCells.Adaptive(ICON_CELL_SIZE.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(icons, key = { it.name }) { entry ->
+        items(uniqueIcons, key = { it.name }) { entry ->
             val isSelected = entry.name == selectedIconId
 
             val containerColor = MaterialTheme.colorScheme.run {

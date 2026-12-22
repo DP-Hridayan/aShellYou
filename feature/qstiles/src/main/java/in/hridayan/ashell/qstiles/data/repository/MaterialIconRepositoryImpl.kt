@@ -117,7 +117,7 @@ class MaterialIconRepositoryImpl @Inject constructor(
 
     private companion object {
         const val CACHE_DIR_NAME = "material_icons"
-        const val BITMAPS_DIR_NAME = "bitmaps"
+        const val BITMAPS_DIR_NAME = "bitmaps_v2"
         const val BITMAP_EXTENSION = ".png"
         const val TILE_ICON_SIZE_PX = 96
         const val PNG_QUALITY = 100

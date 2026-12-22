@@ -38,7 +38,7 @@ class MaterialIconBitmapRenderer @Inject constructor() {
     }
 
     companion object {
-        private const val GLYPH_SIZE_RATIO = 0.75f
+        private const val GLYPH_SIZE_RATIO = 1.0f
         private const val HALF_DIVISOR = 2f
     }
 }
