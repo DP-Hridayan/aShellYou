@@ -24,6 +24,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import `in`.hridayan.ashell.core.common.FeatureConfig
 import `in`.hridayan.ashell.core.common.LocalDarkMode
 import `in`.hridayan.ashell.core.common.LocalDialogManager
 import `in`.hridayan.ashell.core.common.LocalPaletteStyle
@@ -189,12 +190,20 @@ fun LookAndFeelScreen(
                     }
                 }
 
-                group(R.string.mascots) {
+                group(R.string.personalization) {
                     clickableItem(SettingsKeys.Mascots) {
                         title(R.string.mascots)
                         description(R.string.des_mascots)
                         icon(R.drawable.ic_smart_toy)
                         onClick { navController.navigate(NavRoutes.MascotsScreen) }
+                    }
+
+                    clickableItem(SettingsKeys.AiChatBubble) {
+                        title(R.string.ai_chat_bubble)
+                        description(R.string.des_ai_chat_bubble)
+                        icon(R.drawable.ic_chat_bubble)
+                        visible { FeatureConfig.isAiEnabled }
+                        onClick { navController.navigate(NavRoutes.AiChatBubbleScreen) }
                     }
                 }
 

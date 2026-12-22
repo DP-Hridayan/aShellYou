@@ -79,6 +79,7 @@ fun rememberSettingsSearchGraph(navController: NavController): SearchGraph {
 
                 lookAndFeelGraph(
                     navController = navController,
+                    aiEnabled = aiEnabled,
                     supportsDynamicColor = supportsDynamicColor,
                     dynamicColorEnabled = dynamicColorEnabled,
                     customSchemeApplied = customSchemeApplied,

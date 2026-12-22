@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.core.common.settings
 import android.os.Environment
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Stable
+import `in`.hridayan.ashell.core.common.domain.model.AiChatBubbleStyle
 import `in`.hridayan.ashell.core.common.domain.model.LogcatBufferSize
 import `in`.hridayan.ashell.core.common.domain.model.LogcatWorkingMode
 import `in`.hridayan.ashell.core.common.domain.model.PortForwardDefaults
@@ -33,6 +34,7 @@ sealed class SettingsKeys<out T>(
 
     data object About : SettingsKeys<Nothing?>("ABOUT", null)
     data object AiCacheClear : SettingsKeys<Nothing?>("AI_CACHE_CLEAR", null)
+    data object AiChatBubble : SettingsKeys<Nothing?>("AI_CHAT_BUBBLE", null)
     data object AiModels : SettingsKeys<Nothing?>("AI_MODELS", null)
     data object AppPermissions : SettingsKeys<Nothing?>("APP_PERMISSIONS", null)
     data object AutoBackupFolder : SettingsKeys<Nothing?>("AUTO_BACKUP_FOLDER", null)
@@ -79,6 +81,7 @@ sealed class SettingsKeys<out T>(
 
     data object AiCacheAutoClear : SettingsKeys<Boolean>("AI_CACHE_AUTO_CLEAR", false)
     data object AiCacheEnabled : SettingsKeys<Boolean>("AI_CACHE_ENABLED", true)
+    data object AiChatBubbleEnabled : SettingsKeys<Boolean>("AI_CHAT_BUBBLE_ENABLED", true)
     data object AiSkillCommandExecution : SettingsKeys<Boolean>("AI_SKILL_COMMAND_EXECUTION", false)
     data object AiSkillDatabase : SettingsKeys<Boolean>("AI_SKILL_DATABASE", true)
     data object AiSkillDeviceDiagnostics :
@@ -245,6 +248,7 @@ sealed class SettingsKeys<out T>(
 
     data object LastAutoBackupCloudError : SettingsKeys<String>("LAST_AUTO_BACKUP_CLOUD_ERROR", "")
 
+    data object AiChatBubbleStyleKey : SettingsKeys<String>("AI_CHAT_BUBBLE_STYLE", AiChatBubbleStyle.DEFAULT.id)
     data object AiCloudProvider : SettingsKeys<String>("AI_CLOUD_PROVIDER", "")
     data object AiThinkingLevel : SettingsKeys<String>("AI_THINKING_LEVEL", "auto")
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import `in`.hridayan.ashell.adbsideload.presentation.viewmodel.SideloadViewModel
+import `in`.hridayan.ashell.core.common.domain.model.AiChatBubbleStyle
 import `in`.hridayan.ashell.core.common.domain.model.FastbootState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbState
 import `in`.hridayan.ashell.core.common.domain.model.internetadb.InternetAdbTransportMode
@@ -53,6 +54,8 @@ fun HomeRoute(
     val settings = LocalSettings.current
     val localAdbWorkingMode = settings[SettingsKeys.LocalAdbWorkingMode]
     val hideA17AdbNotice = settings[SettingsKeys.HideAndroid17AdbNotice]
+    val showAiChatBubble = settings[SettingsKeys.AiChatBubbleEnabled]
+    val aiChatBubbleStyle = AiChatBubbleStyle.fromId(settings[SettingsKeys.AiChatBubbleStyleKey])
     val isLogcatRunning by navDeepLinkViewModel.sessionHolder.isRunning.collectAsState()
     val tunnelStatus by homeViewModel.tunnelStatus.collectAsState()
     val internetAdbState by homeViewModel.internetAdbState.collectAsState()
@@ -68,6 +71,8 @@ fun HomeRoute(
         isUpdateAvailable = isUpdateAvailable,
         showA17AdbNotice = !hideA17AdbNotice,
         isAndroid17OrAbove = LocalNetworkPermission.isRequired,
+        showAiChatBubble = showAiChatBubble,
+        aiChatBubbleStyle = aiChatBubbleStyle,
         onDismissA17AdbNotice = { homeViewModel.dismissAndroid17AdbNotice() },
         portForwardStatus = PortForwardCardStatus(
             runningCount = tunnelStatus.runningCount,

@@ -102,6 +102,7 @@ class SettingsSearchDriftTest {
 
         /** Radio and button group items render without a title, so they are titled only in search. */
         val UNTITLED_UI_ITEMS = setOf(
+            "SettingsKeys.AiChatBubbleStyleKey",
             "SettingsKeys.ThemeMode",
             "SettingsKeys.GithubReleaseType",
             "SettingsKeys.LocalAdbWorkingMode",

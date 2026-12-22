@@ -74,6 +74,9 @@ sealed class NavRoutes {
     object LookAndFeelScreen : NavRoutes()
 
     @Serializable
+    object AiChatBubbleScreen : NavRoutes()
+
+    @Serializable
     object MascotsScreen : NavRoutes()
 
     @Serializable
