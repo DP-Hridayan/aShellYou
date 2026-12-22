@@ -1,15 +1,16 @@
 package `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot
 
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.HoldUsbChargeClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleBreatheClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleLookAroundClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleSleepyNodClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleTerminalTypeClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleWaveHelloClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.IdleWirelessPingClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.TapHappySpinClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.TapRapidDizzyClip
-import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.TapStartleClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.HoldUsbChargeClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleBreatheClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleLookAroundClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleSleepyNodClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleTerminalTypeClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleWaveHelloClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.IdleWirelessPingClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.TapHappySpinClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.TapRapidDizzyClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.core.TapStartleClip
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.MascotSceneData
 
 /**
  * Catalog of all pure-Compose ADB mascot animation clips extracted from AniCraft.

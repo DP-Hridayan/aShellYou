@@ -55,6 +55,7 @@ sealed class SettingsKeys<out T>(
     data object Licenses : SettingsKeys<Nothing?>("LICENSES", null)
     data object LogsAndConfiguration : SettingsKeys<Nothing?>("LOGS_AND_CONFIGURATION", null)
     data object LookAndFeel : SettingsKeys<Nothing?>("LOOK_AND_FEEL", null)
+    data object Mascots : SettingsKeys<Nothing?>("MASCOTS", null)
     data object PortForwarding : SettingsKeys<Nothing?>("PORT_FORWARDING", null)
     data object PortForwardClearRecentHosts :
         SettingsKeys<Nothing?>("PORT_FORWARD_CLEAR_RECENT_HOSTS", null)
@@ -112,6 +113,12 @@ sealed class SettingsKeys<out T>(
         SettingsKeys<Boolean>("IS_CUSTOM_COLOR_SCHEME_DARK_THEMED", false)
 
     data object KeepShizukuHelperAlive : SettingsKeys<Boolean>("KEEP_SHIZUKU_HELPER_ALIVE", false)
+    data object MascotAiEnabled : SettingsKeys<Boolean>("MASCOT_AI_ENABLED", true)
+    data object MascotHeroEnabled : SettingsKeys<Boolean>("MASCOT_HERO_ENABLED", true)
+    data object MascotIdleAnimationsEnabled : SettingsKeys<Boolean>("MASCOT_IDLE_ANIMATIONS_ENABLED", true)
+    data object MascotInteractionsEnabled : SettingsKeys<Boolean>("MASCOT_INTERACTIONS_ENABLED", true)
+    data object MascotsEnabled : SettingsKeys<Boolean>("MASCOTS_ENABLED", true)
+    data object MascotShellEnabled : SettingsKeys<Boolean>("MASCOT_SHELL_ENABLED", true)
     data object MirrorAudioUsb : SettingsKeys<Boolean>("MIRROR_AUDIO_USB", false)
     data object MirrorAudioWifi : SettingsKeys<Boolean>("MIRROR_AUDIO_WIFI", false)
     data object MirrorFullscreenHintShown : SettingsKeys<Boolean>("MIRROR_FULLSCREEN_HINT_SHOWN", false)
@@ -168,6 +175,12 @@ sealed class SettingsKeys<out T>(
 
     data object LogcatMode :
         SettingsKeys<Int>("LOGCAT_WORKING_MODE", LogcatWorkingMode.DEFAULT)
+
+    data object MascotMotionMode :
+        SettingsKeys<Int>(
+            "MASCOT_MOTION_MODE",
+            `in`.hridayan.ashell.core.common.domain.model.MascotMotionMode.FOLLOW_SYSTEM
+        )
 
     data object MirrorBitrateUsb : SettingsKeys<Int>("MIRROR_BITRATE_USB", 0)
     data object MirrorBitrateWifi : SettingsKeys<Int>("MIRROR_BITRATE_WIFI", 0)

@@ -1,16 +1,16 @@
 # Graph Report - aShellYou  (2026-12-22)
 
 ## Corpus Check
-- 2055 files · ~1,197,749 words
+- 2082 files · ~1,267,009 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 17891 nodes · 45491 edges · 609 communities (460 shown, 107 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 3745 edges (avg confidence: 0.84)
+- 18029 nodes · 45903 edges · 585 communities (440 shown, 103 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 3771 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c513b476`
+- Built from commit: `e7aa20ea`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,8 +21,8 @@
 - SettingsKeys
 - Contributing to aShell You
 - FakeShellRepository
-- ShellSideDrawer
-- AdbMascotController
+- Position
+- AdbMascotClip
 - Options
 - ShizukuUserServiceConnector
 - server.c
@@ -38,20 +38,20 @@
 - .parse
 - TunnelTarget
 - ShellViewModel
-- FakeExternalDeviceChannel
+- LanUdpBridge
 - DialogKey
 - UserGeneratedColorSchemeEntity
 - GoogleAuthRepository
-- CustomQuality
+- QualityResolverTest
 - WifiAdbRepositoryImpl
 - HybridTunnelTransport.kt
 - CustomFontEntity
-- WifiAdbRepositoryImpl.kt
-- HandshakeStep
+- NsdServiceInfo
+- ByteArray
 - CreateTileViewModel
 - VersionComparisonTest
 - SkeletonLoadingContent.kt
-- android.os.IBinder
+- ShizukuCommandRunner
 - BaseTileService
 - LogcatViewModel
 - TunnelState
@@ -61,32 +61,32 @@
 - SettingsRepository
 - Result
 - AdbCommand
-- LogcatEmitter
+- EditorChecks.kt
 - androidx.annotation.NonNull
 - Size
 - FastbootDeviceManager
 - LogcatService
 - LogListStateStore
-- SurfaceCapture
+- LogcatEmitter
 - EnableAdbTcpIpUseCase
 - LogLevel
 - FastbootSession
-- InternetAdbRelayHealth
+- AdbSideloadScreen.kt
 - Text
 - StreamStats
-- AiChatViewModel
+- ChatMessageEntity
 - test_adb_parser.c
-- ShellUseCaseModule.kt
+- NavRoutes
 - OtgRepositoryImpl
 - .error
 - InternetAdbSetupViewModel
-- PortForwardModule.kt
+- java.nio.ByteBuffer
 - TileLog
 - SelfPairingService
 - AdbMdnsDiscovery
 - UsbAdbDeviceMonitor
-- NavRoutes
-- .remember
+- CustomCard
+- Shape
 - BackupAndRestoreViewModel
 - BookmarkEntity
 - FakeTransport
@@ -95,84 +95,84 @@
 - LookAndFeelViewModel
 - ControlMessageEncoder
 - WifiAdbDeviceDao
-- EncryptedTunnelMux
+- .remember
 - SideloadRepository
 - scrcpy
-- TextAlign
+- android.os.IBinder
 - PRNGFixes
-- TargetDevice
-- VideoQualitySheet.kt
-- TcpIpAdbRepository
-- interop_software.c
-- BookmarkViewModel
 - CloudNetworkException
-- test_str.c
+- EncryptedTunnelMux
+- AiConnectionStateProvider
+- sc_interop_new
+- BookmarkViewModel
+- InternetAdbException
+- QualitySelection
 - LlmProvider
-- UhidManager
+- MirrorOptions
 - ControlMessage
 - ShizukuCommandRunnerImplTest
 - Color.kt
 - FileBrowserViewModel
 - HostDirectScrcpyBridge.kt
-- CommandPermissionDao
+- ExternalDeviceTransport
 - TileLogDao
-- EncryptedTunnelMuxSupport.kt
+- net.c
 - Terms of Service for aShell You
-- DesktopConnection
+- CommandPermissionDao
 - ShizukuBinderSource
 - FastbootRepositoryImpl
 - LlmMessage
-- LogcatFilterEditorViewModel
-- SettingsViewModel
-- ServerLogSignal
-- ConflictResolution
-- QualitySelection
+- InternetAdbDevice
+- main_scrcpy
+- ShellMascotPhase
+- OutputLine
+- AdbDuplexStream
 - SideloadRepositoryImpl
 - ShizukuGatewayImpl
-- TunnelEditorContent.kt
+- TunnelSpec
 - State
 - AdbConnection
 - AdbMessage
 - KcpArqState
-- TrustedPeerDao
+- VideoRenderer
 - Controller
-- MirrorOptions
+- RemoteFileStat
 - WifiAdbEvent
 - UninstallCommandSpec
-- AudioSource
+- FakeShellChannel
 - AdbMdns
-- LanUdpBridge
+- NewDisplayCapture
 - MirrorStreamer.kt
 - AdbConnection
 - GithubReleaseDto
 - AiTool
 - AppDeeplinkHolder
-- hid_keyboard.c
+- FastbootCommand
 - PasteFilesUseCase
 - common.h
-- AudioCodec
-- InternetAdbInviteCodec
+- InternetAdbRelayHealth
+- InternetAdbInvite
 - input_manager.c
 - GoogleDriveRepositoryImpl
-- AdbDuplexStream
-- overrides/com/genymobile/scrcpy/Server.java
-- OutputLine
+- WifiAdbRepositoryImpl.kt
+- TcpIpAdbRepository
+- ShellProtocolV2Test
 - LogsAndConfigurationViewModel
-- AboutScreen.kt
+- ApiKeyCard.kt
 - ShellProcessBinder
-- AndroidPubkey
+- HomeCardStatusMapperTest
 - CommandExecutor
-- AppNavigation.kt
+- TcpChannel
 - SideloadError
-- GenerateColorSchemeScreen.kt
+- Alignment
 - ControlMessageReader
-- ExternalDeviceState
-- PortsScreen.kt
-- main_scrcpy
+- WifiAdbDeviceChannel.kt
+- FakeSettingsRepository
+- test_str.c
 - SettingsUiEvent
 - SettingsSearchViewModel
 - screen.c
-- StunClient
+- LogSelectionStore
 - SideloadHostSessionTest
 - DeviceMessageParser
 - UpdateResult
@@ -181,27 +181,27 @@
 - LanguagesViewModel
 - SettingsDataStore
 - README.md
-- ExternalDeviceShell
+- RemoteShellCommandsShellTest
 - LogcatSessionHolder
 - AdbReplyReaderTest
 - Privacy Policy for aShell You
-- HomeCardStatusMapperTest
+- withHaptic
 - Builder
-- PaletteStyle
+- FilterEditorContent.kt
 - SideloadStreamer.kt
 - DeviceEndpointType
 - TunnelEditorViewModel
 - .viewModel
-- java.lang.reflect.Method
-- OpenAiRequestMapper.kt
+- Ln
+- LlmToolCall
 - WirelessDebuggingUtils
-- QualityResolverTest
+- CameraCapture
 - TunnelEditorScreen.kt
-- ExternalDeviceTransport
+- ServerLogSignal
 - SideloadPackage
 - test_vector.c
 - ControlMessageReader
-- HomeViewModelTest.kt
+- EncryptedTunnelMuxSupport.kt
 - ShellDirectoryTest
 - AdbMascotCanvas.kt
 - FilterProfileForm
@@ -209,250 +209,250 @@
 - AppSeedColors
 - FlashOperationProgressContent.kt
 - MultiplexedFrame
-- FastbootException
+- UsbFastbootTransport
 - SyncSession
 - PasteFilesUseCaseTest
 - SettingsRepositoryImpl
 - log.h
 - SettingsSearchDriftTest
-- DirectionalSessionKeys
+- SyncBackedDeviceChannel
 - ShizukuUserServiceConnectorTest
-- InternetAdbUiAction
-- CameraCapture
-- WifiAdbViewModel.kt
-- ChatMessageEntity
+- InternetAdbState
+- PortForwardSettingsScreen.kt
+- TunnelRuntime
+- hid_keyboard.c
 - GuideItem
 - ClientMediaReassembler
-- AutoUpdateViewModelTest.kt
-- .getSslContext
+- DownloadState
+- SettingsViewModel
 - MirrorState
-- StunBatchProber.kt
-- FastbootCommandResult
-- FastbootRepository
-- SideloadForegroundSession
+- StunClient
+- FastbootImageFlasher
+- LocalhostAdbBridge
+- SideloadViewModel
 - TileConfig
 - MirrorContent.kt
-- hid_mouse.c
-- ConnectException
+- LogcatFilterRepository
+- TunnelError
 - InternetAdbServices.kt
 - SelfPairingNotificationHelper
 - ClientDirectScrcpyBridge.kt
 - ShizukuExecutor
-- AnalysisContent.kt
+- DangerLevel
 - WifiAdbLanUdpBridge.kt
 - TunnelRunner
 - Host
-- BackupType
-- FakeRemoteFileSystem
+- BackupAndRestoreRepositoryImpl
+- SavedTunnelRepository
 - hid_gamepad.c
 - FastbootImageSource
 - MessageComponent
 - FakeFilterRepository
-- RemoteShellCommandsShellTest
+- PathInfo
 - SettingsRepository
-- InputStream
+- AdbMascotModel.kt
 - cli.c
 - CommandEntity
-- AppScaffold
+- AppNavigation.kt
 - TunnelRunnerTest
 - VideoStreamParser
 - MirrorViewModel
-- UsbChannel
-- Mutex
-- CommandRepository
+- AdbCrypto
+- PipeEndpoint
+- GenerateColorSchemeScreen.kt
 - ShellArgTokenizer
-- AudioTrackOutput
+- ColorPickerBottomSheet.kt
 - CommandExamplesViewModel
-- UpdateBottomSheet.kt
-- ModelTier
+- FrameType
+- LlmModel
 - ClipboardOperation
 - CrashReport
-- CancellationException
+- PmHelperDeployerTest.kt
 - RecordingSettings
 - ReleaseLintBaselinePlugin.kt
-- AdbOutboundFilter
+- AdbStreamPipeliner
 - org.junit.Test
 - LanUdpCipher
 - MaterialIconStyle
-- TcpIpEnvironmentState
+- GenerateColorSchemeViewModel
 - ControlBatch
-- FakeSettingsRepository
+- PortForwardModule.kt
 - ProviderErrorBodyTest
-- OpenAiStreamAccumulator
+- FakeSettingsRepository
 - sc_audio_regulator_push
-- TunnelError
-- AutoUpdateViewModel
-- LibraryItem
+- FakeRemoteFileSystem
+- AutoUpdateViewModelTest.kt
+- LicensesScreen.kt
 - GithubRepoStatsDao
-- SideloadStatus
-- TunnelSpec
+- SideloadOperation
+- ExternalDeviceState
 - LogEntry
 - SelfPairingDiscoveryHandler
 - AudioDriftRegulator
 - ShellStateTest
-- interop_vaapi.c
+- FakeSettingsRepository
 - AdbMdnsResolver
 - LogFilter
 - LogcatBufferSizeTest
 - crowdin_app_progress.py
 - gradlew
 - GetBatteryInfoTool
-- BookmarkRepository
+- TileDatastore
 - PackageInfo
 - LocalNetworkAddress
 - ParseHostInputUseCaseTest
-- FakeCommandRepository
-- LocalhostAdbBridge
+- ForegroundServiceGateTest
+- MascotPlaygroundGround
 - DirectEndpoint
 - PcmRingBuffer
 - sc_control_msg_serialize
-- WifiAdbState
-- PipeEndpoint
-- InternetAdbDevice
-- AdbConnectionManager
+- HostMediaSheddingQueue
+- KeyPair
+- interop_vaapi.c
+- HandshakeStep
 - sc_recorder
 - CmdScreenUiState
 - TextFieldValueSerializer
 - SuggestionType
-- CreateTileScreen.kt
-- strdup
+- AudioTrackOutput
+- VideoStreamParserTest
 - AppIcon.kt
-- Canvas
-- ShizukuCommandRunner
+- FloatingIconsBackground
+- FakeOutputProcess
 - RemoteProcessAdapter
 - OtherDeviceSessionTest.kt
-- FileBrowserEvent
+- PortForwardService
 - LaunchAppPendingIntent.kt
-- RemotePackageUidResolver
+- MuxFlowWindow
 - ShellScreenInputFieldState
 - ShellScreenUiState
 - main.go
-- SideloadOperation
+- SideloadHostSession
 - InternetAdbError
 - LanguageDto.kt
-- FrameType
+- InternetAdbDeviceChannel.kt
 - LicenseDto.kt
 - model/ButtonGroupOptions.kt
 - buildUpdateCompareInfo
 - PortForwardSettingsViewModel
-- MirrorStartupPanel.kt
+- ShellViewModel.kt
 - worker.ts
 - ScrollBottomHapticConnection
-- PmHelperDeployerTest.kt
-- VideoStreamParserTest
-- MediaPacket
-- CommandRepositoryImpl
+- Mutex
+- DispatcherProvider
+- FakeSettingsRepository
+- AdbStream
 - MediaDatagramMessage
 - BookmarkRepositoryImpl
 - CompositionLocals.kt
-- MirrorRepositoryImpl.kt
-- CommandDatabaseModule.kt
+- ExternalDeviceChannel
+- FastbootState
 - SaveProgress
 - Migration
 - SideloadRequestParserTest
 - AudioStreamParser
 - AdbConnectionFlowTest
-- SyncBackedDeviceChannel
-- DispatcherProvider
-- PortForwardService
+- TcpIpEnvironmentState
+- .createRunner
+- PortForwardNotificationContent
 - release.sh script
 - AdbStream
 - AdbMdnsResolverTest
 - .readNextUnit
-- TurnUdpCodec
-- GenerateAiChatResponseUseCaseTest.kt
+- CommandExecutionManager
+- FakeSettingsRepository
 - AuthenticationCallback
-- InternetAdbLoopbackConnector
+- AndroidPubkey
 - InternetAdbConnectionManager
 - FastbootError
 - ShellCommandNormalizerTest
 - GoogleDriveRepository
-- MappedEndpoint
-- AiAnalysisUiState
-- ColorPickerBottomSheet.kt
-- ShizukuServiceState
-- ControlMessageEncoderTest
-- WifiAdbViewModel
+- InternetAdbShellRepository
+- java.io.DataInputStream
+- Canvas
+- AudioDecoderInstance
+- LicensesRepository
+- SyncProtocol
 - ScrcpyServerAssetsPlugin.kt
-- DangerLevel
+- HostTcpIpSettingsCoordinator
 - scrcpy (v5.0.1)
 - .parse
 - SettingsDialogKey
-- ShizukuHelperPolicy
-- Stroke
+- ThinkingLevel
+- SettingsStateImpl
 - codePairStatusFor
 - codePairStatusFor
-- MuxFlowWindow
-- Shape
+- Wavy.kt
+- AppLifecycleObserver
 - ByteAccumulator
-- ShellCommandNormalizer
-- compat.c
+- ShellMascotPlayground.kt
+- CustomThemeDatabase
 - KeyComposition
-- android.view.Surface
-- AdbConnectionService
+- PlatformDecoder
+- ChatSystemPromptBuilder
 - unix/process.c
 - RotatingShape
 - PackageUninstallerMain
 - ControlMessage
 - .execute
-- SavedTunnelDao
+- SavedTunnelMapper.kt
 - OwnDevicePairingGateTest
-- ShizukuModule.kt
+- .detect
 - LogcatWorkingModeTest
 - BackupProvider
 - TcpIpUtils
-- CommandExecutionManager
-- ForegroundServiceGateTest
-- AudioDecoderInstance
-- .detect
-- OtherDeviceTarget.kt
+- AudioPlayer
+- AdbConnectionService
+- ScrcpyFrameHeader
+- PortForwardIntents
+- UsbChannel
 - RemotePathsTest
-- ParseHttpHeadUseCaseTest
+- ColorSchemeSerializer
 - SideloadState
-- MainActivity.kt
-- MorphingPolygonShape.kt
+- MainActivity
+- Expect
 - ServerLogClassifierTest
 - scrcpy/gradlew
 - FakeAdbd
 - ArchitectureTest
 - DeviceActionCatalogTest
-- mouse_capture.c
-- DisplayProperties
-- Host
+- PaletteStyle
+- NotificationTunnelStatus
+- AudioCodecSelector
 - sdl.sh
 - package.json
-- java.io.DataInputStream
-- AiModelConstantsTest
-- InternetAdbException
+- WifiAdbState
+- ProviderCatalogCache
+- ForegroundServiceGate
 - ShizukuRemoteShellProcess
-- AdbStream
+- ScidGenerator
 - SerializationModule.kt
-- OtherDeviceSession
+- CappedLog
 - SerializationModuleTest
-- InternetAdbShellRepository
-- CustomSearchBar
+- .emit
+- CommandExamplesScreen.kt
 - SyncProtocolException
-- PackageRepositoryImpl
+- QrBitmapGenerator
 - java.io.ByteArrayOutputStream
-- AutoBackupWorker.kt
+- BackupType
 - AppLoggerTest
-- egl.c
+- FileIconMapper
 - EncryptionHelper
 - OpenAiArguments.kt
-- SortType
+- AppFontViewModel.kt
 - LogLevelPolicy
-- DocPreviews.kt
-- SyncTransport
+- Size.java
+- InputStream
 - VerticalScrollbar
-- FastbootCommand
-- TonalSchemeFactory.kt
+- Callback
+- Command
 - WirelessDebuggingSettingsRouteTest
-- AdbSideloadScreen.kt
+- FlashPartitionBottomSheet.kt
 - AnalysisStatus
 - LowLatencyWifiLock
 - build_macos.sh
 - ControlProtocolException
-- interop_d3d11va.c
+- ImportCustomFontUseCase.kt
 - adb_linux.sh
 - adb_macos.sh
 - adb_windows.sh
@@ -464,129 +464,105 @@
 - build_without_gradle.sh
 - build-wrapper.sh
 - A17CompatShellScriptTest
-- LogcatParserTest
+- ValidateFontFileUseCase
 - GitHubContributor
-- NotificationChannelManager
+- LocalNetworkPermission
 - WireEncoding
 - ChangelogViewModel
 - test_vecdeque.c
-- sc_interop_new
+- .invoke
 - AdbConnectionFlowTest
-- AdbMascotModel.kt
+- MascotColorRole
 - PortForwardDefaults
-- appTypography
+- FontOption
 - SaveProgress
 - PcmFade
-- CustomCard
+- LabelText
 - LocalNetworkAddressTest
 - 4. Screen Mirroring & Remote Input Control
 - PortForwardIntents
-- BulkWriter
+- BinarySearch
 - 5. Network Features, Port Forwarding & Local Security
-- interop_videotoolbox.c
-- SideloadRequest
+- ScriptedTransfer
+- .failure
 - AudioCodecFormatBuilderTest
-- AudioPlayer
+- OtgCommandExecutor
 - 3. AI Assistant & Autonomous Tool Execution
-- .emit
+- WifiAdbDevice
 - BookmarkBackupProvider.kt
 - LocalNetworkPermission
 - PmHelperAssetsPlugin.kt
 - scrcpyserver/build.gradle.kts
 - AndroidComposeConventionPlugin
-- Wavy.kt
+- compat.c
 - AndroidFeatureConventionPlugin
 - AndroidHiltConventionPlugin
 - AndroidLibraryConventionPlugin
 - AndroidRoomConventionPlugin
 - ConventionExtensions.kt
-- FakeSettingsRepository
+- DraggableScrollThumb
 - hwdec.c
 - 4. Screen Mirroring & Remote Input Control
 - Q: Can libadb and adblib be unified in aShellYou, should it use TDD, and how to test on Android 17 emulator?
-- ConfigureSaveDirectoryDialog.kt
-- VideoCodec
-- DatagramSocket
+- appTypography
+- .buildFormat
+- PortForwardBackupProvider.kt
 - FileBrowserViewModelPasteTest
-- SyncProtocol
-- withHaptic
-- .invoke
-- ChatSystemPromptBuilder
+- ShellUserService
+- AudioPullStatus
+- ParseHttpHeadUseCaseTest
 - SpinningGearsLottie.kt
 - HostSessionController
 - ButtonGroupOptionsProvider.kt
-- HostTcpIpSettingsCoordinator
-- ShizukuPermissionHandler
-- ShellCommandExecutor
+- BulkWriter
+- ShellCommandNormalizer
+- ShellDirectory
 - BouncyDotsLoadingIndicator.kt
 - StunCodecTest
 - AppIconStackTest
-- PlatformDecoder
-- TileBackupProvider.kt
+- AiModelConstantsTest
 - 1. Nature of the Application & Assumption of Risk
-- ObserveShellPackagesUseCase.kt
-- VideoRenderer
-- FastbootScreen.kt
-- ScriptedChannel
-- runQuietly
-- DiscoveryListener
-- discoveryModeFor
+- WifiAdbCommandExecutor
+- DualStackInterleavedDns.kt
+- AudioStreamParserTest
+- AdbConnectionManager
+- TurnUdpSession
+- ShizukuHelperPolicy
+- FakeSettingsRepository
 - Cloudflare Worker Relay (Free Plan, No Credit Card)
-- ForegroundServiceGate
-- AnimatedSnackBar
+- AdbStreamTest
 - Self-Hosted Go Relay (Oracle Always Free / VPS)
-- AndroidAppLogger
+- discoveryModeFor
 - github.com/hridayan/ashell-internet-adb-relay
-- BiometricError
-- ValidateFontFileUseCase
+- FileUtils.kt
+- ScriptedChannel
 - ClosableSink
-- LanUdpAuth
-- HostTcpIpHelper
-- CheckUpdateUseCase
-- MdnsDiscoveryCallback
-- ReconnectListener
-- ScrcpyFrameHeader
+- OtgRepository
+- ResponseStatus
+- InternetAdbCommandExecutor
+- LogSelectionController
+- ControlMessage
+- FakeProcess
+- overrides/com/genymobile/scrcpy/video/ScreenCapture.java
+- NotificationChannelManager
+- InternetAdbDeeplinkHolder
+- test_vecdeque.c
+- ShellMode
 - LocalAdbTcpIpDialogAction
 - PresetColorSchemesTest
-- LogSelectionController
-- PairingDiscoveryMode
-- ControlMessage
-- MdnsDiscoveryCallback
-- FakeProcess
-- Command
-- java.net.Socket
+- runQuietly
+- CheckUpdateUseCase
+- BaseShellScreen.kt
 - Expect
-- QrBitmapGenerator
-- FlashCancellationTest
-- ScidGenerator
-- OperationStatus
-- Level
-- AppFontViewModel.kt
-- test_vecdeque.c
-- .testFindHighestTrue
-- AdbStreamTest
-- Expect
-- LabelText
-- ShellViewModel.kt
-- Shape.kt
-- Level
-- AdbFileBrowserConnectionMode
-- AdbMascotModelTest
-- GithubDataViewModel.kt
-- TcpIpConnectionListener
-- ServiceInfoCallback
-- LibadbDuplexStream
-- CodePairingStage
-- LocalNetworkPermission
-- DualStackInterleavedDns.kt
-- TcpIpEnableUiState
-- RemoteLogcat.kt
+- java.lang.reflect.Method
+- PortForwardDefaults
 - .testUtf8Truncate
+- TcpIpConnectionListener
 
 ## God Nodes (most connected - your core abstractions)
-1. `SettingsKeys` - 422 edges
+1. `SettingsKeys` - 434 edges
 2. `withHaptic()` - 411 edges
-3. `Text` - 378 edges
+3. `Text` - 381 edges
 4. `Result` - 307 edges
 5. `AutoResizeableText()` - 289 edges
 6. `CustomCard()` - 189 edges
@@ -610,63 +586,63 @@
 ## Import Cycles
 - None detected.
 
-## Communities (609 total, 107 thin omitted)
+## Communities (585 total, 103 thin omitted)
 
 ### Community 0 - "R"
-Cohesion: 0.03
-Nodes (132): Modifier, LegalDocsUpdateDialog(), Modifier, Painter, OutlinedIconButtonWithText(), Arrangement, Modifier, OverflowButtonGroup() (+124 more)
+Cohesion: 0.04
+Nodes (138): DeviceUtils, Arrangement, Modifier, OverflowButtonGroup(), ActiveProviderDialog(), ProviderOptionCard(), ProviderSelectionError(), ApiKeyRequiredDialog() (+130 more)
 
 ### Community 1 - "AnalysisResult"
 Cohesion: 0.03
-Nodes (26): AiAnalysisRepository, AiAnalysisRepository, AnalysisResult, AiAnalysisRepository, CloudAnalysisRepository, AnalyzeCommandUseCase, AnalyzeCommandWithCloudUseCase, AutocompleteUseCase (+18 more)
+Nodes (31): AiAnalysisRepository, AnalysisResult, AiAnalysisRepository, CloudAnalysisRepository, AnalyzeCommandUseCase, AnalyzeCommandWithCloudUseCase, AutocompleteUseCase, GetCachedAnalysisUseCase (+23 more)
 
 ### Community 2 - "FakeSettingsRepository"
-Cohesion: 0.07
-Nodes (19): DeleteApiKeyUseCase, GetActiveLlmProviderUseCase, Flow, ActiveProviderKeyStatus, Allowed, Flow, NoKeyFor, NoProviderSelected (+11 more)
+Cohesion: 0.08
+Nodes (14): DeleteApiKeyUseCase, GetActiveLlmProviderUseCase, Flow, RequireActiveProviderKeyUseCase, SaveApiKeyUseCase, SetActiveLlmProviderUseCase, ActiveLlmProviderUseCaseTest, ApiKeyAdoptionUseCaseTest (+6 more)
 
 ### Community 3 - "SettingsKeys"
 Cohesion: 0.01
-Nodes (152): About, AiCacheAutoClear, AiCacheClear, AiCacheDays, AiCacheEnabled, AiCloudProvider, AiModels, AiSkillCommandExecution (+144 more)
+Nodes (154): About, AiCacheAutoClear, AiCacheClear, AiCacheDays, AiCacheEnabled, AiCloudProvider, AiModels, AiSkillCommandExecution (+146 more)
 
 ### Community 4 - "Contributing to aShell You"
 Cohesion: 0.06
 Nodes (33): 1. Correction, 2. Warning, 3. Temporary Ban, 4. Permanent Ban, Attribution, Contributor Covenant Code of Conduct, Enforcement, Enforcement Guidelines (+25 more)
 
 ### Community 5 - "FakeShellRepository"
-Cohesion: 0.08
-Nodes (12): LogcatWorkingMode, LogcatPreflightResult, Ready, RootUnavailable, ShizukuPermissionDenied, ShizukuUnavailable, WirelessNotConnected, CheckLogcatPreflightUseCase (+4 more)
-
-### Community 6 - "ShellSideDrawer"
-Cohesion: 0.20
-Nodes (15): ConnectedDeviceDrawerCard(), Modifier, ActionCardGroup(), ActionIcon(), DrawerActionItem, Modifier, labelResId(), ShellSideDrawer() (+7 more)
-
-### Community 7 - "AdbMascotController"
 Cohesion: 0.10
-Nodes (14): AdbMascotClip, HoldUsbCharge, IdleBreathe, IdleLookAround, IdleSleepyNod, IdleTerminalType, IdleWaveHello, IdleWirelessPing (+6 more)
+Nodes (11): LogcatPreflightResult, Ready, RootUnavailable, ShizukuPermissionDenied, ShizukuUnavailable, WirelessNotConnected, CheckLogcatPreflightUseCase, CheckLogcatPreflightUseCaseTest (+3 more)
+
+### Community 6 - "Position"
+Cohesion: 0.09
+Nodes (8): Pointer, PointerCoords, PointerProperties, PointersState, Override, Point, Override, Position
+
+### Community 7 - "AdbMascotClip"
+Cohesion: 0.09
+Nodes (18): AdbMascotClip, HoldUsbCharge, IdleBreathe, IdleLookAround, IdleSleepyNod, IdleTerminalType, IdleWaveHello, IdleWirelessPing (+10 more)
 
 ### Community 8 - "Options"
 Cohesion: 0.01
-Nodes (34): Level, Rect, SuppressWarnings, Options, NewDisplay, fromRotation(), getByName(), Lock (+26 more)
+Nodes (54): Level, Rect, SuppressWarnings, Options, AudioCodec, AAC, FLAC, OPUS (+46 more)
 
 ### Community 9 - "ShizukuUserServiceConnector"
 Cohesion: 0.08
 Nodes (15): ModelFallbackExecutorTest, CompletableDeferred, IBinder, IShellUserService, Job, StateFlow, ShizukuUserServiceConnector, BinderDied (+7 more)
 
 ### Community 10 - "server.c"
-Cohesion: 0.04
-Nodes (107): sc_raw_socket, argv_to_string(), sc_pid, sc_pipe, sc_adb_device_get_type(), process_check_success_internal(), process_check_success_intr(), sc_adb_accept_device() (+99 more)
+Cohesion: 0.05
+Nodes (80): SDL_PixelFormat, argv_to_string(), sc_pid, sc_pipe, sc_adb_device_get_type(), process_check_success_internal(), process_check_success_intr(), sc_adb_accept_device() (+72 more)
 
 ### Community 11 - "VideoSize"
-Cohesion: 0.08
-Nodes (9): VideoSize, Mode, TargetProbeParser, EncoderFallback, VideoCodec, VideoScaling, TargetProbeParserTest, EncoderFallbackTest (+1 more)
+Cohesion: 0.05
+Nodes (19): Display, ViewerProfileReader, AudioCodec, AAC, FLAC, OPUS, RAW, VideoSize (+11 more)
 
 ### Community 12 - "sc_mutex_lock"
-Cohesion: 0.03
-Nodes (151): AVStream, sc_runnable_fn, sc_thread_id, SDL_ThreadPriority, sc_audio_regulator_pull(), sc_tick, sc_clock_init(), sc_clock_to_system_time() (+143 more)
+Cohesion: 0.04
+Nodes (138): AVStream, sc_runnable_fn, sc_thread_id, SDL_ThreadPriority, sc_audio_regulator_pull(), run_controller(), sc_controller_resize_display(), sc_controller_stop() (+130 more)
 
 ### Community 13 - "LogcatScreen.kt"
 Cohesion: 0.07
-Nodes (48): LogcatFilterProfilesBottomSheet(), NoFilterProfiles(), ProfileList(), SheetHeader(), DetailRow(), Modifier, LogEntryDetailBottomSheet(), FilterProfileRow() (+40 more)
+Nodes (42): LogcatFilterProfilesBottomSheet(), NoFilterProfiles(), ProfileList(), SheetHeader(), DetailRow(), Modifier, LogEntryDetailBottomSheet(), DeleteFilterProfileDialog() (+34 more)
 
 ### Community 14 - "AbsAdbConnectionManager"
 Cohesion: 0.10
@@ -674,67 +650,67 @@ Nodes (9): android.content.Context, androidx.annotation.CallSuper, androidx.anno
 
 ### Community 15 - "PairingConnectionCtx"
 Cohesion: 0.09
-Nodes (15): androidx.annotation.Nullable, io.github.muntashirakon.crypto.spake2.Spake2Context, javax.security.auth.Destroyable, Override, PairingAuthCtx, DataInputStream, DataOutputStream, Override (+7 more)
+Nodes (16): androidx.annotation.Nullable, androidx.annotation.VisibleForTesting, io.github.muntashirakon.crypto.spake2.Spake2Context, javax.security.auth.Destroyable, Override, PairingAuthCtx, DataInputStream, DataOutputStream (+8 more)
 
 ### Community 17 - "SystemPackageUninstaller.java"
 Cohesion: 0.08
 Nodes (18): android.content.Intent, android.content.IntentSender, android.content.pm.PackageInfo, android.content.pm.VersionedPackage, android.os.Binder, CallbackResult, VersionedPackage, SystemPackageUninstaller (+10 more)
 
 ### Community 18 - "ResumePoint"
-Cohesion: 0.13
-Nodes (10): ResumePoint, Flow, ObserveLogsUseCase, dropResumeOverlap(), Flow, withoutId(), ResumePointTracker, entry() (+2 more)
+Cohesion: 0.14
+Nodes (7): ResumePoint, Flow, ObserveLogsUseCase, ResumePointTracker, entry(), ResumeOverlapTest, ResumePointTrackerTest
 
 ### Community 19 - "FontFamily"
 Cohesion: 0.09
 Nodes (41): AppFont, AMATIC_SC, CABIN, CAVEAT, COMFORTAA, CRIMSON_PRO, DANCING_SCRIPT, EB_GARAMOND (+33 more)
 
 ### Community 21 - "TunnelTarget"
-Cohesion: 0.07
-Nodes (22): DeviceChannels, Flow, StateFlow, DeviceTargetConnector, T, Socket, TunnelTesterImpl, bindConnectedDevices() (+14 more)
+Cohesion: 0.06
+Nodes (27): DeviceChannels, Flow, StateFlow, DeviceTargetConnector, T, NetworkTargetConnector, RoutingTargetConnector, TargetConnector (+19 more)
 
 ### Community 22 - "ShellViewModel"
 Cohesion: 0.08
 Nodes (5): CommandResult, Flow, MutableStateFlow, TextFieldValue, ShellViewModel
 
-### Community 23 - "FakeExternalDeviceChannel"
-Cohesion: 0.11
-Nodes (8): ScrcpySocketConnectorTest, ClosedStream, FakeExternalDeviceChannel, ByteArray, CoroutineDispatcher, StateFlow, TestDispatcher, ScrcpyServerDeployerTest
+### Community 23 - "LanUdpBridge"
+Cohesion: 0.04
+Nodes (27): android.net.LocalSocket, java.io.DataOutputStream, java.io.InputStream, java.net.DatagramSocket, java.net.ServerSocket, java.net.Socket, java.net.SocketAddress, javax.crypto.Mac (+19 more)
 
 ### Community 24 - "DialogKey"
 Cohesion: 0.07
 Nodes (26): DialogKey, DialogViewModel, ViewModel, AiDialogKey, ActiveProvider, CacheClearConfirmation, CacheDays, CommandExamplesDialogKey (+18 more)
 
 ### Community 25 - "UserGeneratedColorSchemeEntity"
-Cohesion: 0.06
-Nodes (17): CustomColorSchemeDao, Flow, CustomThemeDatabase, RoomDatabase, toEntity(), toPayload(), UserGeneratedColorSchemeEntity, ColorSchemeSerializer (+9 more)
+Cohesion: 0.14
+Nodes (6): CustomColorSchemeDao, Flow, toEntity(), toPayload(), UserGeneratedColorSchemeEntity, FakeCustomColorSchemeDao
 
 ### Community 26 - "GoogleAuthRepository"
 Cohesion: 0.10
 Nodes (14): FdroidRepositoryModule, FdroidGoogleAuthRepositoryImpl, Context, StateFlow, GithubRepositoryModule, GoogleAuthRepositoryImpl, Context, StateFlow (+6 more)
 
-### Community 27 - "CustomQuality"
-Cohesion: 0.08
-Nodes (27): Bounds, QualitySettingsMapper, StoredQuality, Auto, BitrateChoice, Custom, CustomQuality, Fixed (+19 more)
+### Community 27 - "QualityResolverTest"
+Cohesion: 0.10
+Nodes (17): Bounds, CustomQuality, DecoderCapability, BitRate, bitRateCapBps(), bitsPerPixel(), Bounds, capToEncoder() (+9 more)
 
 ### Community 28 - "WifiAdbRepositoryImpl"
-Cohesion: 0.04
-Nodes (22): WifiAdbDevice, ConnectionListener, AdbStream, ByteArray, ConnectionListener, Flow, InetAddress, MdnsDiscoveryCallback (+14 more)
+Cohesion: 0.05
+Nodes (16): ConnectionListener, AdbStream, ByteArray, Flow, MdnsDiscoveryCallback, NsdManager, PairingListener, MdnsDiscoveryCallback (+8 more)
 
 ### Community 29 - "HybridTunnelTransport.kt"
 Cohesion: 0.04
-Nodes (66): AndroidDeviceIdentityStore, CoroutineDispatcher, SharedPreferences, ClientAuthSpec, InviteToken, JpakePin, TrustedPeer, DeviceIdentity (+58 more)
+Nodes (66): ClientAuthSpec, InviteToken, JpakePin, TrustedPeer, DeviceIdentity, handleAcceptedPeer(), handleRejectedPeer(), `in` (+58 more)
 
 ### Community 30 - "CustomFontEntity"
-Cohesion: 0.08
-Nodes (20): CustomFontDao, Flow, CustomFontDatabase, RoomDatabase, CustomFontRepositoryImpl, Flow, CustomFontDatabaseModule, Callback (+12 more)
+Cohesion: 0.11
+Nodes (12): CustomFontDao, Flow, CustomFontDatabase, RoomDatabase, CustomFontRepositoryImpl, Flow, CustomFontDatabaseModule, Context (+4 more)
 
-### Community 31 - "WifiAdbRepositoryImpl.kt"
+### Community 31 - "NsdServiceInfo"
 Cohesion: 0.04
-Nodes (24): extractNsdHostIp(), Bitmap, DiscoveryListener, Job, NsdManager, NsdServiceInfo, ScheduledFuture, WifiManager (+16 more)
+Nodes (22): extractNsdHostIp(), ConnectionListener, DiscoveryListener, NsdServiceInfo, ReconnectListener, WifiManager, ReconnectListener, DiscoveryListener (+14 more)
 
-### Community 32 - "HandshakeStep"
-Cohesion: 0.06
-Nodes (42): HandshakeStep, HandshakeWire, JpakeChallenge, JpakeConfirm, JpakeInit, JpakeR1Wire, JpakeR2Wire, JpakeResponse (+34 more)
+### Community 32 - "ByteArray"
+Cohesion: 0.12
+Nodes (24): HandshakeWire, JpakeChallenge, JpakeConfirm, JpakeInit, JpakeR1Wire, JpakeR2Wire, JpakeResponse, TokenOrTrustedChallenge (+16 more)
 
 ### Community 33 - "CreateTileViewModel"
 Cohesion: 0.09
@@ -744,9 +720,9 @@ Nodes (9): MaterialIconEntry, CodepointsParser, TileCommandKeywordProcessor, Cre
 Cohesion: 0.67
 Nodes (5): Brush, Modifier, ShimmerBox(), ShimmerCard(), SkeletonLoadingContent()
 
-### Community 36 - "android.os.IBinder"
-Cohesion: 0.08
-Nodes (11): android.graphics.Rect, android.os.IBinder, OpenGLRunner, Override, ScreenCapture, Rect, OpenGLRunner, Override (+3 more)
+### Community 36 - "ShizukuCommandRunner"
+Cohesion: 0.09
+Nodes (17): IShellUserService, StateFlow, ProcessRequest, ShizukuCommandRunnerImpl, ShizukuA17Fallback, StateFlow, ShizukuCommandRunner, ShizukuUninstallOutcome (+9 more)
 
 ### Community 37 - "BaseTileService"
 Cohesion: 0.08
@@ -757,8 +733,8 @@ Cohesion: 0.07
 Nodes (15): CopyLogs, CopyTooLarge, ExportFailed, LogcatUiEvent, LogsSaved, PickSaveLocation, ShareLogs, LogcatTab (+7 more)
 
 ### Community 39 - "TunnelState"
-Cohesion: 0.10
-Nodes (17): Active, Failed, Ready, Starting, TunnelState, Waiting, WaitReason, Device (+9 more)
+Cohesion: 0.09
+Nodes (41): AppSwitch(), Modifier, TunnelEvent, Active, Failed, Ready, Starting, TunnelState (+33 more)
 
 ### Community 40 - "FakeShizukuGateway"
 Cohesion: 0.07
@@ -769,32 +745,32 @@ Cohesion: 0.05
 Nodes (34): AsymmetricCipherKeyPair, AdbCertificateFactory, Certificate, PrivateKey, EphemeralKeyExchange, IdentityKeys, ByteArray, HmacScratch (+26 more)
 
 ### Community 42 - "FastbootViewModel"
-Cohesion: 0.08
-Nodes (17): Connected, Connecting, DeviceFound, Disconnected, Error, FastbootState, Idle, PermissionDenied (+9 more)
+Cohesion: 0.07
+Nodes (16): FastbootCommandResult, FastbootDeviceInfo, FlashOperation, RebootMode, BOOTLOADER, FASTBOOTD, NORMAL, RECOVERY (+8 more)
 
 ### Community 43 - "SettingsRepository"
 Cohesion: 0.05
 Nodes (13): ExecuteCommandToolTest, CommandPermissionRepository, OtgRepository, SettingsRepository, AdbConnection, CommandPermissionRepository, Flow, OtgRepository (+5 more)
 
 ### Community 44 - "Result"
-Cohesion: 0.04
-Nodes (27): ByteArray, toDomain(), Flow, T, SavedTunnelRepositoryImpl, bindSavedTunnelRepository(), RecentHost, Flow (+19 more)
+Cohesion: 0.06
+Nodes (17): ByteArray, Result, ScriptedChannel, DownloadTarget, FileBrowserRepositoryImpl, ContentResolver, Flow, Uri (+9 more)
 
 ### Community 45 - "AdbCommand"
-Cohesion: 0.08
-Nodes (27): AdbCommandFeedback, StringLookup, Context, StringLookup, InternetAdbHostExecutor, Flow, resLine(), serialOrPeerId() (+19 more)
+Cohesion: 0.07
+Nodes (35): AdbCommandFeedback, StringLookup, Context, StringLookup, AdbCommand, Connect, Devices, DeviceService (+27 more)
 
-### Community 46 - "LogcatEmitter"
-Cohesion: 0.06
-Nodes (19): InternetAdbLogcatEmitter, Flow, Flow, OtgLogcatEmitter, Flow, RootLogcatEmitter, Flow, ShizukuLogcatEmitter (+11 more)
+### Community 46 - "EditorChecks.kt"
+Cohesion: 0.36
+Nodes (9): CardColors, Color, LocalNetworkPermissionCard(), NoticeCard(), OutcomeLine(), reachableText(), StartErrorCard(), TestCard() (+1 more)
 
 ### Community 47 - "androidx.annotation.NonNull"
-Cohesion: 0.14
-Nodes (10): androidx.annotation.IntDef, androidx.annotation.NonNull, java.lang.annotation.Retention, AdbProtocol, AuthType, Command, Override, LocalServices (+2 more)
+Cohesion: 0.18
+Nodes (9): androidx.annotation.IntDef, androidx.annotation.NonNull, java.lang.annotation.Retention, AdbProtocol, AuthType, Command, LocalServices, Services (+1 more)
 
 ### Community 48 - "Size"
-Cohesion: 0.04
-Nodes (24): Surface, SurfaceTexture, PositionMapper, Callback, DisplayResizeDebouncer, Override, Point, Override (+16 more)
+Cohesion: 0.06
+Nodes (12): Surface, SurfaceTexture, DisplayInfo, Override, Size, Surface, SurfaceTexture, AffineMatrix (+4 more)
 
 ### Community 49 - "FastbootDeviceManager"
 Cohesion: 0.13
@@ -808,61 +784,61 @@ Nodes (8): Context, IBinder, Intent, Job, Service, SettingsRepository, LogcatSer
 Cohesion: 0.21
 Nodes (4): LogListStateStore, entry(), ids(), LogListStateStoreTest
 
-### Community 52 - "SurfaceCapture"
+### Community 52 - "LogcatEmitter"
 Cohesion: 0.06
-Nodes (3): CaptureControl, SurfaceCapture, SurfaceCapture
+Nodes (18): InternetAdbLogcatEmitter, Flow, Flow, OtgLogcatEmitter, Flow, RootLogcatEmitter, Flow, ShizukuLogcatEmitter (+10 more)
 
 ### Community 53 - "EnableAdbTcpIpUseCase"
-Cohesion: 0.08
-Nodes (16): AdbTcpIpGatewayImpl, tcpIpOutcomeOf(), NotConnected, Opened, reachablePort(), Refused, TcpIpEnableResult, Unverified (+8 more)
+Cohesion: 0.09
+Nodes (14): AdbTcpIpGatewayImpl, NotConnected, Opened, reachablePort(), Refused, TcpIpEnableResult, Unverified, Accepted (+6 more)
 
 ### Community 54 - "LogLevel"
-Cohesion: 0.08
-Nodes (24): LogLevel, DEBUG, ERROR, FATAL, INFO, SILENT, UNKNOWN, VERBOSE (+16 more)
+Cohesion: 0.06
+Nodes (22): LogLevel, DEBUG, ERROR, FATAL, INFO, SILENT, UNKNOWN, VERBOSE (+14 more)
 
 ### Community 55 - "FastbootSession"
-Cohesion: 0.13
-Nodes (15): FastbootResponse, ResponseStatus, DATA, FAIL, INFO, OKAY, Accepted, CollectedResponse (+7 more)
+Cohesion: 0.11
+Nodes (17): FastbootDataSource, FastbootException, Exception, FastbootResponse, Accepted, CollectedResponse, DownloadReady, FastbootSession (+9 more)
 
-### Community 56 - "InternetAdbRelayHealth"
-Cohesion: 0.08
-Nodes (30): InternetAdbRelayHealth, AppLogger, NoOpAppLogger, DefaultClientWebSocketSession, appendSessionHint(), drainChannelKeeping(), AppLogger, Channel (+22 more)
+### Community 56 - "AdbSideloadScreen.kt"
+Cohesion: 0.10
+Nodes (33): TopAppBarScrollBehavior, TopAppBarLarge(), BackButton(), Modifier, ConnectionIcon(), ConnectionInfo(), Modifier, SideloadDeviceCard() (+25 more)
 
 ### Community 57 - "Text"
-Cohesion: 0.05
-Nodes (100): Connected, Connecting, Disconnected, Failed, HostConnected, HostingWaiting, Idle, InternetAdbState (+92 more)
+Cohesion: 0.03
+Nodes (147): AnimationSpec, ButtonGroupItem(), Modifier, MutableInteractionSource, IconWithTextCard(), CardColors, CardElevation, Modifier (+139 more)
 
 ### Community 58 - "StreamStats"
 Cohesion: 0.08
 Nodes (8): StreamStats, AdaptiveBitrateController, BaselineRttTracker, ManualLinkStruggleDetector, StruggleDetector, AdaptiveBitrateControllerTest, ManualLinkStruggleDetectorTest, StruggleDetectorTest
 
-### Community 59 - "AiChatViewModel"
-Cohesion: 0.06
-Nodes (12): GetAiThinkingLevelUseCase, Flow, SetAiThinkingLevelUseCase, AiThinkingLevelUseCaseTest, ChatSessionManager, ChatSession, GenerateAiChatResponseUseCase, RunningTaskUiModel (+4 more)
+### Community 59 - "ChatMessageEntity"
+Cohesion: 0.03
+Nodes (41): RoomDatabase, ChatDao, Flow, ChatMessageEntity, ChatSessionEntity, ChatRepositoryImpl, Flow, StateFlow (+33 more)
 
 ### Community 60 - "test_adb_parser.c"
-Cohesion: 0.14
-Nodes (30): sc_adb_device_destroy(), sc_adb_device_move(), sc_adb_devices_destroy(), is_device_state(), locate_last_token(), rstrip_len(), sc_adb_parse_device(), sc_adb_parse_device_ip() (+22 more)
+Cohesion: 0.15
+Nodes (29): sc_adb_device_destroy(), sc_adb_device_move(), sc_adb_devices_destroy(), is_device_state(), locate_last_token(), rstrip_len(), sc_adb_parse_device(), sc_adb_parse_device_ip() (+21 more)
 
-### Community 61 - "ShellUseCaseModule.kt"
-Cohesion: 0.14
-Nodes (5): DateTimeUtils, Context, ShellUseCaseModule, ExtractLastCommandOutputUseCase, GetSaveOutputFileNameUseCase
+### Community 61 - "NavRoutes"
+Cohesion: 0.03
+Nodes (114): FeatureConfig, AboutScreen, AdbSideloadScreen, AiChatScreen, AiModelsScreen, AutoUpdateScreen, BackupAndRestoreScreen, BackupSchedulerScreen (+106 more)
 
 ### Community 62 - "OtgRepositoryImpl"
 Cohesion: 0.10
 Nodes (11): AdbConnection, AdbStream, ByteArray, Flow, Intent, Job, OtgRepository, UsbDevice (+3 more)
 
 ### Community 63 - ".error"
-Cohesion: 0.04
-Nodes (23): DefaultTask, DirectoryProperty, PackageDexOnlyJarTask, BuiltArtifactsLoader, CopyFontToInternalStorageUseCase, Uri, AppLogger, AppLogger (+15 more)
+Cohesion: 0.05
+Nodes (20): DefaultTask, DirectoryProperty, PackageDexOnlyJarTask, BuiltArtifactsLoader, CopyFontToInternalStorageUseCase, Uri, DisconnectedOtgRepository, DisconnectedWifiAdbRepository (+12 more)
 
 ### Community 64 - "InternetAdbSetupViewModel"
-Cohesion: 0.07
-Nodes (10): InternetAdbSetupViewModel, FakeHostTcpIpController, FakeInternetAdbRepository, FakeSettingsRepo, FakeTrustedPeerRepo, InternetAdbSetupViewModelTest, CompletableDeferred, Flow (+2 more)
+Cohesion: 0.09
+Nodes (12): InternetAdbSetupViewModel, StateFlow, ViewModel, FakeHostTcpIpController, FakeInternetAdbRepository, FakeSettingsRepo, FakeTrustedPeerRepo, InternetAdbSetupViewModelTest (+4 more)
 
-### Community 65 - "PortForwardModule.kt"
-Cohesion: 0.05
-Nodes (29): DeviceTunnelControl, Network, NetworkCallback, DeviceTunnelControlImpl, RoutingTargetConnector, TargetConnector, ConnectivityNetworkMonitor, DefaultNetworkCallback (+21 more)
+### Community 65 - "java.nio.ByteBuffer"
+Cohesion: 0.06
+Nodes (25): android.os.MessageQueue, android.util.ArrayMap, java.io.FileDescriptor, java.nio.ByteBuffer, BufferInfo, Streamer, findByName(), getId() (+17 more)
 
 ### Community 66 - "TileLog"
 Cohesion: 0.09
@@ -873,35 +849,35 @@ Cohesion: 0.16
 Nodes (8): Context, IBinder, Intent, PairingListener, Service, SelfPairingService, PairingListener, SelfPairingServiceEntryPoint
 
 ### Community 68 - "AdbMdnsDiscovery"
-Cohesion: 0.21
-Nodes (6): AdbMdnsDiscovery, extractIpAddress(), hasExtendedNsdSupport(), NsdManager, NsdServiceInfo, ResolveListener
+Cohesion: 0.11
+Nodes (10): AdbFoundCallback, AdbMdnsDiscovery, ServiceInfoCallback, DiscoveryListener, extractIpAddress(), hasExtendedNsdSupport(), invokeCallback(), NsdManager (+2 more)
 
 ### Community 69 - "UsbAdbDeviceMonitor"
 Cohesion: 0.18
 Nodes (8): displayName(), Intent, UsbDevice, UsbDeviceConnection, UsbInterface, UsbManager, Listener, UsbAdbDeviceMonitor
 
-### Community 70 - "NavRoutes"
+### Community 70 - "CustomCard"
 Cohesion: 0.03
-Nodes (106): AuthenticationTimeout, FeatureConfig, AboutScreen, AdbSideloadScreen, AiChatScreen, AiModelsScreen, AutoUpdateScreen, BackupAndRestoreScreen (+98 more)
+Nodes (135): ClosedFloatingPointRange, ColumnScope, UrlConst, MiUiCheck, Context, UrlUtils, navigateBack(), BottomCornerRoundedCard() (+127 more)
 
-### Community 71 - ".remember"
-Cohesion: 0.03
-Nodes (114): Animatable, AdbMascotAnimation(), Modifier, runMascotPlayback(), rememberAdbMascotController(), MascotPreviewFrame(), PreviewInteractiveMascot(), InteractiveAdbMascot() (+106 more)
+### Community 71 - "Shape"
+Cohesion: 0.10
+Nodes (26): buildTransformedMask(), Dp, Modifier, RoundedPolygon, morphClip(), toCornerBasedShape(), ChatBubbleShape, Density (+18 more)
 
 ### Community 72 - "BackupAndRestoreViewModel"
-Cohesion: 0.10
-Nodes (9): LastBackupData, Backup, BackupAndRestoreViewModel, Context, StateFlow, Uri, ViewModel, PendingOperation (+1 more)
+Cohesion: 0.12
+Nodes (8): Backup, BackupAndRestoreViewModel, Context, StateFlow, Uri, ViewModel, PendingOperation, Restore
 
 ### Community 73 - "BookmarkEntity"
-Cohesion: 0.14
-Nodes (3): BookmarkDao, Flow, BookmarkEntity
+Cohesion: 0.08
+Nodes (5): BookmarkDao, Flow, BookmarkEntity, BookmarkRepository, Flow
 
 ### Community 74 - "FakeTransport"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (8): FakeTransport, FakeTransport, FastbootSessionTest, FastbootDataSource, FastbootDataSource, FastbootDataSource, ByteArray, FastbootDataSource
 
 ### Community 75 - "SideloadNotificationUpdate"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (7): SideloadNotificationUpdate, toNotificationUpdate(), SideloadProgressThrottle, Notification, PendingIntent, SideloadNotificationHelper, SideloadProgressThrottleTest
 
 ### Community 76 - "CleanUp"
@@ -909,180 +885,180 @@ Cohesion: 0.06
 Nodes (10): Completion, SuppressWarnings, Server, CleanUp, SuppressWarnings, Completion, SuppressWarnings, Server (+2 more)
 
 ### Community 77 - "LookAndFeelViewModel"
-Cohesion: 0.08
-Nodes (13): SeedColor, SeedColorProvider, FontImportState, Idle, InvalidFile, NamingPrompt, Saving, Validating (+5 more)
+Cohesion: 0.10
+Nodes (11): FontImportState, Idle, InvalidFile, NamingPrompt, Saving, Validating, PaletteStyle, StateFlow (+3 more)
 
 ### Community 78 - "ControlMessageEncoder"
 Cohesion: 0.41
 Nodes (3): ControlMessageEncoder, ByteArray, ControlMessage
 
 ### Community 79 - "WifiAdbDeviceDao"
-Cohesion: 0.11
-Nodes (10): Flow, WifiAdbDeviceDao, RoomDatabase, WifiAdbDeviceDatabase, toDomain(), toDomainList(), toEntity(), WifiAdbDeviceEntity (+2 more)
-
-### Community 80 - "EncryptedTunnelMux"
 Cohesion: 0.13
-Nodes (12): AdbStreamPipeliner, ByteArray, EncryptedTunnelMux, EncryptedTunnelMuxTest, TunnelTransport, TunnelTransport, TunnelTransport, TunnelTransport (+4 more)
+Nodes (7): Flow, WifiAdbDeviceDao, RoomDatabase, WifiAdbDeviceDatabase, WifiAdbDeviceEntity, Context, WifiAdbDeviceDatabaseModule
+
+### Community 80 - ".remember"
+Cohesion: 0.04
+Nodes (93): MascotMotionMode, ClipboardUtils, Context, GibberishContent(), Modifier, InteractiveAdbMascot(), MascotConfig, rememberMascotConfig() (+85 more)
 
 ### Community 81 - "SideloadRepository"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (9): StateFlow, Uri, SideloadRepository, Context, IBinder, Intent, Job, Service (+1 more)
 
 ### Community 82 - "scrcpy"
 Cohesion: 0.04
-Nodes (108): LIBUSB_CALL, libusb_context, libusb_device, libusb_device_handle, libusb_hotplug_event, sc_thread_fn, sc_adb_destroy(), sc_socket (+100 more)
+Nodes (117): LIBUSB_CALL, libusb_context, libusb_device, libusb_device_handle, libusb_hotplug_event, sc_thread_fn, sc_adb_destroy(), sc_socket (+109 more)
 
-### Community 83 - "TextAlign"
+### Community 83 - "android.os.IBinder"
 Cohesion: 0.08
-Nodes (38): GibberishContent(), Modifier, BottomCornerRoundedCard(), Color, Modifier, Color, Modifier, TopCornerRoundedCard() (+30 more)
+Nodes (12): android.graphics.Rect, android.os.IBinder, OpenGLRunner, Override, ScreenCapture, Rect, OpenGLRunner, OpenGLRunner (+4 more)
 
 ### Community 84 - "PRNGFixes"
-Cohesion: 0.15
-Nodes (8): java.security.Provider, java.security.SecureRandom, java.security.SecureRandomSpi, LinuxPRNGSecureRandomProvider, PRNGFixes, Reporting a Vulnerability, Security Policy, Supported Versions
+Cohesion: 0.12
+Nodes (11): java.security.Provider, java.security.SecureRandom, java.security.SecureRandomSpi, DataInputStream, Override, LinuxPRNGSecureRandom, LinuxPRNGSecureRandomProvider, PRNGFixes (+3 more)
 
-### Community 85 - "TargetDevice"
+### Community 85 - "CloudNetworkException"
+Cohesion: 0.04
+Nodes (25): CloudNetworkException, InsufficientCredits, Exception, ModelUnavailable, NetworkError, NoActiveProvider, ParseError, ProviderNotConfigured (+17 more)
+
+### Community 86 - "EncryptedTunnelMux"
+Cohesion: 0.13
+Nodes (11): EncryptedTunnelMux, runMuxKeepaliveLoop(), EncryptedTunnelMuxTest, TunnelTransport, TunnelTransport, TunnelTransport, TunnelTransport, ByteArray (+3 more)
+
+### Community 87 - "AiConnectionStateProvider"
+Cohesion: 0.10
+Nodes (6): AiConnectionStateProvider, Flow, AiConnectionStateProviderImpl, TcpIpConnectionListener, Flow, TcpIpConnectionListener
+
+### Community 88 - "sc_interop_new"
 Cohesion: 0.07
-Nodes (27): Active, AudioStatus, AudioUnavailableReason, ANDROID_VERSION_UNSUPPORTED, DECODER_UNAVAILABLE, DEVICE_LOCKED_ON_ANDROID_11, DISABLED_BY_DEVICE, ENCODER_FAILED (+19 more)
-
-### Community 86 - "VideoQualitySheet.kt"
-Cohesion: 0.06
-Nodes (40): MirrorQualityPreset, BALANCED, SAVER, SHARP, QualityMode, AUTO, BALANCED, CUSTOM (+32 more)
-
-### Community 87 - "TcpIpAdbRepository"
-Cohesion: 0.05
-Nodes (14): ContextWrapper, AiConnectionStateProvider, Flow, Flow, TcpIpConnectionListener, TcpIpAdbRepository, TcpIpConnectionListener, FakeTcpIpAdbRepository (+6 more)
-
-### Community 88 - "interop_software.c"
-Cohesion: 0.19
-Nodes (11): AVFrame, SDL_Colorspace, sc_interop_software_create_texture(), sc_interop_software_import(), sc_interop_software_reset(), sc_opengl_enable_mipmaps(), sc_opengl_generate_mipmaps(), sc_opengl_init() (+3 more)
+Nodes (32): SDL_Colorspace, SDL_Renderer, AVFrame, SDL_Colorspace, SDL_Renderer, sc_interop_d3d11va_create_texture(), sc_interop_d3d11va_import(), sc_interop_d3d11va_new() (+24 more)
 
 ### Community 89 - "BookmarkViewModel"
 Cohesion: 0.18
 Nodes (5): BookmarkViewModel, Flow, StateFlow, TextFieldValue, ViewModel
 
-### Community 90 - "CloudNetworkException"
-Cohesion: 0.04
-Nodes (25): CloudNetworkException, InsufficientCredits, Exception, ModelUnavailable, NetworkError, NoActiveProvider, ParseError, ProviderNotConfigured (+17 more)
+### Community 90 - "InternetAdbException"
+Cohesion: 0.03
+Nodes (62): DatagramFrameCipher, ByteArray, DirectionalSessionKeys, EncryptedFrameCipher, ByteArray, HandshakePeerSession, HostDispatchSession, SecureHandshakeEngine (+54 more)
 
-### Community 91 - "test_str.c"
-Cohesion: 0.06
-Nodes (48): HANDLE, sc_adb_parse_device_ip_from_line(), main(), set_terminal_title_with_prefix(), sc_file_get_executable_path(), sc_file_is_regular(), sc_exit_code, sc_pipe_close() (+40 more)
+### Community 91 - "QualitySelection"
+Cohesion: 0.03
+Nodes (63): QualitySettingsMapper, StoredQuality, MirrorQualityPreset, BALANCED, SAVER, SHARP, VideoCodec, AV1 (+55 more)
 
 ### Community 92 - "LlmProvider"
 Cohesion: 0.03
-Nodes (48): Aead, ApiKeyRepository, Flow, LlmModelCatalog, StubAiModule, ApiKeyRepository, LlmModelCatalog, AiModelConstants (+40 more)
+Nodes (54): Aead, AiAnalysisRepository, ApiKeyRepository, Flow, LlmModelCatalog, StubAiModule, ApiKeyRepository, LlmModelCatalog (+46 more)
 
-### Community 93 - "UhidManager"
+### Community 93 - "MirrorOptions"
 Cohesion: 0.06
-Nodes (15): android.net.LocalSocket, android.os.MessageQueue, android.util.ArrayMap, java.io.DataOutputStream, java.io.InputStream, ControlMessageReader, ControlChannel, ControlMessageReader (+7 more)
+Nodes (8): LiveVideoProfile, MirrorOptions, ServerCommandBuilder, JointQualityLadder, Rung, ServerCommandBuilderTest, JointQualityLadderTest, QualityStepDownTest
 
 ### Community 95 - "ShizukuCommandRunnerImplTest"
 Cohesion: 0.15
 Nodes (7): FakeRemoteProcess, CoroutineDispatcher, FakeShellUserService, IBinder, IShellProcess, ParcelFileDescriptor, ShizukuCommandRunnerImplTest
 
 ### Community 96 - "Color.kt"
-Cohesion: 0.21
-Nodes (19): blend(), colorLerp(), darkColorSchemeFromSeed(), harmonizeWithPrimary(), highContrastDarkColorSchemeFromSeed(), highContrastDynamicDarkColorScheme(), Color, ColorScheme (+11 more)
+Cohesion: 0.06
+Nodes (49): CrashReportActivity, Bundle, ComponentActivity, SeedColor, SeedColorProvider, CompositionLocals(), FavouriteIconButton(), AshellYouAnimationSpecs (+41 more)
 
 ### Community 97 - "FileBrowserViewModel"
-Cohesion: 0.09
-Nodes (10): FileOperation, FileBrowserState, FileBrowserViewModel, ReconnectListener, CompletableDeferred, Job, ReconnectListener, SharedFlow (+2 more)
+Cohesion: 0.04
+Nodes (35): AdbFileBrowserConnectionMode, INTERNET_ADB, OTG_ADB, WIFI_ADB, FileOperation, OperationStatus, COMPLETED, FAILED (+27 more)
 
 ### Community 98 - "HostDirectScrcpyBridge.kt"
-Cohesion: 0.07
-Nodes (30): HostMediaBweController, ByteArray, connectAuthenticatedLocalSocket(), createVideoSheddingQueue(), DirectBridgePumpEnv, DirectBridgeStreamHooks, drainDirectVideoQueue(), effectivePacingBps() (+22 more)
+Cohesion: 0.09
+Nodes (27): HostMediaBweController, ByteArray, connectAuthenticatedLocalSocket(), createVideoSheddingQueue(), DirectBridgePumpEnv, DirectBridgeStreamHooks, drainDirectVideoQueue(), effectivePacingBps() (+19 more)
 
-### Community 99 - "CommandPermissionDao"
-Cohesion: 0.06
-Nodes (13): AiCacheDao, AiDatabase, RoomDatabase, CommandPermissionDao, CommandPermissionEntity, CommandPermissionRepositoryImpl, CommandPermissionRepository, AiModule (+5 more)
+### Community 99 - "ExternalDeviceTransport"
+Cohesion: 0.03
+Nodes (43): ExternalDeviceTransport, INTERNET_ADB, OTG, WIFI_ADB, AudioOutputFactory, Flow, QualityKeys, QualityRepositoryImpl (+35 more)
 
 ### Community 100 - "TileLogDao"
 Cohesion: 0.16
 Nodes (7): Flow, TileLogDao, RoomDatabase, TileLogDatabase, TileLogEntity, Context, TileLogModule
 
-### Community 101 - "EncryptedTunnelMuxSupport.kt"
-Cohesion: 0.15
-Nodes (10): Item, CoroutineScope, Job, Socket, muxClosedResult(), PendingOrWake, PendingTx, PriorityMuxTxScheduler (+2 more)
+### Community 101 - "net.c"
+Cohesion: 0.12
+Nodes (41): sc_raw_socket, sc_socket, enable_tunnel_forward_any_port(), enable_tunnel_reverse_any_port(), listen_on_port(), sc_adb_tunnel_close(), sc_adb_tunnel_init(), sc_adb_tunnel_open() (+33 more)
 
 ### Community 102 - "Terms of Service for aShell You"
 Cohesion: 0.13
 Nodes (14): 10. Contact, 2. Acceptable Use Policy (AUP), 5.1 Wireless ADB & Local Network Security, 5.2 Port Forwarding & Local Network (LAN) Tunneling, 5. Network Features, Port Forwarding & Local Security, 6.1 Data Integrity and Deletion, 6.2 Logcat and Output Exporting, 6. File Management & Remote File Operations (+6 more)
 
-### Community 103 - "DesktopConnection"
-Cohesion: 0.12
-Nodes (5): java.net.ServerSocket, DesktopConnection, ControlChannel, LocalSocket, ServerSocket
+### Community 103 - "CommandPermissionDao"
+Cohesion: 0.08
+Nodes (10): AiBackupData, AiBackupProvider, JsonElement, CommandPermissionDao, CommandPermissionEntity, CommandPermissionRepositoryImpl, CommandPermissionRepository, AiBackupModule (+2 more)
 
 ### Community 104 - "ShizukuBinderSource"
 Cohesion: 0.08
 Nodes (17): Bundle, StateFlow, ShizukuBinderArbiter, Binder, Intent, Parcel, ReplyBinder, ShizukuBinderRequester (+9 more)
 
 ### Community 105 - "FastbootRepositoryImpl"
-Cohesion: 0.11
-Nodes (10): FastbootRepositoryImpl, Flow, Intent, Job, Uri, UsbDevice, UsbDeviceConnection, UsbEndpoint (+2 more)
+Cohesion: 0.10
+Nodes (11): FastbootDeviceContext, FastbootRepositoryImpl, Flow, Intent, Job, Uri, UsbDevice, UsbDeviceConnection (+3 more)
 
 ### Community 106 - "LlmMessage"
-Cohesion: 0.04
-Nodes (52): LlmMessage, LlmToolCall, LlmToolResponse, AnswerDelta, LlmStreamEvent, ThoughtDelta, ThinkingLevel, AUTO (+44 more)
+Cohesion: 0.06
+Nodes (33): LlmMessage, AnswerDelta, LlmStreamEvent, ThoughtDelta, LlmMessageSerializationTest, GeminiCandidate, GeminiContent, GeminiFunctionCall (+25 more)
 
-### Community 107 - "LogcatFilterEditorViewModel"
-Cohesion: 0.08
-Nodes (16): InstalledAppsRepositoryImpl, InstalledApp, InstalledAppsRepository, FilterEditorEvent, Saved, SaveFailed, AppPicker(), handleEvent() (+8 more)
+### Community 107 - "InternetAdbDevice"
+Cohesion: 0.03
+Nodes (56): InternetAdbRole, CLIENT, HOST, InternetAdbTransportMode, AUTO_HYBRID, DIRECT_P2P_KCP, UDP_RELAY, WEBSOCKET_RELAY (+48 more)
 
-### Community 108 - "SettingsViewModel"
-Cohesion: 0.11
-Nodes (8): BackupFrequency, BackupScheduler, Context, Flow, Preferences, StateFlow, ViewModel, SettingsViewModel
-
-### Community 109 - "ServerLogSignal"
+### Community 108 - "main_scrcpy"
 Cohesion: 0.07
-Nodes (18): SessionSignalTracker, DirectServerEndpoint, ServerProcess, awaitReconnect(), CoroutineDispatcher, runQuietly(), ByteArray, LineSplitter (+10 more)
+Nodes (32): SDL_LogPriority, CFLAGS, CXXFLAGS, libusb.sh script, SDL_Event, sc_dequeue_event(), sc_main_thread_destroy(), sc_main_thread_init() (+24 more)
 
-### Community 110 - "ConflictResolution"
+### Community 109 - "ShellMascotPhase"
 Cohesion: 0.09
-Nodes (18): ConflictResolution, KEEP_BOTH, MERGE, REPLACE, SKIP, FileConflict, OperationType, COPY (+10 more)
+Nodes (23): isTypingLoopPose(), isTypingPose(), ShellMascotInput, ShellMascotPhase, Aborted, AnalyseShock, BrandingIntro, DangerPeek (+15 more)
 
-### Community 111 - "QualitySelection"
-Cohesion: 0.09
-Nodes (6): QualitySelection, QualityActions, StateFlow, QualityController, SessionWatch, QualityControllerTest
+### Community 110 - "OutputLine"
+Cohesion: 0.06
+Nodes (16): OutputLine, Flow, StateFlow, ShellRepository, Flow, StateFlow, ShellRepositoryImpl, InternetAdbHostExecutor (+8 more)
+
+### Community 111 - "AdbDuplexStream"
+Cohesion: 0.14
+Nodes (6): AdbDuplexStream, ByteArray, AdbDuplexShellRunner, ByteArray, ControlLink, ControlMessage
 
 ### Community 112 - "SideloadRepositoryImpl"
 Cohesion: 0.18
 Nodes (7): AdbConnection, Job, StateFlow, Uri, UsbDevice, SideloadRepositoryImpl, Listener
 
 ### Community 113 - "ShizukuGatewayImpl"
-Cohesion: 0.07
-Nodes (11): ApplicationInfo, BindCallbacks, IBinder, IShellUserService, ShizukuGateway, ActiveBinding, IBinder, IShellUserService (+3 more)
+Cohesion: 0.08
+Nodes (10): BindCallbacks, IBinder, IShellUserService, ShizukuGateway, ActiveBinding, IBinder, IShellUserService, Shizuku (+2 more)
 
-### Community 114 - "TunnelEditorContent.kt"
+### Community 114 - "TunnelSpec"
 Cohesion: 0.07
-Nodes (66): DigitBox(), DigitBoxInputField(), Dp, Modifier, TextFieldState, LocalNetworkAccessState, EditorCaption(), editorFieldColors() (+58 more)
+Nodes (18): Flow, InetAddress, Job, StateFlow, RunningTunnel, TunnelEngine, PortForwardSettingsSourceImpl, TunnelAutoStarter (+10 more)
 
 ### Community 115 - "State"
 Cohesion: 0.11
 Nodes (19): BlankLine, BlockQuote, BulletItem, Heading, HorizontalRule, Paragraph, PolicyBlock, TableData (+11 more)
 
 ### Community 116 - "AdbConnection"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (5): AdbConnection, ConnectionListener, AdbStream, Override, java.net.ConnectException
 
 ### Community 117 - "AdbMessage"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (3): AdbChannel, AdbMessage, AdbProtocol
 
 ### Community 118 - "KcpArqState"
 Cohesion: 0.11
 Nodes (10): ArqProcessOutcome, buildKcpSegment(), CoalescedAckTracker, InFlightSegment, KcpArqState, KcpCwndState, ByteArray, ByteBuffer (+2 more)
 
-### Community 119 - "TrustedPeerDao"
-Cohesion: 0.15
-Nodes (8): Flow, RoomDatabase, TrustedPeerDao, TrustedPeerDatabase, TrustedPeerEntity, InternetAdbProvideModule, Context, HttpClient
+### Community 119 - "VideoRenderer"
+Cohesion: 0.12
+Nodes (10): Callbacks, DecoderInstance, Callback, MediaCodec, MediaFormat, Surface, Surface, VideoCodec (+2 more)
 
 ### Community 120 - "Controller"
-Cohesion: 0.03
-Nodes (18): OnPrimaryClipChangedListener, ControlChannel, Controller, DisplayData, Override, PointerCoords, PointerProperties, Controller (+10 more)
+Cohesion: 0.04
+Nodes (17): android.content.pm.PackageManager, OnPrimaryClipChangedListener, Controller, DisplayData, Override, PointerCoords, PointerProperties, Controller (+9 more)
 
-### Community 121 - "MirrorOptions"
-Cohesion: 0.06
-Nodes (8): LiveVideoProfile, MirrorOptions, ServerCommandBuilder, JointQualityLadder, Rung, ServerCommandBuilderTest, JointQualityLadderTest, QualityStepDownTest
+### Community 121 - "RemoteFileStat"
+Cohesion: 0.09
+Nodes (9): RemoteFileStat, ScrcpySocketConnectorTest, ClosedStream, FakeExternalDeviceChannel, ByteArray, CoroutineDispatcher, StateFlow, TestDispatcher (+1 more)
 
 ### Community 122 - "WifiAdbEvent"
 Cohesion: 0.08
@@ -1092,137 +1068,129 @@ Nodes (21): AlreadyConnected, ConnectFailed, ConnectSuccess, DebuggingRestricted
 Cohesion: 0.07
 Nodes (10): A17CompatShellScript, ShellCompatConstants, ShellOutputClassifier, ArgParseState, UninstallCommandParser, UninstallCommandSpec, UninstallCommandParserTest, A17ExecutionCompat (+2 more)
 
-### Community 124 - "AudioSource"
-Cohesion: 0.06
-Nodes (22): android.media.AudioTimestamp, AudioDirectCapture, BufferInfo, Override, AudioPlaybackCapture, BufferInfo, Override, AudioRecordReader (+14 more)
+### Community 124 - "FakeShellChannel"
+Cohesion: 0.15
+Nodes (8): AdbDuplexShellRunnerTest, BlockingSecondReadStream, FakeShellChannel, HangingStream, ByteArray, CoroutineDispatcher, StateFlow, ScriptedDuplexStream
 
 ### Community 125 - "AdbMdns"
 Cohesion: 0.12
 Nodes (11): android.net.nsd.NsdManager, android.net.nsd.NsdServiceInfo, androidx.annotation.StringDef, java.net.InetAddress, AdbMdns, DiscoveryListener, Override, SuppressWarnings (+3 more)
 
-### Community 126 - "LanUdpBridge"
-Cohesion: 0.12
-Nodes (6): java.net.DatagramSocket, java.net.SocketAddress, Override, LanHybridVideoOutputStream, LanUdpBridge, PendingFrame
+### Community 126 - "NewDisplayCapture"
+Cohesion: 0.02
+Nodes (39): android.media.MediaCodec, android.media.MediaFormat, Callback, CodecCapabilities, CodecException, CaptureControl, SurfaceCapture, MediaFormat (+31 more)
 
 ### Community 127 - "MirrorStreamer.kt"
 Cohesion: 0.06
 Nodes (23): StreamCounters, SurfaceVideoOutput, VideoStreamReader, AutoQualityDriver, ControlMessage, Job, ManualStruggleDriver, MirrorStreamer (+15 more)
 
 ### Community 128 - "AdbConnection"
-Cohesion: 0.09
-Nodes (9): androidx.annotation.GuardedBy, java.security.cert.Certificate, java.security.PrivateKey, javax.net.ssl.SSLSocket, AdbConnection, AdbStream, Override, Socket (+1 more)
+Cohesion: 0.12
+Nodes (4): androidx.annotation.GuardedBy, AdbConnection, AdbStream, Override
 
 ### Community 129 - "GithubReleaseDto"
-Cohesion: 0.12
-Nodes (8): GithubApi, GithubAssetDto, GithubReleaseDto, GithubRepoStatsDto, mapToRepoStats(), HttpClient, SettingsRepositoryModule, GithubReleaseMapperTest
+Cohesion: 0.13
+Nodes (7): GithubApi, GithubAssetDto, GithubReleaseDto, GithubRepoStatsDto, HttpClient, SettingsRepositoryModule, GithubReleaseMapperTest
 
 ### Community 130 - "AiTool"
 Cohesion: 0.03
-Nodes (80): AbstractCoroutineContextElement, AiSkill, COMMAND_EXECUTION, DATABASE, DEVICE_DIAGNOSTICS, PACKAGES, QUICK_SETTINGS, AiSkillBundle (+72 more)
+Nodes (79): AiSkill, COMMAND_EXECUTION, DATABASE, DEVICE_DIAGNOSTICS, PACKAGES, QUICK_SETTINGS, AiSkillBundle, AiTool (+71 more)
 
 ### Community 131 - "AppDeeplinkHolder"
-Cohesion: 0.21
-Nodes (9): AppDeeplinkHolder, DeeplinkDestination, AI_CHAT, LOGCAT, PORTS, Flow, Context, PendingIntent (+1 more)
-
-### Community 132 - "hid_keyboard.c"
-Cohesion: 0.12
-Nodes (21): sc_hid_keyboard_generate_input_from_key(), sc_hid_keyboard_generate_input_from_mods(), sc_hid_keyboard_generate_open(), sc_hid_keyboard_init(), sc_hid_keyboard_input_init(), sc_hid_mod_from_sdl_keymod(), scancode_is_modifier(), sc_mods_state_from_sdl() (+13 more)
+Cohesion: 0.32
+Nodes (6): AppDeeplinkHolder, DeeplinkDestination, AI_CHAT, LOGCAT, PORTS, Flow
 
 ### Community 133 - "PasteFilesUseCase"
-Cohesion: 0.24
-Nodes (6): Destination, Exception, LevelItem, NoFreeNameException, PasteFilesUseCase, PasteSession
+Cohesion: 0.18
+Nodes (11): OperationType, COPY, DOWNLOAD, MOVE, UPLOAD, Destination, Exception, LevelItem (+3 more)
 
 ### Community 134 - "common.h"
 Cohesion: 0.04
-Nodes (21): BOOL, DWORD, Frame, SDL_Keycode, process_msgs(), run_receiver(), task_set_clipboard(), sc_recorder_callbacks (+13 more)
+Nodes (19): BOOL, DWORD, Frame, autocomplete_metastate(), convert_input_key(), convert_keycode(), convert_keycode_action(), convert_meta_state() (+11 more)
 
-### Community 135 - "AudioCodec"
+### Community 135 - "InternetAdbRelayHealth"
+Cohesion: 0.06
+Nodes (32): InternetAdbRelayHealth, AppLogger, NoOpAppLogger, DefaultClientWebSocketSession, appendSessionHint(), AppLogger, CoroutineDispatcher, Flow (+24 more)
+
+### Community 136 - "InternetAdbInvite"
 Cohesion: 0.08
-Nodes (26): AudioCodec, AAC, FLAC, OPUS, RAW, findByName(), getId(), getMimeType() (+18 more)
-
-### Community 136 - "InternetAdbInviteCodec"
-Cohesion: 0.11
-Nodes (10): Empty, InternetAdbInviteCodec, InvalidChars, InviteFieldEncoding, InviteParamDecoder, ByteArray, SessionIdValidation, TooLong (+2 more)
+Nodes (12): InternetAdbInvite, Empty, InternetAdbInviteCodec, InvalidChars, InviteFieldEncoding, InviteParamDecoder, ByteArray, SessionIdValidation (+4 more)
 
 ### Community 137 - "input_manager.c"
-Cohesion: 0.05
-Nodes (81): SDL_DropEvent, SDL_GamepadAxisEvent, SDL_GamepadButtonEvent, SDL_GamepadDeviceEvent, SDL_KeyboardEvent, SDL_MouseButtonEvent, SDL_MouseMotionEvent, SDL_MouseWheelEvent (+73 more)
+Cohesion: 0.04
+Nodes (87): SDL_DropEvent, SDL_GamepadAxisEvent, SDL_GamepadButtonEvent, SDL_GamepadDeviceEvent, SDL_KeyboardEvent, SDL_MouseButtonEvent, SDL_MouseMotionEvent, SDL_MouseWheelEvent (+79 more)
 
 ### Community 138 - "GoogleDriveRepositoryImpl"
 Cohesion: 0.19
 Nodes (9): GoogleDriveRepositoryImpl, ByteArray, SharedFlow, Drive, ConsentRequired, DriveOperationResult, Error, T (+1 more)
 
-### Community 139 - "AdbDuplexStream"
+### Community 139 - "WifiAdbRepositoryImpl.kt"
 Cohesion: 0.06
-Nodes (21): AdbDuplexStream, ByteArray, ExternalDeviceChannel, CoroutineDispatcher, StateFlow, RemoteFileStat, AdbDuplexShellRunner, ByteArray (+13 more)
+Nodes (16): Bitmap, InetAddress, Job, ScheduledFuture, ServiceListener, ConsumedPairingEndpointTracker, DiscoveredPairingService, matchesQrPairingSession() (+8 more)
 
-### Community 140 - "overrides/com/genymobile/scrcpy/Server.java"
-Cohesion: 0.03
-Nodes (43): android.media.MediaCodec, android.media.MediaCodecInfo, android.media.MediaCodecList, android.media.MediaFormat, android.util.Range, Callback, CodecCapabilities, CodecException (+35 more)
+### Community 140 - "TcpIpAdbRepository"
+Cohesion: 0.10
+Nodes (8): ContextWrapper, Flow, TcpIpConnectionListener, TcpIpAdbRepository, TcpIpConnectionListener, FakeTcpIpAdbRepository, Flow, TcpIpExecutorTest
 
-### Community 141 - "OutputLine"
-Cohesion: 0.04
-Nodes (22): OutputLine, Flow, StateFlow, ShellRepository, Exit, ByteArray, ShellLineAssembler, ShellPacket (+14 more)
+### Community 141 - "ShellProtocolV2Test"
+Cohesion: 0.08
+Nodes (11): Exit, ByteArray, ShellLineAssembler, ShellPacket, ShellPacketDecoder, ShellProtocolV2, ShellV2OutputReader, Stderr (+3 more)
 
 ### Community 142 - "LogsAndConfigurationViewModel"
-Cohesion: 0.13
-Nodes (15): DiagnosticAppInfo, DiagnosticConfig, DiagnosticDeviceInfo, DiagnosticDisplayInfo, DiagnosticOsInfo, BuildDiagnosticConfigUseCase, ExportDiagnosticConfigUseCase, Uri (+7 more)
-
-### Community 143 - "AboutScreen.kt"
 Cohesion: 0.09
-Nodes (40): UrlConst, SharedTextHolder, findActivity(), isAppInstalled(), isShizukuOrPlusInstalled(), Activity, Context, Intent (+32 more)
+Nodes (20): ApplicationInfo, AppLogger, LoggingModule, AndroidAppLogger, AppLogger, DiagnosticAppInfo, DiagnosticConfig, DiagnosticDeviceInfo (+12 more)
+
+### Community 143 - "ApiKeyCard.kt"
+Cohesion: 0.20
+Nodes (18): ApiKeyCard(), ApiKeyHelpSection(), InputKeySection(), AnnotatedString, Color, Modifier, linkify(), SavedKeySection() (+10 more)
 
 ### Community 144 - "ShellProcessBinder"
-Cohesion: 0.12
-Nodes (8): PipePump, ParcelFileDescriptor, Stub, ShellProcessBinder, IBinder, IShellProcess, Stub, ShellUserService
+Cohesion: 0.20
+Nodes (4): PipePump, ParcelFileDescriptor, Stub, ShellProcessBinder
 
-### Community 145 - "AndroidPubkey"
-Cohesion: 0.24
-Nodes (4): androidx.annotation.VisibleForTesting, java.security.interfaces.RSAPublicKey, AndroidPubkey, AndroidPubkeyTest
+### Community 145 - "HomeCardStatusMapperTest"
+Cohesion: 0.13
+Nodes (8): toLinkStatus(), toWifiAdbCardStatus(), HomeCardStatusMapperTest, Connected, Connecting, DeviceLinkStatus, Idle, WifiAdbCardStatus
 
 ### Community 146 - "CommandExecutor"
 Cohesion: 0.05
 Nodes (24): CommandResult, RootExecutor, CommandResult, TcpIpConnectionListener, TcpIpExecutor, TcpIpConnectionListener, TileNotificationHelper, CollapseQsPanelUseCaseImpl (+16 more)
 
-### Community 147 - "AppNavigation.kt"
-Cohesion: 0.06
-Nodes (63): AnimatedContentTransitionScope, AiChatScreen(), AiModelsScreen(), CloudModelsScreen(), animatedComposable(), AppNavigation(), InternetAdbDisconnectDialogHost(), AnimatedContentScope (+55 more)
-
 ### Community 148 - "SideloadError"
 Cohesion: 0.09
 Nodes (23): SideloadError, ADB_KEY_UNAVAILABLE, BLOCK_OUT_OF_RANGE, CONNECTION_FAILED, CONNECTION_LOST, CONNECTION_TIMED_OUT, FILE_OPEN_FAILED, FILE_READ_FAILED (+15 more)
 
-### Community 149 - "GenerateColorSchemeScreen.kt"
-Cohesion: 0.10
-Nodes (24): ColorSchemePayload, PresetColorSchemes, toDomain(), toEntity(), toPayload(), UserGeneratedColorScheme, GenerateCustomThemeUseCase, buildSmoothWavePath() (+16 more)
+### Community 149 - "Alignment"
+Cohesion: 0.04
+Nodes (78): Alignment, BatteryIndicator(), BatteryOrientation, HORIZONTAL, VERTICAL, Color, Modifier, CustomSearchBar() (+70 more)
 
-### Community 151 - "ExternalDeviceState"
+### Community 151 - "WifiAdbDeviceChannel.kt"
+Cohesion: 0.17
+Nodes (8): DirectLanSessionConfig, AdbStream, ByteArray, CoroutineDispatcher, StateFlow, LanSessionLatencyMonitor, LanTcpDuplexStream, WifiAdbDeviceChannel
+
+### Community 152 - "FakeSettingsRepository"
 Cohesion: 0.07
-Nodes (23): DirectScrcpyChannel, DirectScrcpyStreams, Connected, Disconnected, ExternalDeviceState, InternetAdbDeviceChannel, InternetAdbDuplexStream, AdbStream (+15 more)
+Nodes (8): FakeSettingsRepository, FakeShellRepository, FakeTunnelStatusProvider, HomeViewModelTest, Flow, Preferences, SettingsRepository, StateFlow
 
-### Community 152 - "PortsScreen.kt"
-Cohesion: 0.08
-Nodes (44): ClearSearchButton(), Modifier, labelRes(), LogcatSecondaryToolbar(), Modifier, PortsBanner(), Modifier, TunnelCard() (+36 more)
-
-### Community 153 - "main_scrcpy"
-Cohesion: 0.09
-Nodes (27): SDL_LogPriority, CFLAGS, CXXFLAGS, libusb.sh script, SDL_Event, sc_dequeue_event(), sc_main_thread_destroy(), sc_main_thread_init() (+19 more)
+### Community 153 - "test_str.c"
+Cohesion: 0.06
+Nodes (48): HANDLE, sc_adb_parse_device_ip_from_line(), main(), sc_file_get_executable_path(), sc_file_is_regular(), sc_exit_code, sc_pipe_close(), sc_pipe_read() (+40 more)
 
 ### Community 154 - "SettingsUiEvent"
-Cohesion: 0.13
-Nodes (14): LaunchIntent, Navigate, OpenUrl, RequestAutoBackupFolderPicker, RequestDocumentUriForBackup, RequestDocumentUriForRestore, RequestGoogleDriveBackup, RequestGoogleDriveRestore (+6 more)
+Cohesion: 0.07
+Nodes (21): BackupFrequency, BackupScheduler, Context, LaunchIntent, Navigate, OpenUrl, RequestAutoBackupFolderPicker, RequestDocumentUriForBackup (+13 more)
 
 ### Community 155 - "SettingsSearchViewModel"
 Cohesion: 0.24
 Nodes (5): SearchGraph, SearchResult, StateFlow, ViewModel, SettingsSearchViewModel
 
 ### Community 156 - "screen.c"
-Cohesion: 0.07
-Nodes (61): SDL_FRect, SDL_WindowEvent, sc_interop_delete(), sc_orientation_get_rotation(), sc_orientation_is_swap(), event_loop(), apply_pending_resize(), AVCodecContext (+53 more)
+Cohesion: 0.06
+Nodes (66): SDL_FRect, SDL_WindowEvent, sc_interop_delete(), sc_orientation_get_rotation(), sc_orientation_is_swap(), event_loop(), sc_init_video_hwdec(), apply_pending_resize() (+58 more)
 
-### Community 157 - "StunClient"
-Cohesion: 0.35
-Nodes (3): DatagramSocket, InetAddress, StunClient
+### Community 157 - "LogSelectionStore"
+Cohesion: 0.10
+Nodes (7): indexAtOrAfter(), LogSelectionState, StateFlow, LogSelectionStore, entry(), ids(), LogSelectionStoreTest
 
 ### Community 158 - "SideloadHostSessionTest"
 Cohesion: 0.20
@@ -1233,16 +1201,16 @@ Cohesion: 0.15
 Nodes (8): AckClipboard, Clipboard, DeviceMessage, UhidOutput, DeviceMessageParser, ByteArray, DeviceMessage, DeviceMessageParserTest
 
 ### Community 160 - "UpdateResult"
-Cohesion: 0.13
-Nodes (13): toDomain(), GithubDataRepositoryImpl, Flow, GithubRepoStats, NetworkError, Success, Timeout, UnknownError (+5 more)
+Cohesion: 0.10
+Nodes (16): toDomain(), mapToRepoStats(), GithubDataRepositoryImpl, Flow, GithubRepoStats, NetworkError, Success, Timeout (+8 more)
 
 ### Community 161 - "FakeSettingsRepository"
 Cohesion: 0.10
 Nodes (7): ViewModel, OnboardingViewModel, FakeSettingsRepository, Flow, Preferences, SettingsRepository, OnboardingViewModelTest
 
 ### Community 162 - ".createRepository"
-Cohesion: 0.16
-Nodes (8): BlockingSecondReadDuplexStream, FakeInternetChannel, InternetAdbShellRepositoryTest, StringLookup, ByteArray, TestDispatcher, OneShotDuplexStream, StringLookup
+Cohesion: 0.15
+Nodes (9): BlockingSecondReadDuplexStream, FakeInternetChannel, InternetAdbShellRepositoryTest, StringLookup, ByteArray, CoroutineDispatcher, TestDispatcher, OneShotDuplexStream (+1 more)
 
 ### Community 163 - "LanguagesViewModel"
 Cohesion: 0.27
@@ -1256,33 +1224,29 @@ Nodes (7): Flow, Preferences, SettingsDataStore, Context, SettingsRepository, Se
 Cohesion: 0.17
 Nodes (8): Translators, Download & Community, Features, License, Privacy Policy, Star History, Terms of Service, Translations
 
-### Community 166 - "ExternalDeviceShell"
-Cohesion: 0.10
-Nodes (13): ExternalDeviceShell, Flow, InternetAdbOtherDeviceShell, Flow, Flow, OtgDeviceShell, Flow, WifiAdbOtherDeviceShell (+5 more)
-
 ### Community 167 - "LogcatSessionHolder"
-Cohesion: 0.12
-Nodes (9): ViewModel, NavDeepLinkViewModel, LogcatBufferSize, SharedFlow, StateFlow, LogcatSessionHolder, entry(), fill() (+1 more)
+Cohesion: 0.11
+Nodes (11): ViewModel, NavDeepLinkViewModel, LogcatBufferSize, SharedFlow, StateFlow, LogcatSessionHolder, approximateSizeBytes(), stringSizeBytes() (+3 more)
 
 ### Community 168 - "AdbReplyReaderTest"
-Cohesion: 0.10
-Nodes (13): AdbReplyReader, ByteArray, ReplyTimeouts, takeCompleteLines(), AdbReplyReaderTest, Chunk, Closed, Data (+5 more)
+Cohesion: 0.08
+Nodes (17): AdbReplyReader, ByteArray, ReplyTimeouts, takeCompleteLines(), AdbServiceExecutor, closeQuietly(), AdbStream, Flow (+9 more)
 
 ### Community 169 - "Privacy Policy for aShell You"
 Cohesion: 0.14
 Nodes (14): 10. Security Measures, 11. Changes to This Policy, 12. Contact, 2.1 GitHub Build (`github` flavour), 2.2 F-Droid Build (`fdroid` flavour), 2. Build Flavours, 3. Android Permissions, 5.1 Shizuku (+6 more)
 
-### Community 170 - "HomeCardStatusMapperTest"
-Cohesion: 0.13
-Nodes (8): toLinkStatus(), toWifiAdbCardStatus(), HomeCardStatusMapperTest, Connected, Connecting, DeviceLinkStatus, Idle, WifiAdbCardStatus
+### Community 170 - "withHaptic"
+Cohesion: 0.04
+Nodes (89): HomeRoute(), shortHomeLabel(), toInternetAdbCardStatus(), ButtonElevation, AskAiButton(), Modifier, IconWithTextButton(), BorderStroke (+81 more)
 
 ### Community 171 - "Builder"
 Cohesion: 0.08
 Nodes (31): AnimatedAdbIcon(), Color, ImageVector, Modifier, rememberAdbBodyVector(), rememberAdbHeadVector(), rememberAdbLeftEyeVector(), rememberAdbRightEyeVector() (+23 more)
 
-### Community 172 - "PaletteStyle"
-Cohesion: 0.18
-Nodes (10): PaletteStyle, CONTENT, EXPRESSIVE, FIDELITY, FRUIT_SALAD, MONOCHROME, NEUTRAL, RAINBOW (+2 more)
+### Community 172 - "FilterEditorContent.kt"
+Cohesion: 0.20
+Nodes (18): EditorButtons(), FilterEditorContent(), LazyListState, Modifier, PaddingValues, LevelsSection(), NameField(), PackagesField() (+10 more)
 
 ### Community 173 - "SideloadStreamer.kt"
 Cohesion: 0.15
@@ -1293,36 +1257,36 @@ Cohesion: 0.08
 Nodes (18): DeviceEndpointType, ABSTRACT, FILESYSTEM, JDWP, TCP, DeviceInput, FieldError, Input (+10 more)
 
 ### Community 175 - "TunnelEditorViewModel"
-Cohesion: 0.07
-Nodes (13): toTunnelError(), defaultName(), targetOrNull(), toForm(), toSpecOrNull(), EditorDevice, TunnelEditorForm, Job (+5 more)
+Cohesion: 0.08
+Nodes (12): defaultName(), targetOrNull(), toForm(), toSpecOrNull(), EditorDevice, TunnelEditorForm, Job, SharedFlow (+4 more)
 
 ### Community 176 - ".viewModel"
 Cohesion: 0.12
 Nodes (4): FakeLocalNetworkGate, FakePorts, LocalNetworkGate, TunnelEditorViewModelTest
 
-### Community 177 - "java.lang.reflect.Method"
-Cohesion: 0.02
-Nodes (57): android.annotation.SuppressLint, android.annotation.TargetApi, android.content.AttributionSource, android.content.ComponentName, android.content.ContentResolver, android.content.ContextWrapper, android.content.pm.ApplicationInfo, android.content.pm.PackageManager (+49 more)
+### Community 177 - "Ln"
+Cohesion: 0.03
+Nodes (62): android.annotation.SuppressLint, android.annotation.TargetApi, android.content.AttributionSource, android.content.ComponentName, android.content.ContentResolver, android.content.ContextWrapper, android.content.pm.ApplicationInfo, android.hardware.camera2.CameraCharacteristics (+54 more)
 
-### Community 178 - "OpenAiRequestMapper.kt"
-Cohesion: 0.15
-Nodes (17): OpenAiChoice, OpenAiDelta, OpenAiError, OpenAiFunctionCall, OpenAiFunctionDeclaration, OpenAiMessage, OpenAiReasoningConfig, OpenAiRequest (+9 more)
+### Community 178 - "LlmToolCall"
+Cohesion: 0.05
+Nodes (36): AbstractCoroutineContextElement, SessionIdContext, LlmToolCall, LlmToolResponse, OpenAiChoice, OpenAiDelta, OpenAiDeltaFunctionCall, OpenAiDeltaToolCall (+28 more)
 
 ### Community 179 - "WirelessDebuggingUtils"
 Cohesion: 0.15
 Nodes (11): Context, Intent, WirelessDebuggingSettingsIntents, WirelessDebuggingSettingsRoute, WirelessDebuggingSettingsTarget, DeveloperOptions, QsTilePreferences, SubSettings (+3 more)
 
-### Community 180 - "QualityResolverTest"
-Cohesion: 0.19
-Nodes (5): Display, ViewerProfileReader, DecoderCapability, QualityRequest, QualityResolverTest
+### Community 180 - "CameraCapture"
+Cohesion: 0.12
+Nodes (9): android.hardware.camera2.CameraCaptureSession, android.hardware.camera2.CaptureRequest, android.media.AudioFormat, AudioConfig, CameraCapture, Handler, HandlerThread, OpenGLRunner (+1 more)
 
 ### Community 181 - "TunnelEditorScreen.kt"
-Cohesion: 0.11
-Nodes (20): SnackBarController, appDetailsSettingsIntent(), Context, Intent, OnResumeEffect(), rememberLocalNetworkAccess(), firstErrorIndex(), InvalidForm (+12 more)
+Cohesion: 0.04
+Nodes (89): DigitBox(), DigitBoxInputField(), Dp, Modifier, TextFieldState, SnackBarController, Simple, SnackBarEvent (+81 more)
 
-### Community 182 - "ExternalDeviceTransport"
-Cohesion: 0.05
-Nodes (17): ExternalDeviceTransport, INTERNET_ADB, OTG, WIFI_ADB, AudioOutputFactory, Flow, QualityKeys, QualityRepositoryImpl (+9 more)
+### Community 182 - "ServerLogSignal"
+Cohesion: 0.09
+Nodes (14): DirectServerEndpoint, ServerProcess, ByteArray, LineSplitter, ServerLogClassifier, ServerLogSignal, AUDIO_CAPTURE_FAILED, AUDIO_DEVICE_LOCKED (+6 more)
 
 ### Community 183 - "SideloadPackage"
 Cohesion: 0.19
@@ -1332,125 +1296,129 @@ Nodes (10): android, Closeable, Context, T, Uri, SideloadPackage, FileBlockReade
 Cohesion: 0.15
 Nodes (22): sc_char_array_move(), sc_char_array_reverse(), sc_char_array_rotate_left(), sc_char_array_rotate_right(), sc_vector_clamp_(), sc_vector_max_(), sc_vector_min_(), sc_vector_reallocdata_() (+14 more)
 
-### Community 186 - "HomeViewModelTest.kt"
-Cohesion: 0.13
-Nodes (14): StateFlow, TunnelStatusProvider, TunnelStatusSummary, HomeViewModel, StateFlow, ViewModel, FakeTunnelStatusProvider, HomeViewModelTest (+6 more)
+### Community 186 - "EncryptedTunnelMuxSupport.kt"
+Cohesion: 0.14
+Nodes (12): Item, CoroutineScope, Job, Socket, TunnelTransport, muxClosedResult(), PendingOrWake, PendingTx (+4 more)
 
 ### Community 188 - "AdbMascotCanvas.kt"
-Cohesion: 0.12
-Nodes (34): AdbMascotCanvas(), applyBlendIfActive(), applyTransformToCanvas(), buildBrush(), buildTransformedMask(), drawMaskedShape(), drawRadialFill(), drawShapePaints() (+26 more)
+Cohesion: 0.10
+Nodes (38): AdbMascotAnimation(), Animatable, Modifier, runMascotPlayback(), AdbMascotCanvas(), buildBrush(), drawMaskedShape(), drawRadialFill() (+30 more)
 
 ### Community 189 - "FilterProfileForm"
-Cohesion: 0.08
-Nodes (25): FilterMode, EXCLUDE, INCLUDE, EditorButtons(), FilterEditorContent(), LazyListState, Modifier, PaddingValues (+17 more)
+Cohesion: 0.06
+Nodes (20): FilterMode, EXCLUDE, INCLUDE, FilterModeBadge(), Modifier, FilterModeSelector(), Modifier, labelRes() (+12 more)
 
 ### Community 190 - "MascotBone"
-Cohesion: 0.19
-Nodes (17): MascotBone, AntennaL, AntennaR, ArmL, ArmR, Body, BodyKeylight, EyeL (+9 more)
+Cohesion: 0.15
+Nodes (19): MascotBone, AntennaL, AntennaR, ArmL, ArmR, Body, BodyKeylight, EyeL (+11 more)
 
 ### Community 191 - "AppSeedColors"
 Cohesion: 0.10
 Nodes (21): AppSeedColors, Color01, Color02, Color03, Color04, Color05, Color06, Color07 (+13 more)
 
 ### Community 192 - "FlashOperationProgressContent.kt"
-Cohesion: 0.11
-Nodes (28): FlashStatus, CANCELLED, CANCELLING, COMPLETE, DOWNLOADING, ERASING, ERROR, IDLE (+20 more)
+Cohesion: 0.08
+Nodes (29): FlashStatus, CANCELLED, CANCELLING, COMPLETE, DOWNLOADING, ERASING, ERROR, IDLE (+21 more)
 
 ### Community 193 - "MultiplexedFrame"
-Cohesion: 0.07
-Nodes (25): buildPingTimestamp(), completePendingStreamOpen(), decodePongRttMs(), dispatchMuxInboundFrame(), handleMuxControlFrame(), handleMuxDataFrame(), handleMuxOpenStream(), ByteArray (+17 more)
+Cohesion: 0.08
+Nodes (22): buildPingTimestamp(), completePendingStreamOpen(), decodePongRttMs(), dispatchMuxInboundFrame(), handleMuxControlFrame(), handleMuxDataFrame(), handleMuxOpenStream(), ByteArray (+14 more)
 
-### Community 194 - "FastbootException"
-Cohesion: 0.17
-Nodes (6): FastbootException, Exception, FastbootTransport, ByteArray, ByteArray, UsbFastbootTransport
+### Community 194 - "UsbFastbootTransport"
+Cohesion: 0.20
+Nodes (4): FastbootTransport, ByteArray, ByteArray, UsbFastbootTransport
 
 ### Community 195 - "SyncSession"
 Cohesion: 0.20
 Nodes (4): SyncSession, FakeTransport, ByteArray, SyncSessionTest
+
+### Community 196 - "PasteFilesUseCaseTest"
+Cohesion: 0.10
+Nodes (9): ConflictDecision, ConflictResolution, KEEP_BOTH, MERGE, REPLACE, SKIP, FileConflict, PasteProgress (+1 more)
 
 ### Community 197 - "SettingsRepositoryImpl"
 Cohesion: 0.20
 Nodes (4): Flow, Preferences, SettingsRepository, SettingsRepositoryImpl
 
 ### Community 198 - "log.h"
-Cohesion: 0.08
-Nodes (31): sc_socket, run_demuxer(), sc_demuxer_init(), sc_demuxer_is_session(), sc_demuxer_join(), sc_demuxer_parse_session(), sc_demuxer_recv_codec_id(), sc_demuxer_recv_header() (+23 more)
+Cohesion: 0.06
+Nodes (45): Packet, AVPacket, sc_socket, run_demuxer(), sc_demuxer_init(), sc_demuxer_is_session(), sc_demuxer_parse_session(), sc_demuxer_recv_codec_id() (+37 more)
 
-### Community 200 - "DirectionalSessionKeys"
-Cohesion: 0.13
-Nodes (5): DatagramFrameCipher, ByteArray, DirectionalSessionKeys, EncryptedFrameCipher, ByteArray
+### Community 200 - "SyncBackedDeviceChannel"
+Cohesion: 0.15
+Nodes (8): CoroutineDispatcher, T, SyncBackedDeviceChannel, AdbStream, CoroutineDispatcher, StateFlow, OtgDeviceChannel, DeviceChannelModule
 
 ### Community 201 - "ShizukuUserServiceConnectorTest"
 Cohesion: 0.12
 Nodes (3): FakeShellUserService, ShizukuUserServiceConnectorTest, FakeShellUserService
 
-### Community 202 - "InternetAdbUiAction"
-Cohesion: 0.08
-Nodes (25): ClearBusyInviteNotice, ClearPolicyRestrictedNotice, ConfirmInviteSheet, DisconnectClient, DismissConnectedDialog, DismissError, DismissHostConnectedDialog, DismissInviteSheet (+17 more)
+### Community 202 - "InternetAdbState"
+Cohesion: 0.04
+Nodes (100): InternetAdbConst, Connected, Connecting, Disconnected, Failed, HostConnected, HostingWaiting, Idle (+92 more)
 
-### Community 203 - "CameraCapture"
+### Community 203 - "PortForwardSettingsScreen.kt"
 Cohesion: 0.16
-Nodes (7): android.hardware.camera2.CameraCaptureSession, android.hardware.camera2.CaptureRequest, CameraCapture, Handler, HandlerThread, OpenGLRunner, Override
+Nodes (21): BorderStroke, CardColors, Modifier, PaddingValues, radioCardColors(), RadioOptionCard(), ChoiceDialog(), T (+13 more)
 
-### Community 204 - "WifiAdbViewModel.kt"
-Cohesion: 0.14
-Nodes (10): ConsumedPairingEndpointTracker, DiscoveredPairingService, matchesQrPairingSession(), removeDiscoveredPairingService(), upsertDiscoveredPairingService(), Bitmap, Job, StateFlow (+2 more)
+### Community 204 - "TunnelRuntime"
+Cohesion: 0.07
+Nodes (20): StateFlow, TunnelStatusProvider, TunnelStatusSummary, HomeViewModel, StateFlow, ViewModel, StateFlow, TunnelStatusProviderImpl (+12 more)
 
-### Community 205 - "ChatMessageEntity"
-Cohesion: 0.03
-Nodes (57): AiBackupData, ChatDao, Flow, ChatMessageEntity, ChatSessionEntity, ChatRepositoryImpl, Flow, StateFlow (+49 more)
+### Community 205 - "hid_keyboard.c"
+Cohesion: 0.12
+Nodes (21): sc_hid_keyboard_generate_input_from_key(), sc_hid_keyboard_generate_input_from_mods(), sc_hid_keyboard_generate_open(), sc_hid_keyboard_init(), sc_hid_keyboard_input_init(), sc_hid_mod_from_sdl_keymod(), scancode_is_modifier(), sc_mods_state_from_sdl() (+13 more)
 
 ### Community 206 - "GuideItem"
-Cohesion: 0.07
-Nodes (20): GuidesRepositoryImpl, GuideCatalog, GuidesModule, GuideCategory, Advanced, Community, Connection, Utilities (+12 more)
+Cohesion: 0.08
+Nodes (19): GuidesRepositoryImpl, GuidesModule, GuideCategory, Advanced, Community, Connection, Utilities, GuideItem (+11 more)
 
 ### Community 207 - "ClientMediaReassembler"
 Cohesion: 0.09
 Nodes (10): ClientMediaReassembler, ByteArray, ParitySlot, PartialFrame, ReassemblyOutcome, matchesParityGroup(), DirectScrcpyBridgeTest, FakeReliableTunnelTransport (+2 more)
 
-### Community 208 - "AutoUpdateViewModelTest.kt"
-Cohesion: 0.09
-Nodes (16): DownloadRepositoryImpl, Job, Context, HttpClient, SettingsNetworkModule, Cancelled, DownloadState, Error (+8 more)
+### Community 208 - "DownloadState"
+Cohesion: 0.08
+Nodes (17): DownloadRepositoryImpl, Job, Context, HttpClient, SettingsNetworkModule, Context, SettingsUseCaseModule, Cancelled (+9 more)
 
-### Community 209 - ".getSslContext"
-Cohesion: 0.39
-Nodes (5): javax.net.ssl.KeyManager, javax.net.ssl.SSLContext, javax.net.ssl.X509TrustManager, SslUtils, X509TrustManager
+### Community 209 - "SettingsViewModel"
+Cohesion: 0.04
+Nodes (66): Modifier, AppUiEntry(), ChangelogBottomSheet(), Modifier, Modifier, LegalDocsUpdateDialog(), AppLockedScreen(), Context (+58 more)
 
 ### Community 210 - "MirrorState"
-Cohesion: 0.07
-Nodes (13): Ended, Failed, Idle, MirrorState, Reconnecting, Starting, Streaming, FullscreenActions (+5 more)
+Cohesion: 0.05
+Nodes (29): Ended, EndReason, DEVICE_DISCONNECTED, SERVER_STOPPED, Failed, Idle, MirrorState, Reconnecting (+21 more)
 
-### Community 211 - "StunBatchProber.kt"
-Cohesion: 0.21
-Nodes (17): assembleAllUsableResults(), assembleNonSymmetricResults(), buildBatchProbes(), buildFamilyResult(), isUsableIpv6Probe(), ByteArray, DatagramSocket, InetAddress (+9 more)
+### Community 211 - "StunClient"
+Cohesion: 0.06
+Nodes (32): assembleAllUsableResults(), assembleNonSymmetricResults(), buildBatchProbes(), buildFamilyResult(), isUsableIpv6Probe(), ByteArray, DatagramSocket, InetAddress (+24 more)
 
-### Community 212 - "FastbootCommandResult"
-Cohesion: 0.23
-Nodes (8): FastbootDeviceContext, FastbootImageFlasher, FlashProgressListener, ImageRequest, Flow, Uri, Target, FastbootCommandResult
+### Community 212 - "FastbootImageFlasher"
+Cohesion: 0.27
+Nodes (6): FastbootImageFlasher, FlashProgressListener, ImageRequest, Flow, Uri, Target
 
-### Community 213 - "FastbootRepository"
-Cohesion: 0.12
-Nodes (9): FastbootDeviceInfo, RebootMode, BOOTLOADER, FASTBOOTD, NORMAL, RECOVERY, FastbootRepository, Flow (+1 more)
+### Community 213 - "LocalhostAdbBridge"
+Cohesion: 0.19
+Nodes (9): ClientAdbPipeliner, ClientStreamCredit, ByteArray, ByteArray, java, Job, ServerSocket, Socket (+1 more)
 
-### Community 214 - "SideloadForegroundSession"
-Cohesion: 0.16
-Nodes (7): SideloadModule, Uri, SideloadPackageInspectorImpl, SideloadForegroundSessionImpl, Uri, SideloadPackageInspector, SideloadForegroundSession
+### Community 214 - "SideloadViewModel"
+Cohesion: 0.10
+Nodes (12): SideloadModule, Uri, SideloadPackageInspectorImpl, SideloadForegroundSessionImpl, SideloadPackageInfo, Uri, SideloadPackageInspector, SideloadForegroundSession (+4 more)
 
 ### Community 215 - "TileConfig"
-Cohesion: 0.07
-Nodes (14): Flow, Preferences, TileDatastore, Flow, TileRepositoryImpl, TileActiveState, TileConfig, Flow (+6 more)
+Cohesion: 0.08
+Nodes (11): Flow, TileRepositoryImpl, TileActiveState, TileConfig, Flow, TileRepository, KJsonObject, TileConfigSerializationTest (+3 more)
 
 ### Community 216 - "MirrorContent.kt"
 Cohesion: 0.11
-Nodes (34): Modifier, labelRes(), MirrorTopBar(), MirrorTopBarState, Modifier, VideoCodec, StreamStatsOverlay(), Modifier (+26 more)
+Nodes (34): MirrorTopBarState, Modifier, VideoCodec, StreamStatsOverlay(), Modifier, MirrorReconnectingScrim(), message(), MirrorEndedDialog() (+26 more)
 
-### Community 217 - "hid_mouse.c"
-Cohesion: 0.16
-Nodes (19): consume_scroll_integer(), sc_hid_buttons_from_buttons_state(), sc_hid_mouse_generate_input_from_click(), sc_hid_mouse_generate_input_from_motion(), sc_hid_mouse_generate_input_from_scroll(), sc_hid_mouse_generate_open(), sc_hid_mouse_init(), sc_hid_mouse_input_init() (+11 more)
-
-### Community 218 - "ConnectException"
+### Community 217 - "LogcatFilterRepository"
 Cohesion: 0.10
-Nodes (6): ConnectException, DeviceTargetConnectorTest, ByteArray, ScriptedChannel, ScriptedStream, MapTunnelErrorUseCaseTest
+Nodes (10): InstalledAppsRepositoryImpl, Flow, Preferences, LogcatFilterRepositoryImpl, Context, LogcatBindsModule, LogcatModule, InstalledAppsRepository (+2 more)
+
+### Community 218 - "TunnelError"
+Cohesion: 0.06
+Nodes (23): ConnectException, BackgroundStartBlocked, DeviceDidNotReturn, DeviceNotConnected, DeviceOpenTimeout, HostUnresolved, LocalNetworkBlocked, NoNetwork (+15 more)
 
 ### Community 219 - "InternetAdbServices.kt"
 Cohesion: 0.15
@@ -1461,40 +1429,40 @@ Cohesion: 0.26
 Nodes (3): Notification, NotificationManager, SelfPairingNotificationHelper
 
 ### Community 221 - "ClientDirectScrcpyBridge.kt"
-Cohesion: 0.13
-Nodes (6): ClientDirectScrcpyBridge, DirectControlDuplexStream, DirectMuxDuplexStream, DirectVideoDuplexStream, ByteArray, Job
+Cohesion: 0.11
+Nodes (8): MediaStreamTelemetrySnapshot, MediaTelemetryProvider, ClientDirectScrcpyBridge, DirectControlDuplexStream, DirectMuxDuplexStream, DirectVideoDuplexStream, ByteArray, Job
 
 ### Community 222 - "ShizukuExecutor"
 Cohesion: 0.16
 Nodes (7): CommandResult, ShizukuExecutor, FakeProcess, FakeShizukuRunner, Process, StateFlow, ShizukuExecutorTest
 
-### Community 223 - "AnalysisContent.kt"
-Cohesion: 0.12
-Nodes (21): CorrectionConfidence, HIGH, LOW, MEDIUM, CorrectionSource, AI, DATABASE, HEURISTIC (+13 more)
+### Community 223 - "DangerLevel"
+Cohesion: 0.07
+Nodes (33): CorrectionConfidence, HIGH, LOW, MEDIUM, CorrectionSource, AI, DATABASE, HEURISTIC (+25 more)
 
 ### Community 224 - "WifiAdbLanUdpBridge.kt"
-Cohesion: 0.11
-Nodes (14): MediaStreamTelemetrySnapshot, MediaTelemetryProvider, ByteArray, DatagramSocket, Job, LanHybridControlStream, LanHybridVideoStream, negotiateLanUdpSocket() (+6 more)
+Cohesion: 0.12
+Nodes (12): ByteArray, DatagramSocket, Job, LanHybridControlStream, LanHybridVideoStream, negotiateLanUdpSocket(), Phase, HANDSHAKE (+4 more)
 
 ### Community 225 - "TunnelRunner"
-Cohesion: 0.10
-Nodes (18): Config, CoroutineScope, Flow, Job, ServerSocket, Socket, StateFlow, TunnelRunner (+10 more)
+Cohesion: 0.09
+Nodes (21): Config, CoroutineScope, Flow, Job, ServerSocket, Socket, StateFlow, TunnelRunner (+13 more)
 
 ### Community 226 - "Host"
 Cohesion: 0.14
 Nodes (14): 1.10 Android System Backup, 1.11 App Authentication (Biometrics & Device Credentials), 1.12 Port Forwarding Database, 1.13 Screen Mirroring (scrcpy), 1.1 Command History & Bookmarks, 1.2 AI Assistant Data, 1.3 Crash Reports, 1.4 Quick Settings (QS) Tile Logs (+6 more)
 
-### Community 227 - "BackupType"
-Cohesion: 0.10
-Nodes (14): BackupData, BackupMode, GOOGLE_DRIVE, LOCAL_DEVICE, BackupType, DATABASE_ONLY, SETTINGS_AND_DATABASE, SETTINGS_ONLY (+6 more)
+### Community 227 - "BackupAndRestoreRepositoryImpl"
+Cohesion: 0.18
+Nodes (7): BackupData, BackupMode, GOOGLE_DRIVE, LOCAL_DEVICE, BackupAndRestoreRepositoryImpl, ByteArray, Uri
 
-### Community 228 - "FakeRemoteFileSystem"
-Cohesion: 0.17
-Nodes (4): Entry, FakeRemoteFileSystem, Flow, T
+### Community 228 - "SavedTunnelRepository"
+Cohesion: 0.08
+Nodes (10): toDomain(), Flow, T, SavedTunnelRepositoryImpl, bindSavedTunnelRepository(), RecentHost, Flow, SavedTunnelRepository (+2 more)
 
 ### Community 229 - "hid_gamepad.c"
-Cohesion: 0.14
-Nodes (25): sc_hid_gamepad_event_from_slot(), sc_hid_gamepad_generate_close(), sc_hid_gamepad_generate_input_from_axis(), sc_hid_gamepad_generate_input_from_button(), sc_hid_gamepad_generate_open(), sc_hid_gamepad_get_button_id(), sc_hid_gamepad_get_dpad_value(), sc_hid_gamepad_init() (+17 more)
+Cohesion: 0.07
+Nodes (44): sc_hid_gamepad_event_from_slot(), sc_hid_gamepad_generate_close(), sc_hid_gamepad_generate_input_from_axis(), sc_hid_gamepad_generate_input_from_button(), sc_hid_gamepad_generate_open(), sc_hid_gamepad_get_button_id(), sc_hid_gamepad_get_dpad_value(), sc_hid_gamepad_init() (+36 more)
 
 ### Community 230 - "FastbootImageSource"
 Cohesion: 0.38
@@ -1508,97 +1476,97 @@ Nodes (4): CodeBlock, MessageComponent, MarkdownParser, MarkdownParserTest
 Cohesion: 0.06
 Nodes (12): LocalPackageUidResolver, PackageUidResolver, Flow, StateFlow, LogFilterSelection, FakeFilterRepository, Flow, FakeAppsRepository (+4 more)
 
-### Community 233 - "RemoteShellCommandsShellTest"
-Cohesion: 0.07
-Nodes (11): CommandStatus, RemoteShellCommands, shellQuoted(), PathInfo, PathKind, DIRECTORY, FILE, MISSING (+3 more)
+### Community 233 - "PathInfo"
+Cohesion: 0.09
+Nodes (9): CommandStatus, RemoteShellCommands, shellQuoted(), PathInfo, PathKind, DIRECTORY, FILE, MISSING (+1 more)
 
 ### Community 234 - "SettingsRepository"
 Cohesion: 0.12
 Nodes (6): Flow, Preferences, SettingsRepository, AiModelManagerViewModel, StateFlow, ViewModel
 
-### Community 235 - "InputStream"
-Cohesion: 0.06
-Nodes (13): SyncStat, AppLogger, FastbootDataSource, AdbCommandExecutor, CommandEndMarker, T, WifiAdbCommandExecutor, InternetAdbCommandExecutor (+5 more)
+### Community 235 - "AdbMascotModel.kt"
+Cohesion: 0.15
+Nodes (9): applyBlendIfActive(), applyTransformToCanvas(), clampedCatmullRom(), clampTangent(), FloatArray, lerpAngle(), lerpFloat(), MascotTransform (+1 more)
 
 ### Community 236 - "cli.c"
-Cohesion: 0.05
-Nodes (77): sc_tick, get_record_format(), guess_record_format(), parse_args_with_getopt(), parse_audio_codec(), parse_audio_output_buffer(), parse_audio_source(), parse_bit_rate() (+69 more)
+Cohesion: 0.06
+Nodes (76): sc_tick, get_record_format(), guess_record_format(), parse_args_with_getopt(), parse_audio_codec(), parse_audio_output_buffer(), parse_audio_source(), parse_bit_rate() (+68 more)
 
 ### Community 237 - "CommandEntity"
-Cohesion: 0.15
-Nodes (3): CommandEntity, CommandDao, Flow
+Cohesion: 0.04
+Nodes (17): StringListConverter, CommandEntity, CommandRepository, Flow, CommandDao, Flow, CommandDatabase, RoomDatabase (+9 more)
 
-### Community 238 - "AppScaffold"
-Cohesion: 0.03
-Nodes (131): AppLockedScreen(), Context, ScatteredShapesBackground(), triggerBiometricPrompt(), AppCompatActivity, TerminalFontStyle, ClipboardUtils, Context (+123 more)
+### Community 238 - "AppNavigation.kt"
+Cohesion: 0.05
+Nodes (75): AnimatedContentTransitionScope, AiChatScreen(), AiModelsScreen(), CloudModelsScreen(), animatedComposable(), AppNavigation(), InternetAdbDisconnectDialogHost(), AnimatedContentScope (+67 more)
 
 ### Community 239 - "TunnelRunnerTest"
 Cohesion: 0.14
-Nodes (10): StreamCap, Exception, TunnelException, EchoServer, FakeConnector, Closeable, Socket, Flow (+2 more)
+Nodes (8): StreamCap, EchoServer, FakeConnector, Closeable, Socket, Flow, Socket, TunnelRunnerTest
 
 ### Community 240 - "VideoStreamParser"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (10): Codec, DeviceName, Disabled, Packet, Session, VideoStreamEvent, ByteArray, IOException (+2 more)
 
 ### Community 241 - "MirrorViewModel"
-Cohesion: 0.05
-Nodes (19): DeviceKey, BACK, HOME, POWER, RECENTS, SCREENSHOT, VOLUME_DOWN, VOLUME_UP (+11 more)
-
-### Community 242 - "UsbChannel"
-Cohesion: 0.09
-Nodes (19): AdbBase64, AdbCrypto, Override, UsbChannel, android.hardware.usb.UsbDeviceConnection, android.hardware.usb.UsbEndpoint, android.hardware.usb.UsbInterface, android.hardware.usb.UsbRequest (+11 more)
-
-### Community 243 - "Mutex"
 Cohesion: 0.07
-Nodes (18): OtgConnection, Connected, Connecting, DeviceFound, Disconnected, Error, Idle, OtgState (+10 more)
+Nodes (18): DeviceKey, BACK, HOME, POWER, RECENTS, SCREENSHOT, VOLUME_DOWN, VOLUME_UP (+10 more)
 
-### Community 244 - "CommandRepository"
-Cohesion: 0.12
-Nodes (3): CommandRepository, Flow, CommandRepositoryModule
+### Community 242 - "AdbCrypto"
+Cohesion: 0.15
+Nodes (11): AdbBase64, AdbCrypto, AdbKeyStore, AdbUsbConnector, ChannelResult, ConnectResult, Failure, UsbDevice (+3 more)
+
+### Community 243 - "PipeEndpoint"
+Cohesion: 0.18
+Nodes (8): AdbStreamEndpoint, closeQuietly(), ByteArray, Closeable, PipeEndpoint, SocketEndpoint, SocketPipe, Totals
+
+### Community 244 - "GenerateColorSchemeScreen.kt"
+Cohesion: 0.23
+Nodes (17): PresetColorSchemes, toDomain(), UserGeneratedColorScheme, buildSmoothWavePath(), computeWaveYRatios(), Color, Dp, FloatArray (+9 more)
 
 ### Community 245 - "ShellArgTokenizer"
 Cohesion: 0.25
 Nodes (3): OperatorScanner, ShellArgTokenizer, ShellCommandTokenizer
 
-### Community 246 - "AudioTrackOutput"
+### Community 246 - "ColorPickerBottomSheet.kt"
 Cohesion: 0.17
-Nodes (6): AudioAttributes, AudioFormat, AudioTrack, AudioFocusController, AudioTrackOutput, ByteArray
+Nodes (19): ColorPickerBottomSheet(), ColorSlider(), ColorWheel(), HexInputRow(), IsolatedHexTextField(), IsolatedSlider(), IsolatedSliderText(), Color (+11 more)
 
 ### Community 247 - "CommandExamplesViewModel"
-Cohesion: 0.11
-Nodes (6): CmdExamplesScreenState, CommandExamplesViewModel, Job, StateFlow, TextFieldValue, ViewModel
+Cohesion: 0.06
+Nodes (20): ActiveProviderKeyStatus, Allowed, Flow, NoKeyFor, NoProviderSelected, AiAnalysisUiState, Error, Idle (+12 more)
 
-### Community 248 - "UpdateBottomSheet.kt"
-Cohesion: 0.08
-Nodes (42): AppUiEntry(), ChangelogBottomSheet(), Modifier, splitStringToLines(), BulletPointsTextLayout(), AnnotatedString, Arrangement, Color (+34 more)
+### Community 248 - "FrameType"
+Cohesion: 0.12
+Nodes (14): ByteArray, ByteBuffer, MultiplexedFrameCodec, FrameType, AUTH_HANDSHAKE, CLOSE_STREAM, DATA, ERROR_NOTICE (+6 more)
 
-### Community 249 - "ModelTier"
-Cohesion: 0.04
-Nodes (22): LlmModel, ModelTier, LITE, QUALITY, GeminiModelDto, GroqModelDto, OpenRouterCatalogResponse, OpenRouterModelDto (+14 more)
+### Community 249 - "LlmModel"
+Cohesion: 0.05
+Nodes (12): LlmModel, GeminiModelDto, GroqModelDto, OpenRouterCatalogResponse, OpenRouterModelDto, OpenRouterPricingDto, GeminiModelSelector, GroqModelSelector (+4 more)
 
 ### Community 250 - "ClipboardOperation"
 Cohesion: 0.33
 Nodes (5): ClipboardOperation, COPY, COPY_BATCH, MOVE, MOVE_BATCH
 
 ### Community 251 - "CrashReport"
-Cohesion: 0.06
-Nodes (22): App, Application, Configuration, Context, Provider, AppEntryPoint, CrashDatabase, RoomDatabase (+14 more)
+Cohesion: 0.05
+Nodes (23): App, Application, Configuration, Context, Provider, AppEntryPoint, ShizukuWarmUpInitializer, CrashDatabase (+15 more)
 
-### Community 252 - "CancellationException"
-Cohesion: 0.11
-Nodes (11): CancellationException, runCatchingCancellable(), RunCatchingCancellableTest, DeployOutcome, ByteArray, ScrcpyServerDeployer, ServerJarSource, HelperDeployOutcome (+3 more)
+### Community 252 - "PmHelperDeployerTest.kt"
+Cohesion: 0.16
+Nodes (7): FakeDuplexStream, ByteArray, CoroutineDispatcher, StateFlow, TestDispatcher, PmHelperDeployerTest, RecordingChannel
 
 ### Community 254 - "ReleaseLintBaselinePlugin.kt"
 Cohesion: 0.38
 Nodes (8): Plugin, Project, Provider, LintBaselineLockService, ReleaseLintBaselinePlugin, BuildService, BuildServiceParameters, TaskProvider
 
-### Community 255 - "AdbOutboundFilter"
+### Community 255 - "AdbStreamPipeliner"
 Cohesion: 0.10
-Nodes (15): ClientWriteGate, PendingCredit, StreamCredit, AdbFilterAction, CAPTURE, DROP, PASS, AdbHeader (+7 more)
+Nodes (16): AdbStreamPipeliner, ClientWriteGate, ByteArray, PendingCredit, StreamCredit, AdbFilterAction, CAPTURE, DROP (+8 more)
 
 ### Community 256 - "org.junit.Test"
-Cohesion: 0.11
-Nodes (6): ByteArrayInputStream, ByteArrayOutputStream, org.junit.Test, ControlMessageReaderTest, ControlMessageReaderTest, DeviceMessageWriterTest
+Cohesion: 0.12
+Nodes (5): ByteArrayInputStream, ByteArrayOutputStream, org.junit.Test, ControlMessageReaderTest, ControlMessageReaderTest
 
 ### Community 257 - "LanUdpCipher"
 Cohesion: 0.23
@@ -1608,69 +1576,73 @@ Nodes (6): ByteArray, Mac, SecretKeySpec, LanUdpCipher, ReplayWindow64, LanUdpCi
 Cohesion: 0.11
 Nodes (18): StateFlow, MaterialIconRepositoryImpl, MaterialIconModule, FontLoadState, Loading, Ready, MaterialIconStyle, FILLED (+10 more)
 
-### Community 259 - "TcpIpEnvironmentState"
-Cohesion: 0.21
-Nodes (3): TcpIpEnvironmentState, TcpIpPreconditions, TcpIpPreconditionsTest
+### Community 259 - "GenerateColorSchemeViewModel"
+Cohesion: 0.10
+Nodes (8): ColorSchemePayload, toEntity(), toPayload(), SaveAndApplyColorSchemeUseCase, ColorSchemeImportHolder, GenerateColorSchemeViewModel, StateFlow, ViewModel
 
 ### Community 260 - "ControlBatch"
 Cohesion: 0.29
 Nodes (6): BatchSlot, ControlBatch, Fixed, ByteArray, ControlMessage, MoveRun
 
-### Community 261 - "FakeSettingsRepository"
-Cohesion: 0.09
-Nodes (5): FakeSettingsRepository, FakeShellRepository, Flow, Preferences, SettingsRepository
+### Community 261 - "PortForwardModule.kt"
+Cohesion: 0.05
+Nodes (31): DeviceTunnelControl, Network, NetworkCallback, DeviceTunnelControlImpl, ConnectivityNetworkMonitor, DefaultNetworkCallback, ConnectivityManager, Network (+23 more)
 
-### Community 263 - "OpenAiStreamAccumulator"
-Cohesion: 0.18
-Nodes (5): OpenAiDeltaFunctionCall, OpenAiDeltaToolCall, OpenAiStreamAccumulator, ToolCallFragment, OpenAiStreamAccumulatorTest
+### Community 263 - "FakeSettingsRepository"
+Cohesion: 0.16
+Nodes (3): FakeSettingsRepository, Flow, SettingsRepository
 
 ### Community 264 - "sc_audio_regulator_push"
 Cohesion: 0.09
 Nodes (30): SDL_AudioStream, AVCodecContext, AVFrame, sc_tick, sc_audio_player_frame_sink_close(), sc_audio_player_frame_sink_open(), sc_audio_player_frame_sink_push(), sc_audio_player_init() (+22 more)
 
-### Community 265 - "TunnelError"
-Cohesion: 0.05
-Nodes (30): PortForwardDefaults, Flow, InetAddress, Job, StateFlow, RunningTunnel, TunnelEngine, TunnelAlertNotifierImpl (+22 more)
+### Community 265 - "FakeRemoteFileSystem"
+Cohesion: 0.18
+Nodes (3): Entry, FakeRemoteFileSystem, T
 
-### Community 266 - "AutoUpdateViewModel"
-Cohesion: 0.11
-Nodes (11): GithubReleaseType, FakeSettingsRepository, toDomain(), GithubRelease, AvailableUpdateHolder, StateFlow, AutoUpdateViewModel, StateFlow (+3 more)
+### Community 266 - "AutoUpdateViewModelTest.kt"
+Cohesion: 0.12
+Nodes (11): GithubReleaseType, FakeSettingsRepository, toDomain(), GithubRelease, AvailableUpdateHolder, StateFlow, StateFlow, ViewModel (+3 more)
 
-### Community 267 - "LibraryItem"
+### Community 267 - "LicensesScreen.kt"
 Cohesion: 0.14
-Nodes (9): LicensesRepositoryImpl, Context, LicensesModule, LibraryItem, LicensesRepository, GetLicensesUseCase, StateFlow, ViewModel (+1 more)
+Nodes (20): LibraryItem, LicensesUiState, GetLicensesUseCase, AppLicenseCard(), ImageVector, Modifier, LibraryListItem(), MetadataRow() (+12 more)
 
 ### Community 268 - "GithubRepoStatsDao"
 Cohesion: 0.18
 Nodes (8): GithubRepoStatsDao, Flow, GithubRepoStatsDatabase, RoomDatabase, GithubRepoStatsEntity, toEntity(), GithubRepoStatsDatabaseModule, Context
 
-### Community 269 - "SideloadStatus"
-Cohesion: 0.07
-Nodes (12): BooleanArray, SideloadStatus, CANCELLED, COMPLETE, ERROR, IDLE, READING_FILE, SENDING (+4 more)
+### Community 269 - "SideloadOperation"
+Cohesion: 0.08
+Nodes (13): BooleanArray, SideloadOperation, SideloadStatus, CANCELLED, COMPLETE, ERROR, IDLE, READING_FILE (+5 more)
 
-### Community 270 - "TunnelSpec"
-Cohesion: 0.04
-Nodes (50): deviceTarget(), networkHostTarget(), toSpec(), bindTunnelController(), StateFlow, TunnelController, DevicePreset, CHROME_DEVTOOLS (+42 more)
+### Community 270 - "ExternalDeviceState"
+Cohesion: 0.05
+Nodes (48): Connected, Disconnected, ExternalDeviceState, createAppNotificationSettingsIntent(), createMiUiNotificationStylesSettingsIntent(), isNotificationPermissionGranted(), Context, Intent (+40 more)
 
 ### Community 271 - "LogEntry"
-Cohesion: 0.06
-Nodes (29): LogEntry, admits(), excludes(), includes(), T, matches(), indexAtOrAfter(), AutoScrollingLogList() (+21 more)
+Cohesion: 0.10
+Nodes (30): LogEntry, admits(), excludes(), includes(), T, matches(), dropResumeOverlap(), Flow (+22 more)
 
 ### Community 272 - "SelfPairingDiscoveryHandler"
 Cohesion: 0.18
 Nodes (4): AdbFoundCallback, ScheduledFuture, SelfPairingDiscoveryHandler, AdbFoundCallback
 
 ### Community 273 - "AudioDriftRegulator"
-Cohesion: 0.14
-Nodes (9): AudioDriftRegulator, AudioPullStatus, ENTERED_SILENCE, PLAYED, WAITING_PREROLL, AudioPushResult, ByteArray, AudioDriftRegulatorTest (+1 more)
+Cohesion: 0.19
+Nodes (4): AudioDriftRegulator, AudioPushResult, AudioDriftRegulatorTest, ByteArray
 
-### Community 275 - "interop_vaapi.c"
-Cohesion: 0.29
-Nodes (12): AVDRMFrameDescriptor, AVFrame, EGLImageKHR, SDL_Colorspace, sc_interop_vaapi_check_nv12_layout(), sc_interop_vaapi_create_texture(), sc_interop_vaapi_destroy(), sc_interop_vaapi_destroy_images() (+4 more)
+### Community 275 - "FakeSettingsRepository"
+Cohesion: 0.14
+Nodes (5): FakeSettingsRepository, Flow, Preferences, SettingsRepository, SaveAndApplyColorSchemeUseCaseTest
+
+### Community 276 - "AdbMdnsResolver"
+Cohesion: 0.21
+Nodes (3): AdbMdnsResolver, InetAddress, Inet6Address
 
 ### Community 277 - "LogFilter"
-Cohesion: 0.07
-Nodes (15): upsert(), Flow, Preferences, LogcatFilterRepositoryImpl, Context, LogcatModule, FilterCriteria, LogFilter (+7 more)
+Cohesion: 0.12
+Nodes (8): upsert(), FilterCriteria, LogFilter, FilterProfileListTest, profile(), entry(), FilterCriteriaTest, LevelSummaryTest
 
 ### Community 279 - "crowdin_app_progress.py"
 Cohesion: 0.06
@@ -1684,25 +1656,25 @@ Nodes (3): gradlew script, die(), warn()
 Cohesion: 0.37
 Nodes (3): GetBatteryInfoTool, Intent, JsonObject
 
-### Community 282 - "BookmarkRepository"
-Cohesion: 0.10
-Nodes (4): `in`, ShellRepositoryModule, BookmarkRepository, Flow
+### Community 282 - "TileDatastore"
+Cohesion: 0.28
+Nodes (3): Flow, Preferences, TileDatastore
 
 ### Community 284 - "PackageInfo"
-Cohesion: 0.08
-Nodes (11): RemotePackageParser, PackageInfo, PackageRepository, RemotePackageParserTest, FakeExternalDeviceShell, FakeTestContext, Context, ContextWrapper (+3 more)
+Cohesion: 0.06
+Nodes (11): RemotePackageParser, PackageRepositoryImpl, TransportCache, `in`, ShellRepositoryModule, PackageInfo, PackageRepository, RemotePackageParserTest (+3 more)
 
 ### Community 285 - "LocalNetworkAddress"
 Cohesion: 0.17
-Nodes (6): Ipv4Range, ByteArray, InetAddress, LocalNetworkAddress, bracketedIfIpv6(), Inet6Address
+Nodes (5): Ipv4Range, ByteArray, InetAddress, LocalNetworkAddress, bracketedIfIpv6()
 
 ### Community 286 - "ParseHostInputUseCaseTest"
 Cohesion: 0.10
 Nodes (4): ParsedHostInput, URI, ParseHostInputUseCase, ParseHostInputUseCaseTest
 
-### Community 288 - "LocalhostAdbBridge"
-Cohesion: 0.21
-Nodes (8): ClientAdbPipeliner, ByteArray, ByteArray, java, Job, ServerSocket, Socket, LocalhostAdbBridge
+### Community 288 - "MascotPlaygroundGround"
+Cohesion: 0.12
+Nodes (27): addSproutLeaf(), drawGroundInlays(), drawGroundPebbles(), drawGroundPillBody(), drawGroundProps(), drawGroundShadow(), drawGroundSprout(), GroundPalette (+19 more)
 
 ### Community 289 - "DirectEndpoint"
 Cohesion: 0.47
@@ -1713,24 +1685,24 @@ Cohesion: 0.17
 Nodes (4): ByteArray, PcmRingBuffer, ByteArray, PcmRingBufferTest
 
 ### Community 291 - "sc_control_msg_serialize"
-Cohesion: 0.07
-Nodes (67): get_well_known_pointer_id_name(), sc_control_msg_destroy(), sc_control_msg_is_droppable(), sc_control_msg_log(), sc_control_msg_serialize(), write_position(), write_string(), write_string_payload() (+59 more)
+Cohesion: 0.08
+Nodes (56): get_well_known_pointer_id_name(), sc_control_msg_destroy(), sc_control_msg_is_droppable(), sc_control_msg_log(), sc_control_msg_serialize(), write_position(), write_string(), write_string_payload() (+48 more)
 
-### Community 292 - "WifiAdbState"
-Cohesion: 0.11
-Nodes (9): WifiAdbConnection, Connected, Connecting, Disconnected, Discovering, Idle, Pairing, Reconnecting (+1 more)
+### Community 292 - "HostMediaSheddingQueue"
+Cohesion: 0.22
+Nodes (3): HostMediaSheddingQueue, ByteArray, QueuedMediaFrame
 
-### Community 293 - "PipeEndpoint"
+### Community 293 - "KeyPair"
 Cohesion: 0.16
-Nodes (9): NetworkTargetConnector, AdbStreamEndpoint, closeQuietly(), ByteArray, Closeable, PipeEndpoint, SocketEndpoint, SocketPipe (+1 more)
+Nodes (10): java.security.cert.Certificate, java.security.PrivateKey, javax.net.ssl.KeyManager, javax.net.ssl.SSLContext, javax.net.ssl.SSLSocket, javax.net.ssl.X509TrustManager, Socket, KeyPair (+2 more)
 
-### Community 294 - "InternetAdbDevice"
-Cohesion: 0.02
-Nodes (86): InternetAdbConst, ExternalDeviceChannelNames, ExternalDeviceShellNames, InternetAdbRole, CLIENT, HOST, InternetAdbTransportMode, AUTO_HYBRID (+78 more)
+### Community 294 - "interop_vaapi.c"
+Cohesion: 0.16
+Nodes (21): AVDRMFrameDescriptor, EGLImageKHR, sc_egl_create_image_dma_buf(), sc_egl_destroy_image(), sc_egl_get_drm_render_node(), sc_egl_has_extension(), sc_egl_init(), AVFrame (+13 more)
 
-### Community 295 - "AdbConnectionManager"
-Cohesion: 0.36
-Nodes (4): AdbConnectionManager, Certificate, Context, PrivateKey
+### Community 295 - "HandshakeStep"
+Cohesion: 0.19
+Nodes (11): HandshakeStep, ByteArray, decodeB64Pair(), DecodedClientHello, DecodedHostChallenge, decodeWire(), helloTranscript(), ByteArray (+3 more)
 
 ### Community 296 - "sc_recorder"
 Cohesion: 0.07
@@ -1744,57 +1716,53 @@ Nodes (6): TextFieldValue, TextFieldValueSerializer, Decoder, Encoder, KSerializ
 Cohesion: 0.21
 Nodes (7): InputContext, SuggestionType, ADB, COMMAND, PACKAGE, PERMISSION, DetectSuggestionTypeUseCase
 
-### Community 301 - "CreateTileScreen.kt"
-Cohesion: 0.16
-Nodes (26): AppSwitch(), Modifier, StatsOverlaySwitch(), IconCell(), IconChooserBottomSheet(), IconGrid(), IconStyleChip(), IconStyleSelector() (+18 more)
-
-### Community 302 - "strdup"
-Cohesion: 0.09
-Nodes (28): SDL_PixelFormat, sc_adb_init(), strdup(), AVFrame, SDL_Surface, decode_image(), get_icon_path(), sc_icon_destroy() (+20 more)
+### Community 301 - "AudioTrackOutput"
+Cohesion: 0.17
+Nodes (6): AudioAttributes, AudioFormat, AudioTrack, AudioFocusController, AudioTrackOutput, ByteArray
 
 ### Community 303 - "AppIcon.kt"
 Cohesion: 0.49
 Nodes (9): AppIcon(), cacheKey(), CircularPlaceholder(), Context, Dp, Modifier, loadIcon(), PackageGlyph() (+1 more)
 
-### Community 304 - "Canvas"
-Cohesion: 0.25
-Nodes (13): Canvas, drawIcons(), FloatingIconsBackground(), FloatingIconState, Color, Modifier, Offset, PhysicsConstants (+5 more)
+### Community 304 - "FloatingIconsBackground"
+Cohesion: 0.44
+Nodes (9): drawIcons(), FloatingIconsBackground(), FloatingIconState, Color, Modifier, Offset, PhysicsConstants, random() (+1 more)
 
-### Community 305 - "ShizukuCommandRunner"
-Cohesion: 0.09
-Nodes (13): IShellUserService, StateFlow, ProcessRequest, ShizukuCommandRunnerImpl, ShizukuA17Fallback, StateFlow, ShizukuCommandRunner, ShizukuUninstallOutcome (+5 more)
+### Community 305 - "FakeOutputProcess"
+Cohesion: 0.15
+Nodes (5): FakeOutputProcess, FakeRunner, Process, StateFlow, ShizukuA17FallbackTest
 
 ### Community 306 - "RemoteProcessAdapter"
-Cohesion: 0.21
-Nodes (6): IBinder, IShellProcess, ParcelFileDescriptor, LegacyProcessStarter, RemoteProcessAdapter, ShizukuLegacyProcessStarter
+Cohesion: 0.11
+Nodes (12): Binder, IBinder, IShellProcess, ParcelFileDescriptor, LegacyProcessStarter, RemoteProcessAdapter, ShizukuLegacyProcessStarter, IShellProcess (+4 more)
 
 ### Community 307 - "OtherDeviceSessionTest.kt"
 Cohesion: 0.27
 Nodes (9): entry(), FakeSource, ids(), CoroutineScope, Flow, openStream(), OtherDeviceSessionTest, settle() (+1 more)
 
-### Community 308 - "FileBrowserEvent"
-Cohesion: 0.15
-Nodes (9): PasteFailure, PasteRequest, PasteSummary, DirectoryCreated, FileBrowserEvent, FileDeleted, FileDownloaded, FileUploaded (+1 more)
+### Community 308 - "PortForwardService"
+Cohesion: 0.25
+Nodes (6): Context, IBinder, Intent, Job, Service, PortForwardService
 
-### Community 310 - "RemotePackageUidResolver"
-Cohesion: 0.20
-Nodes (4): RemotePackageUidResolver, FakeShell, Flow, RemotePackageUidResolverTest
+### Community 310 - "MuxFlowWindow"
+Cohesion: 0.16
+Nodes (5): decodeWindowDelta(), encodeWindowDelta(), ByteArray, MuxFlowWindow, RxWindowCreditAccumulator
 
 ### Community 313 - "main.go"
 Cohesion: 0.11
 Nodes (28): ipBucket, ipGuard, peerConn, relayHub, room, udpSlot, github.com/gorilla/websocket.Conn, golang.org/x/time/rate.Limiter (+20 more)
 
-### Community 314 - "SideloadOperation"
-Cohesion: 0.19
-Nodes (13): SideloadOperation, Data, Failure, ByteArray, Flow, PacketResult, SideloadHostSession, Modifier (+5 more)
+### Community 314 - "SideloadHostSession"
+Cohesion: 0.13
+Nodes (13): Data, Failure, ByteArray, Flow, PacketResult, SideloadHostSession, Block, Done (+5 more)
 
 ### Community 315 - "InternetAdbError"
 Cohesion: 0.05
-Nodes (32): AuthenticationFailed, HostAdbdUnavailable, HostStoppedSession, InternetAdbError, InvalidInvite, InviteExpired, LoopbackBindFailed, PeerKeyMismatch (+24 more)
+Nodes (33): AuthenticationFailed, HostAdbdUnavailable, HostStoppedSession, InternetAdbError, InvalidInvite, InviteExpired, LoopbackBindFailed, PeerKeyMismatch (+25 more)
 
-### Community 317 - "FrameType"
-Cohesion: 0.13
-Nodes (14): ByteArray, ByteBuffer, MultiplexedFrameCodec, FrameType, AUTH_HANDSHAKE, CLOSE_STREAM, DATA, ERROR_NOTICE (+6 more)
+### Community 317 - "InternetAdbDeviceChannel.kt"
+Cohesion: 0.17
+Nodes (8): DirectScrcpyChannel, DirectScrcpyStreams, InternetAdbDeviceChannel, InternetAdbDuplexStream, AdbStream, ByteArray, CoroutineDispatcher, StateFlow
 
 ### Community 344 - "buildUpdateCompareInfo"
 Cohesion: 0.29
@@ -1804,9 +1772,9 @@ Nodes (3): buildUpdateCompareInfo(), UpdateCompareInfo, UpdateBottomSheetCompare
 Cohesion: 0.16
 Nodes (10): ClearRecentHosts, ConnectTimeout, DisableLanSharing, EnableLanSharing, StateFlow, ViewModel, MaxConnections, PortForwardSettingsDialog (+2 more)
 
-### Community 351 - "MirrorStartupPanel.kt"
-Cohesion: 0.16
-Nodes (16): EndReason, DEVICE_DISCONNECTED, SERVER_STOPPED, StartStep, CONNECTING, PREPARING, STARTING_SERVER, Modifier (+8 more)
+### Community 351 - "ShellViewModel.kt"
+Cohesion: 0.10
+Nodes (12): PermissionProvider, SuggestionLabel, SYSTEM, USER, ShellScreenState, Activity, Dp, Job (+4 more)
 
 ### Community 352 - "worker.ts"
 Cohesion: 0.14
@@ -1816,29 +1784,33 @@ Nodes (21): closeSafe(), ControlGuardState, createInitialControlGuardState(), DE
 Cohesion: 0.19
 Nodes (10): HapticFeedbackType, Modifier, NestedScrollConnection, Offset, rememberScrollBottomHapticConnection(), ScrollBottomHapticConnection, HapticTriggerRecorder, ScrollBottomHapticConnectionTest (+2 more)
 
-### Community 354 - "PmHelperDeployerTest.kt"
-Cohesion: 0.16
-Nodes (7): FakeDuplexStream, ByteArray, CoroutineDispatcher, StateFlow, TestDispatcher, PmHelperDeployerTest, RecordingChannel
+### Community 354 - "Mutex"
+Cohesion: 0.06
+Nodes (23): ExternalDeviceChannelNames, ExternalDeviceShellNames, InternetAdbOtherDeviceShell, Flow, AndroidDeviceIdentityStore, CoroutineDispatcher, SharedPreferences, Flow (+15 more)
 
-### Community 356 - "MediaPacket"
-Cohesion: 0.19
-Nodes (7): Callbacks, DecoderInstance, Callback, MediaCodec, MediaFormat, Surface, MediaPacket
+### Community 355 - "DispatcherProvider"
+Cohesion: 0.09
+Nodes (13): DefaultDispatcherProvider, DispatcherProvider, CoroutineDispatcher, DispatcherModule, DateTimeUtils, Context, ShellUseCaseModule, ExtractLastCommandOutputUseCase (+5 more)
+
+### Community 356 - "FakeSettingsRepository"
+Cohesion: 0.12
+Nodes (3): FakeSettingsRepository, Preferences, SettingsRepository
 
 ### Community 358 - "MediaDatagramMessage"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (21): buildParityForGroup(), decodeFecParityMessage(), decodeMediaFeedbackMessage(), decodeNackMessage(), decodePliMessage(), decodeSliceMessage(), decodeTelemetryMessage(), FecParity (+13 more)
 
 ### Community 360 - "CompositionLocals.kt"
-Cohesion: 0.10
-Nodes (17): CrashReportActivity, Bundle, Preferences, T, SettingsStateImpl, ComponentActivity, T, SettingsState (+9 more)
+Cohesion: 0.31
+Nodes (6): BroadcastReceiver, Context, Intent, Job, ViewModel, UserGeneratedColorSchemeViewModel
 
-### Community 361 - "MirrorRepositoryImpl.kt"
-Cohesion: 0.12
-Nodes (32): Deferred, ScrcpySocketConnector, ScrcpySockets, ActiveMirrorRun, awaitChannelReconnect(), connectMirrorSockets(), createSessionSignals(), endMirrorFromServer() (+24 more)
+### Community 361 - "ExternalDeviceChannel"
+Cohesion: 0.06
+Nodes (49): CancellationException, ExternalDeviceChannel, CoroutineDispatcher, StateFlow, runCatchingCancellable(), RunCatchingCancellableTest, Deferred, ScrcpySocketConnector (+41 more)
 
-### Community 362 - "CommandDatabaseModule.kt"
-Cohesion: 0.18
-Nodes (8): StringListConverter, CommandDatabase, RoomDatabase, CommandDatabaseModule, Callback, Callback, Context, SupportSQLiteDatabase
+### Community 362 - "FastbootState"
+Cohesion: 0.16
+Nodes (11): Connected, Connecting, DeviceFound, Disconnected, Error, FastbootState, Idle, PermissionDenied (+3 more)
 
 ### Community 363 - "SaveProgress"
 Cohesion: 0.25
@@ -1849,48 +1821,44 @@ Cohesion: 0.27
 Nodes (6): BookmarkDatabase, RoomDatabase, BookmarkDatabaseModule, Migration, Context, SupportSQLiteDatabase
 
 ### Community 366 - "AudioStreamParser"
-Cohesion: 0.12
-Nodes (12): AudioStreamReader, ByteArray, AudioStreamEvent, Codec, Disabled, Packet, AudioStreamParser, ByteArray (+4 more)
+Cohesion: 0.16
+Nodes (10): AudioStreamReader, ByteArray, AudioStreamEvent, Codec, Disabled, Packet, AudioStreamParser, ByteArray (+2 more)
 
-### Community 367 - "AdbConnectionFlowTest"
-Cohesion: 0.19
-Nodes (4): AdbConnectionFlowTest, java.io.FilterInputStream, org.junit.After, org.junit.Before
+### Community 368 - "TcpIpEnvironmentState"
+Cohesion: 0.21
+Nodes (3): TcpIpEnvironmentState, TcpIpPreconditions, TcpIpPreconditionsTest
 
-### Community 368 - "SyncBackedDeviceChannel"
-Cohesion: 0.40
-Nodes (3): CoroutineDispatcher, T, SyncBackedDeviceChannel
+### Community 369 - ".createRunner"
+Cohesion: 0.18
+Nodes (5): FakeHelperPolicy, TestDispatcher, ShizukuUninstallPackageTest, ShizukuWarmUpInitializerTest, TestDispatchers
 
-### Community 369 - "DispatcherProvider"
-Cohesion: 0.24
-Nodes (8): DefaultDispatcherProvider, DispatcherProvider, CoroutineDispatcher, DispatcherModule, FakeHelperPolicy, TestDispatcher, ShizukuUninstallPackageTest, TestDispatchers
-
-### Community 370 - "PortForwardService"
-Cohesion: 0.09
-Nodes (20): Multiple, NotificationTunnelLine, NotificationTunnelStatus, Active, NeedsAttention, Ready, Starting, WaitingForDevice (+12 more)
+### Community 370 - "PortForwardNotificationContent"
+Cohesion: 0.23
+Nodes (6): Multiple, PortForwardNotificationContent, Single, Notification, PortForwardNotificationBuilder, NotificationCompat
 
 ### Community 371 - "release.sh script"
 Cohesion: 0.10
 Nodes (11): PKG_CONFIG_LIBDIR, build_linux.sh script, build_server.sh script, PKG_CONFIG_LIBDIR, build_windows.sh script, generate_checksums.sh script, package_client.sh script, package_server.sh script (+3 more)
 
 ### Community 372 - "AdbStream"
-Cohesion: 0.08
-Nodes (6): AdbInputStream, Override, AdbOutputStream, Override, AdbStream, Override
+Cohesion: 0.07
+Nodes (7): java.util.concurrent.ConcurrentLinkedQueue, AdbInputStream, Override, AdbOutputStream, Override, AdbStream, Override
 
 ### Community 374 - ".readNextUnit"
-Cohesion: 0.35
+Cohesion: 0.38
 Nodes (6): ConfigPacket, ByteArray, ParsedScrcpyUnit, ScrcpyServerVideoFramer, SessionMeta, VideoFrame
 
-### Community 375 - "TurnUdpCodec"
-Cohesion: 0.28
-Nodes (4): ByteArray, InetAddress, TurnParsedMessage, TurnUdpCodec
+### Community 375 - "CommandExecutionManager"
+Cohesion: 0.24
+Nodes (7): CommandExecutionManager, StateFlow, PermissionRequest, PermissionResult, DENIED, GRANTED, RunningTask
 
-### Community 376 - "GenerateAiChatResponseUseCaseTest.kt"
-Cohesion: 0.06
-Nodes (15): FakeChatRepository, CatalogCall, FakeConnectionStateProvider, FakeOtgRepository, FakeSettingsRepository, GenerateAiChatResponseUseCaseTest, AdbConnection, Flow (+7 more)
+### Community 376 - "FakeSettingsRepository"
+Cohesion: 0.09
+Nodes (4): FakeConnectionStateProvider, FakeSettingsRepository, Flow, SettingsRepository
 
-### Community 378 - "InternetAdbLoopbackConnector"
-Cohesion: 0.20
-Nodes (4): InternetAdbLoopbackConnector, RemoteDeviceMetadata, AdbCertificateFactoryTest, AdbAuthenticationFailedException
+### Community 378 - "AndroidPubkey"
+Cohesion: 0.21
+Nodes (4): java.security.interfaces.RSAPublicKey, AndroidPubkey, AndroidPubkeyTest, org.junit.Before
 
 ### Community 379 - "InternetAdbConnectionManager"
 Cohesion: 0.36
@@ -1901,156 +1869,144 @@ Cohesion: 0.17
 Nodes (15): FastbootError, CONNECTION_LOST, DEVICE_REJECTED, FILE_OPEN_FAILED, FILE_READ_FAILED, IMAGE_TOO_LARGE, NO_DEVICE_CONNECTED, TRANSFER_FAILED (+7 more)
 
 ### Community 382 - "GoogleDriveRepository"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (8): FdroidGoogleDriveRepositoryImpl, ByteArray, SharedFlow, ConsentRequired, DriveAuthEvent, GoogleDriveRepository, ByteArray, SharedFlow
 
-### Community 383 - "MappedEndpoint"
-Cohesion: 0.29
-Nodes (5): ByteArray, ByteBuffer, InetAddress, MappedEndpoint, StunCodec
+### Community 384 - "java.io.DataInputStream"
+Cohesion: 0.19
+Nodes (3): java.io.DataInputStream, Binary, BinaryTest
 
-### Community 384 - "AiAnalysisUiState"
-Cohesion: 0.16
-Nodes (9): AiAnalysisUiState, Error, Idle, Loading, Success, AiAnalysisViewModel, Job, StateFlow (+1 more)
+### Community 385 - "Canvas"
+Cohesion: 0.31
+Nodes (8): Canvas, Color, Dp, Modifier, WavyHorizontalDivider(), Bitmap, Typeface, MaterialIconBitmapRenderer
 
-### Community 385 - "ColorPickerBottomSheet.kt"
-Cohesion: 0.17
-Nodes (19): ColorPickerBottomSheet(), ColorSlider(), ColorWheel(), HexInputRow(), IsolatedHexTextField(), IsolatedSlider(), IsolatedSliderText(), Color (+11 more)
+### Community 386 - "AudioDecoderInstance"
+Cohesion: 0.24
+Nodes (5): AudioDecoderInstance, Callbacks, Callback, MediaCodec, MediaFormat
 
-### Community 386 - "ShizukuServiceState"
-Cohesion: 0.10
-Nodes (7): ShizukuWarmUpInitializer, Binding, Idle, Ready, ShizukuServiceState, Unavailable, ShizukuWarmUpInitializerTest
+### Community 387 - "LicensesRepository"
+Cohesion: 0.31
+Nodes (4): LicensesRepositoryImpl, Context, LicensesModule, LicensesRepository
 
-### Community 387 - "ControlMessageEncoderTest"
-Cohesion: 0.21
-Nodes (3): ControlMessageEncoderTest, ControlMessage, IntArray
+### Community 388 - "SyncProtocol"
+Cohesion: 0.36
+Nodes (4): ByteArray, SyncFrame, SyncProtocol, toUnsignedLong()
 
 ### Community 389 - "ScrcpyServerAssetsPlugin.kt"
 Cohesion: 0.29
 Nodes (9): ConfigurableFileCollection, DefaultTask, DirectoryProperty, FileSystemOperations, Plugin, Project, ScrcpyServerAssetsPlugin, ScrcpyServerPackagePlugin (+1 more)
-
-### Community 390 - "DangerLevel"
-Cohesion: 0.17
-Nodes (12): DangerLevel, CRITICAL, DANGEROUS, LOW_RISK, MODERATE, SAFE, DangerPattern, DetectDangerLevelUseCase (+4 more)
 
 ### Community 391 - "scrcpy (v5.0.1)"
 Cohesion: 0.17
 Nodes (11): Articles, Contact, Donate, Get the app, License, Must-know tips, Prerequisites, Resources (+3 more)
 
 ### Community 393 - "SettingsDialogKey"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (14): AiCacheClearConfirmation, AiCacheDays, AutoBackupTimePicker, BackupDestination, ConfigureSaveDir, ConfirmGoogleSignOut, LatestVersion, LogcatBufferSize (+6 more)
 
-### Community 394 - "ShizukuHelperPolicy"
-Cohesion: 0.39
-Nodes (5): ShizukuHelperPolicyModule, AppShizukuHelperPolicy, Flow, Flow, ShizukuHelperPolicy
+### Community 394 - "ThinkingLevel"
+Cohesion: 0.04
+Nodes (28): ThinkingLevel, AUTO, HIGH, LOW, MEDIUM, OFF, GetAiThinkingLevelUseCase, Flow (+20 more)
 
-### Community 395 - "Stroke"
-Cohesion: 0.23
-Nodes (13): Color, Dp, Modifier, WavyHorizontalDivider(), dashedBorder(), Color, Dp, DraggableScrollThumb() (+5 more)
+### Community 395 - "SettingsStateImpl"
+Cohesion: 0.18
+Nodes (7): Preferences, T, SettingsStateImpl, T, SettingsState, T, MockSettingsState
 
 ### Community 396 - "codePairStatusFor"
 Cohesion: 0.21
 Nodes (7): CodePairStatus, DeviceFound, LocalNetworkRequired, Waiting, WifiRequired, codePairStatusFor(), CodePairStatusTest
 
-### Community 398 - "MuxFlowWindow"
-Cohesion: 0.16
-Nodes (5): decodeWindowDelta(), encodeWindowDelta(), ByteArray, MuxFlowWindow, RxWindowCreditAccumulator
+### Community 398 - "Wavy.kt"
+Cohesion: 0.28
+Nodes (7): Density, LayoutDirection, Outline, WaveEdge, Both, Bottom, Top
 
-### Community 399 - "Shape"
-Cohesion: 0.14
-Nodes (18): Dp, Modifier, RoundedPolygon, morphClip(), toCornerBasedShape(), ChatBubbleShape, Density, LayoutDirection (+10 more)
+### Community 399 - "AppLifecycleObserver"
+Cohesion: 0.46
+Nodes (4): AppLifecycleObserver, StateFlow, DefaultLifecycleObserver, LifecycleOwner
 
-### Community 401 - "ShellCommandNormalizer"
-Cohesion: 0.38
-Nodes (3): LeadingAdbCommand, ShellCommandNormalizer, TokenSlice
+### Community 401 - "ShellMascotPlayground.kt"
+Cohesion: 0.25
+Nodes (15): AnimationVector1D, computeSnugPadFraction(), introDipFactorAt(), Dp, Modifier, PlaygroundStage(), SceneSpec, sceneSpecFor() (+7 more)
 
-### Community 402 - "compat.c"
-Cohesion: 0.17
-Nodes (13): asprintf(), va_list, jrand48(), nrand48(), rand_iter48(), rand_iter48_xsubi(), reallocarray(), vasprintf() (+5 more)
+### Community 402 - "CustomThemeDatabase"
+Cohesion: 0.39
+Nodes (4): CustomThemeDatabase, RoomDatabase, Application, UiModule
 
-### Community 404 - "android.view.Surface"
-Cohesion: 0.08
-Nodes (19): android.graphics.SurfaceTexture, android.opengl.EGLContext, android.opengl.EGLDisplay, android.opengl.EGLSurface, android.os.Handler, android.os.HandlerThread, android.view.Surface, Handler (+11 more)
-
-### Community 405 - "AdbConnectionService"
-Cohesion: 0.16
-Nodes (9): AdbConnectionNotificationHelper, Notification, NotificationManager, AdbConnectionService, AdbConnectionServiceEntryPoint, Context, IBinder, Intent (+1 more)
+### Community 404 - "PlatformDecoder"
+Cohesion: 0.27
+Nodes (3): DecoderSupport, PlatformDecoder, MediaCodecList
 
 ### Community 406 - "unix/process.c"
 Cohesion: 0.27
 Nodes (7): pid_t, sc_exit_code, sc_pid, sc_process_close(), sc_process_execute_p(), sc_process_terminate(), sc_process_wait()
 
 ### Community 407 - "RotatingShape"
-Cohesion: 0.14
-Nodes (13): Color, Dp, Modifier, RoundedPolygon, rotatingClip(), Density, LayoutDirection, Outline (+5 more)
+Cohesion: 0.11
+Nodes (18): Bitmap, Color, Dp, Modifier, MorphingQrImage(), Color, Dp, Modifier (+10 more)
 
 ### Community 408 - "PackageUninstallerMain"
 Cohesion: 0.20
 Nodes (4): SuppressWarnings, PackageUninstallerMain, ParsedArgs, PackageUninstallerMainTest
 
-### Community 411 - "SavedTunnelDao"
-Cohesion: 0.09
-Nodes (13): JsonElement, PortForwardBackupModel, PortForwardBackupProvider, Flow, RecentHostDao, SavedTunnelDao, RoomDatabase, PortForwardDatabase (+5 more)
-
-### Community 413 - "ShizukuModule.kt"
-Cohesion: 0.20
-Nodes (6): Binder, IShellProcess, RemoteProcessFactory, ShizukuRemoteProcessFactory, ShizukuModule, ShizukuClientToken
+### Community 411 - "SavedTunnelMapper.kt"
+Cohesion: 0.10
+Nodes (12): Flow, RecentHostDao, SavedTunnelDao, RoomDatabase, PortForwardDatabase, RecentHostEntity, SavedTunnelEntity, baseEntity() (+4 more)
 
 ### Community 415 - "BackupProvider"
-Cohesion: 0.09
-Nodes (14): BackupProvider, JsonElement, ColorSchemeBackupProvider, JsonElement, ColorSchemeBackupModule, AiBackupProvider, JsonElement, AiBackupModule (+6 more)
+Cohesion: 0.07
+Nodes (19): SortType, BackupProvider, JsonElement, ColorSchemeBackupProvider, JsonElement, ColorSchemeBackupModule, CommandBackupProvider, JsonElement (+11 more)
 
 ### Community 416 - "TcpIpUtils"
 Cohesion: 0.38
 Nodes (4): Context, readGlobalFlag(), readStringProperty(), TcpIpUtils
 
-### Community 417 - "CommandExecutionManager"
-Cohesion: 0.24
-Nodes (7): CommandExecutionManager, StateFlow, PermissionRequest, PermissionResult, DENIED, GRANTED, RunningTask
+### Community 417 - "AudioPlayer"
+Cohesion: 0.40
+Nodes (3): AudioPlayer, AudioCodec, ByteArray
 
-### Community 419 - "AudioDecoderInstance"
-Cohesion: 0.24
-Nodes (5): AudioDecoderInstance, Callbacks, Callback, MediaCodec, MediaFormat
+### Community 418 - "AdbConnectionService"
+Cohesion: 0.16
+Nodes (9): AdbConnectionNotificationHelper, Notification, NotificationManager, AdbConnectionService, AdbConnectionServiceEntryPoint, Context, IBinder, Intent (+1 more)
 
-### Community 421 - "OtherDeviceTarget.kt"
+### Community 419 - "ScrcpyFrameHeader"
+Cohesion: 0.43
+Nodes (5): InvalidPacketSize, MediaFrameFramer, Packet, ScrcpyFrameHeader, Session
+
+### Community 420 - "PortForwardIntents"
+Cohesion: 0.54
+Nodes (3): Context, PendingIntent, PortForwardIntents
+
+### Community 421 - "UsbChannel"
 Cohesion: 0.26
-Nodes (12): LogcatEmitterFactory, PackageUidResolvers, keyOf(), Flow, OtherDeviceTarget, otherDeviceTargets(), targetFor(), TargetKey (+4 more)
-
-### Community 423 - "ParseHttpHeadUseCaseTest"
-Cohesion: 0.20
-Nodes (3): HttpHead, ParseHttpHeadUseCase, ParseHttpHeadUseCaseTest
+Nodes (8): Override, UsbChannel, android.hardware.usb.UsbDeviceConnection, android.hardware.usb.UsbEndpoint, android.hardware.usb.UsbInterface, android.hardware.usb.UsbRequest, java.util.concurrent.locks.ReentrantLock, UsbRequest
 
 ### Community 424 - "SideloadState"
 Cohesion: 0.08
 Nodes (13): Connected, Connecting, DeviceFound, Disconnected, Error, Idle, PermissionDenied, Searching (+5 more)
 
-### Community 425 - "MainActivity.kt"
-Cohesion: 0.09
-Nodes (16): Bundle, Intent, Modifier, Uri, MainActivity, AppLifecycleObserver, StateFlow, handleSharedText() (+8 more)
+### Community 425 - "MainActivity"
+Cohesion: 0.36
+Nodes (4): Bundle, Intent, Uri, MainActivity
 
-### Community 426 - "MorphingPolygonShape.kt"
-Cohesion: 0.39
-Nodes (6): Density, LayoutDirection, Outline, RoundedPolygon, rotate(), Matrix
+### Community 426 - "Expect"
+Cohesion: 0.29
+Nodes (7): Expect, CODEC_ID, DEVICE_NAME, DUMMY_BYTE, HEADER, NOTHING, PAYLOAD
 
 ### Community 428 - "scrcpy/gradlew"
 Cohesion: 0.70
 Nodes (4): gradlew script, die(), save(), warn()
 
 ### Community 429 - "FakeAdbd"
-Cohesion: 0.11
-Nodes (8): java.security.PublicKey, Message, AdbStreamFlowTest, FakeAdbd, GatedInputStream, Override, ServerSocket, StubCertificate
+Cohesion: 0.09
+Nodes (10): java.io.FilterInputStream, java.security.PublicKey, Override, Message, AdbStreamFlowTest, FakeAdbd, GatedInputStream, Override (+2 more)
 
-### Community 432 - "mouse_capture.c"
-Cohesion: 0.21
-Nodes (13): sc_input_manager_init(), SDL_Event, SDL_Keycode, SDL_Window, sc_mouse_capture_handle_event(), sc_mouse_capture_init(), sc_mouse_capture_is_active(), sc_mouse_capture_is_capture_key() (+5 more)
+### Community 432 - "PaletteStyle"
+Cohesion: 0.18
+Nodes (10): PaletteStyle, CONTENT, EXPRESSIVE, FIDELITY, FRUIT_SALAD, MONOCHROME, NEUTRAL, RAINBOW (+2 more)
 
-### Community 433 - "DisplayProperties"
-Cohesion: 0.08
-Nodes (14): android.content.res.Configuration, android.os.Parcel, Stub, DisplayMonitor, HandlerThread, Listener, DisplayProperties, Override (+6 more)
-
-### Community 434 - "Host"
-Cohesion: 0.17
-Nodes (12): Connect, Devices, Disconnect, GetDevPath, GetSerialNo, GetState, Help, Host (+4 more)
+### Community 433 - "NotificationTunnelStatus"
+Cohesion: 0.29
+Nodes (7): NotificationTunnelStatus, Active, NeedsAttention, Ready, Starting, WaitingForDevice, WaitingForNetwork
 
 ### Community 435 - "sdl.sh"
 Cohesion: 0.50
@@ -2060,77 +2016,73 @@ Nodes (3): CFLAGS, CXXFLAGS, sdl.sh script
 Cohesion: 0.11
 Nodes (17): @cloudflare/workers-types, typescript, wrangler, devDependencies, @cloudflare/workers-types, typescript, wrangler, name (+9 more)
 
-### Community 437 - "java.io.DataInputStream"
-Cohesion: 0.14
-Nodes (6): java.io.DataInputStream, DataInputStream, Override, LinuxPRNGSecureRandom, Binary, BinaryTest
+### Community 437 - "WifiAdbState"
+Cohesion: 0.03
+Nodes (62): ExternalDeviceShell, Flow, InternetAdbConnection, StateFlow, LogcatWorkingMode, OtgConnection, Connected, Connecting (+54 more)
 
-### Community 439 - "InternetAdbException"
-Cohesion: 0.05
-Nodes (56): HandshakePeerSession, HandshakeResult, Accepted, awaitHandshakePacketOrPreemptSignal(), Completed, drainQueuedPreemptSignal(), driveHostHandshakePreemptible(), Failed (+48 more)
+### Community 438 - "ProviderCatalogCache"
+Cohesion: 0.16
+Nodes (7): GeminiModelCatalog, GroqModelCatalog, CachedCatalog, OpenRouterModelCacheStore, OpenRouterModelCatalog, CachedRoster, ProviderCatalogCache
+
+### Community 439 - "ForegroundServiceGate"
+Cohesion: 0.25
+Nodes (5): ForegroundServiceGate, ServiceStopAction, AwaitStart, Ignore, StopService
 
 ### Community 440 - "ShizukuRemoteShellProcess"
 Cohesion: 0.23
 Nodes (3): ParcelFileDescriptor, Process, ShizukuRemoteShellProcess
 
-### Community 441 - "AdbStream"
-Cohesion: 0.13
-Nodes (3): AdbStream, Override, java.util.concurrent.ConcurrentLinkedQueue
+### Community 443 - "CappedLog"
+Cohesion: 0.15
+Nodes (11): append(), CappedLog, cappedLogOf(), elementAt(), joinKept(), T, trimmedTo(), LogListUiState (+3 more)
 
-### Community 443 - "OtherDeviceSession"
+### Community 445 - ".emit"
 Cohesion: 0.09
-Nodes (16): append(), CappedLog, cappedLogOf(), elementAt(), joinKept(), T, trimmedTo(), approximateSizeBytes() (+8 more)
+Nodes (14): batchByTime(), drainPending(), Flow, ReceiveChannel, T, nextBatchWindowMs(), FlowBatchingTest, AdbHostCommandExecutor (+6 more)
 
-### Community 446 - "CustomSearchBar"
-Cohesion: 0.06
-Nodes (59): AiAnalysisBottomSheet(), ErrorContent(), Modifier, TopAppBarScrollBehavior, TopAppBarLarge(), BackButton(), Modifier, CardColors (+51 more)
+### Community 446 - "CommandExamplesScreen.kt"
+Cohesion: 0.10
+Nodes (39): AiAnalysisBottomSheet(), ErrorContent(), Modifier, AiAnalysisButton(), ButtonColors, Modifier, CollapsibleCard(), BorderStroke (+31 more)
 
 ### Community 447 - "SyncProtocolException"
 Cohesion: 0.29
 Nodes (4): ByteArray, SyncFrameReader, IOException, SyncProtocolException
 
 ### Community 449 - "java.io.ByteArrayOutputStream"
-Cohesion: 0.24
-Nodes (4): java.io.ByteArrayInputStream, java.io.ByteArrayOutputStream, ByteArrayNoThrowOutputStream, Override
+Cohesion: 0.16
+Nodes (5): java.io.ByteArrayInputStream, java.io.ByteArrayOutputStream, ByteArrayNoThrowOutputStream, Override, DeviceMessageWriterTest
 
-### Community 450 - "AutoBackupWorker.kt"
-Cohesion: 0.39
-Nodes (3): CoroutineWorker, AutoBackupWorker, ForegroundInfo
-
-### Community 452 - "egl.c"
-Cohesion: 0.29
-Nodes (9): EGLImageKHR, sc_egl_create_image_dma_buf(), sc_egl_destroy_image(), sc_egl_get_drm_render_node(), sc_egl_has_extension(), sc_egl_init(), SDL_Renderer, sc_interop_vaapi_init_egl() (+1 more)
+### Community 450 - "BackupType"
+Cohesion: 0.12
+Nodes (10): BackupType, DATABASE_ONLY, SETTINGS_AND_DATABASE, SETTINGS_ONLY, CoroutineWorker, AutoBackupWorker, BackupAndRestoreRepository, ByteArray (+2 more)
 
 ### Community 453 - "EncryptionHelper"
 Cohesion: 0.43
 Nodes (3): EncryptionHelper, ByteArray, SecretKeySpec
 
-### Community 455 - "SortType"
-Cohesion: 0.27
-Nodes (4): SortType, BookmarkBackupProvider, JsonElement, BookmarkBackupModule
+### Community 455 - "AppFontViewModel.kt"
+Cohesion: 0.83
+Nodes (3): AppFontViewModel, StateFlow, ViewModel
 
-### Community 457 - "DocPreviews.kt"
+### Community 457 - "Size.java"
 Cohesion: 0.03
-Nodes (126): askUserToEnableWifi(), isNetworkAvailable(), ConnectivityManager, Context, registerNetworkCallback(), unregisterNetworkCallback(), createAppNotificationSettingsIntent(), createMiUiNotificationStylesSettingsIntent() (+118 more)
+Nodes (88): askUserToEnableWifi(), isConnectedToWifi(), isNetworkAvailable(), ConnectivityManager, Context, registerNetworkCallback(), unregisterNetworkCallback(), findActivity() (+80 more)
 
-### Community 458 - "SyncTransport"
-Cohesion: 0.09
-Nodes (14): AdbDuplexSyncTransport, ByteArray, SyncTransport, AdbStream, CoroutineDispatcher, StateFlow, OtgDeviceChannel, ByteArray (+6 more)
+### Community 458 - "InputStream"
+Cohesion: 0.07
+Nodes (12): SyncStat, AdbDuplexSyncTransport, ByteArray, SyncTransport, FastbootDataSource, AdbCommandExecutor, CommandEndMarker, AdblibSyncTransport (+4 more)
 
 ### Community 459 - "VerticalScrollbar"
 Cohesion: 0.38
 Nodes (6): LazyListState, Modifier, ScrollbarMetrics, VerticalScrollbar(), visibleSpacing(), LazyListItemInfo
 
-### Community 460 - "FastbootCommand"
+### Community 460 - "Callback"
+Cohesion: 0.50
+Nodes (3): Callback, Callback, SupportSQLiteDatabase
+
+### Community 463 - "FlashPartitionBottomSheet.kt"
 Cohesion: 0.08
-Nodes (7): FastbootCommand, FastbootDataSource, FastbootStage, DOWNLOADING, WRITING, FastbootTransferListener, RecordingListener
-
-### Community 461 - "TonalSchemeFactory.kt"
-Cohesion: 0.33
-Nodes (9): getPaletteKeyColors(), Color, ColorScheme, PaletteStyle, modifyColorForDisplay(), PaletteKeyColors, resolve(), toComposeColorScheme() (+1 more)
-
-### Community 463 - "AdbSideloadScreen.kt"
-Cohesion: 0.11
-Nodes (20): findActivity(), KeepScreenOn(), Activity, SideloadPackageInfo, ConnectionIcon(), ConnectionInfo(), Modifier, SideloadDeviceCard() (+12 more)
+Nodes (44): findActivity(), KeepScreenOn(), Activity, Color, Dp, Modifier, SlideToConfirm(), SlideToConfirmPreview() (+36 more)
 
 ### Community 464 - "AnalysisStatus"
 Cohesion: 0.29
@@ -2140,77 +2092,61 @@ Nodes (6): AnalysisStatus, GIBBERISH, INVALID, NATURAL_LANGUAGE, PARTIAL, VALID
 Cohesion: 0.43
 Nodes (3): T, WifiManager, LowLatencyWifiLock
 
-### Community 468 - "interop_d3d11va.c"
-Cohesion: 0.28
-Nodes (7): SDL_Colorspace, AVFrame, SDL_Colorspace, sc_interop_d3d11va_create_texture(), sc_interop_d3d11va_import(), sc_interop_d3d11va_reset(), sc_interop_to_sdl_color_space()
-
 ### Community 485 - "GitHubContributor"
 Cohesion: 0.09
 Nodes (16): GitHubContributorDto, TranslatorDto, toGitHubContributor(), toTranslator(), GitHubContributorParser, Context, Context, TranslatorParser (+8 more)
 
-### Community 486 - "NotificationChannelManager"
-Cohesion: 0.29
-Nodes (6): Context, NotificationChannelManager, Notification, NotificationManager, LogcatNotificationHelper, NotificationChannel
-
 ### Community 488 - "ChangelogViewModel"
-Cohesion: 0.21
-Nodes (7): VersionToChangelogs, Context, SettingsUseCaseModule, ChangelogItem, GetAllChangelogsUseCase, ChangelogViewModel, ViewModel
+Cohesion: 0.29
+Nodes (5): VersionToChangelogs, ChangelogItem, GetAllChangelogsUseCase, ChangelogViewModel, ViewModel
 
-### Community 490 - "sc_interop_new"
-Cohesion: 0.25
-Nodes (8): SDL_Renderer, SDL_Renderer, sc_interop_d3d11va_new(), sc_interop_new(), SDL_Renderer, sc_interop_software_new(), SDL_Renderer, sc_interop_videotoolbox_new()
+### Community 490 - ".invoke"
+Cohesion: 0.53
+Nodes (3): FontNameResult, Uri, ReadFontNameUseCase
 
-### Community 492 - "AdbMascotModel.kt"
-Cohesion: 0.09
-Nodes (18): clampedCatmullRom(), clampTangent(), FloatArray, lerpAngle(), lerpFloat(), mascotArgbs(), MascotColorRole, AccentFx (+10 more)
+### Community 492 - "MascotColorRole"
+Cohesion: 0.11
+Nodes (18): mascotArgbs(), MascotColorRole, AccentFx, Eyes, Fixed, HeadBody, Keylight, Limbs (+10 more)
 
 ### Community 493 - "PortForwardDefaults"
 Cohesion: 0.40
 Nodes (4): CmdScreenInputFieldState, CommandInputFieldState, DescriptionInputFieldState, LabelInputFieldState
 
-### Community 494 - "appTypography"
-Cohesion: 0.70
-Nodes (4): appTypography(), TextStyle, withFont(), Typography
+### Community 494 - "FontOption"
+Cohesion: 0.50
+Nodes (3): Custom, FontOption, Predefined
 
 ### Community 496 - "PcmFade"
 Cohesion: 0.42
 Nodes (3): ByteArray, IntArray, PcmFade
 
-### Community 497 - "CustomCard"
-Cohesion: 0.04
-Nodes (121): HomeRoute(), shortHomeLabel(), toInternetAdbCardStatus(), ButtonElevation, ClosedFloatingPointRange, ColumnScope, MiUiCheck, Context (+113 more)
-
 ### Community 499 - "4. Screen Mirroring & Remote Input Control"
 Cohesion: 0.33
 Nodes (6): 6.1 mDNS / Multicast DNS, 6.2 SPAKE2 Wireless Pairing, 6.3 ADB Sideload, 6.4 Port Forwarding & Local Network Tunneling, 6.5 Screen Mirroring (scrcpy), 6. Local Network Activity
-
-### Community 501 - "BulkWriter"
-Cohesion: 0.14
-Nodes (8): BulkWriter, Clock, Sleeper, StalledException, Transfer, BulkWriterTest, Override, ScriptedTransfer
 
 ### Community 502 - "5. Network Features, Port Forwarding & Local Security"
 Cohesion: 0.40
 Nodes (5): 4.1 Cloud AI Providers (Gemini, Groq, OpenRouter), 4.2 Google Drive (Backup and Restore), 4.3 GitHub API, 4.4 Coil (Image Loading), 4. Third-Party Services and Data Transmission
 
-### Community 503 - "interop_videotoolbox.c"
-Cohesion: 0.32
-Nodes (6): AVFrame, SDL_Colorspace, SDL_Texture, sc_interop_videotoolbox_create_texture(), sc_interop_videotoolbox_import(), sc_interop_videotoolbox_reset()
+### Community 503 - "ScriptedTransfer"
+Cohesion: 0.33
+Nodes (3): BulkWriterTest, Override, ScriptedTransfer
 
-### Community 504 - "SideloadRequest"
-Cohesion: 0.24
-Nodes (7): Block, Done, Failed, Malformed, SideloadRequest, ByteArray, SideloadRequestParser
+### Community 504 - ".failure"
+Cohesion: 0.22
+Nodes (5): ChallengeTranscriptInput, DerivedSessionMaterial, KeyDerivation, ByteArray, T
 
-### Community 506 - "AudioPlayer"
-Cohesion: 0.40
-Nodes (3): AudioPlayer, AudioCodec, ByteArray
+### Community 506 - "OtgCommandExecutor"
+Cohesion: 0.29
+Nodes (3): ByteArray, T, OtgCommandExecutor
 
 ### Community 507 - "3. AI Assistant & Autonomous Tool Execution"
 Cohesion: 0.40
 Nodes (5): 3.1 Bring Your Own Key (BYOK) & Multi-Provider Terms, 3.2 Granular Consent and AI Skill Toggles, 3.3 AI Autonomy, Hallucinations, and Liability, 3.4 Sensitive Data Exposure via Diagnostics & Logcat, 3. AI Assistant & Autonomous Tool Execution
 
-### Community 508 - ".emit"
+### Community 508 - "WifiAdbDevice"
 Cohesion: 0.05
-Nodes (21): batchByTime(), drainPending(), Flow, ReceiveChannel, T, nextBatchWindowMs(), FlowBatchingTest, AdbHostCommandExecutor (+13 more)
+Nodes (14): WifiAdbDevice, toDomain(), toDomainList(), toEntity(), Bitmap, ConnectionListener, Flow, MdnsDiscoveryCallback (+6 more)
 
 ### Community 513 - "PmHelperAssetsPlugin.kt"
 Cohesion: 0.30
@@ -2224,9 +2160,9 @@ Nodes (4): DefaultTask, DirectoryProperty, FileSystemOperations, SyncScrcpyJavaS
 Cohesion: 0.80
 Nodes (3): AndroidComposeConventionPlugin, Plugin, Project
 
-### Community 517 - "Wavy.kt"
-Cohesion: 0.28
-Nodes (7): Density, LayoutDirection, Outline, WaveEdge, Both, Bottom, Top
+### Community 517 - "compat.c"
+Cohesion: 0.18
+Nodes (12): va_list, jrand48(), nrand48(), rand_iter48(), rand_iter48_xsubi(), reallocarray(), vasprintf(), scrcpy_generate_scid() (+4 more)
 
 ### Community 519 - "AndroidFeatureConventionPlugin"
 Cohesion: 0.80
@@ -2248,13 +2184,13 @@ Nodes (3): AndroidRoomConventionPlugin, Plugin, Project
 Cohesion: 0.60
 Nodes (3): Provider, library(), MinimalExternalModuleDependency
 
-### Community 525 - "FakeSettingsRepository"
-Cohesion: 0.16
-Nodes (3): FakeSettingsRepository, Flow, SettingsRepository
+### Community 525 - "DraggableScrollThumb"
+Cohesion: 0.67
+Nodes (5): DraggableScrollThumb(), DraggableScrollThumbImpl(), LazyListState, Modifier, ScrollState
 
 ### Community 526 - "hwdec.c"
-Cohesion: 0.29
-Nodes (10): AVCodec, AVCodecContext, SDL_Renderer, sc_hwdec_configure(), sc_hwdec_destroy(), sc_hwdec_find_decoder(), sc_hwdec_get_format_forced(), sc_hwdec_init() (+2 more)
+Cohesion: 0.09
+Nodes (28): sc_tick, sc_clock_init(), sc_clock_to_system_time(), sc_clock_update(), AVCodec, AVCodecContext, AVCodecParameters, sc_decoder_create_context() (+20 more)
 
 ### Community 527 - "4. Screen Mirroring & Remote Input Control"
 Cohesion: 0.50
@@ -2264,213 +2200,173 @@ Nodes (4): 4.1 Device Ownership and Lawful Authorization, 4.2 Remote Input Injec
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: Can libadb and adblib be unified in aShellYou, should it use TDD, and how to test on Android 17 emulator?, Source Nodes
 
-### Community 529 - "ConfigureSaveDirectoryDialog.kt"
-Cohesion: 0.31
-Nodes (7): getColumnIndexOpenableColumnName(), getFileNameFromUri(), getFullPathFromTreeUri(), Context, Uri, ConfigureSaveDirectoryDialog(), Modifier
+### Community 529 - "appTypography"
+Cohesion: 0.70
+Nodes (4): appTypography(), TextStyle, withFont(), Typography
 
-### Community 530 - "VideoCodec"
-Cohesion: 0.07
-Nodes (17): AudioCodecFormatBuilder, AudioCodec, ByteArray, ByteBuffer, MediaFormat, AudioCodecSelector, AudioCodec, AudioCodec (+9 more)
-
-### Community 531 - "DatagramSocket"
-Cohesion: 0.45
-Nodes (3): DatagramSocket, InetAddress, StunClientTest
-
-### Community 533 - "SyncProtocol"
+### Community 530 - ".buildFormat"
 Cohesion: 0.36
-Nodes (4): ByteArray, SyncFrame, SyncProtocol, toUnsignedLong()
+Nodes (5): AudioCodecFormatBuilder, AudioCodec, ByteArray, ByteBuffer, MediaFormat
 
-### Community 534 - "withHaptic"
-Cohesion: 0.03
-Nodes (114): Alignment, AiAnalysisButton(), ButtonColors, Modifier, AskAiButton(), Modifier, CollapsibleCard(), BorderStroke (+106 more)
+### Community 531 - "PortForwardBackupProvider.kt"
+Cohesion: 0.43
+Nodes (4): JsonElement, PortForwardBackupModel, PortForwardBackupProvider, bindBackupProvider()
 
-### Community 536 - ".invoke"
-Cohesion: 0.53
-Nodes (3): FontNameResult, Uri, ReadFontNameUseCase
+### Community 532 - "FileBrowserViewModelPasteTest"
+Cohesion: 0.17
+Nodes (3): FileBrowserViewModelPasteTest, AppLogger, AppLogger
+
+### Community 533 - "ShellUserService"
+Cohesion: 0.27
+Nodes (4): IBinder, IShellProcess, Stub, ShellUserService
+
+### Community 536 - "AudioPullStatus"
+Cohesion: 0.38
+Nodes (5): AudioPullStatus, ENTERED_SILENCE, PLAYED, WAITING_PREROLL, ByteArray
+
+### Community 537 - "ParseHttpHeadUseCaseTest"
+Cohesion: 0.20
+Nodes (3): HttpHead, ParseHttpHeadUseCase, ParseHttpHeadUseCaseTest
 
 ### Community 539 - "HostSessionController"
 Cohesion: 0.09
-Nodes (12): HostAuthPolicy, isAuthorizedReconnectSignal(), HostSessionController, ByteArray, StateFlow, SecureHandshakeEngineTest, HostSessionControllerTest, ByteArray (+4 more)
+Nodes (13): HandshakeResult, HostAuthPolicy, isAuthorizedReconnectSignal(), HostSessionController, ByteArray, StateFlow, SecureHandshakeEngineTest, HostSessionControllerTest (+5 more)
 
-### Community 542 - "ShizukuPermissionHandler"
-Cohesion: 0.36
-Nodes (4): MutableStateFlow, Shizuku, StateFlow, ShizukuPermissionHandler
+### Community 541 - "BulkWriter"
+Cohesion: 0.23
+Nodes (5): BulkWriter, Clock, Sleeper, StalledException, Transfer
 
-### Community 543 - "ShellCommandExecutor"
-Cohesion: 0.14
-Nodes (7): DirectoryResult, Moved, Rejected, ShellDirectory, Context, Flow, ShellCommandExecutor
+### Community 542 - "ShellCommandNormalizer"
+Cohesion: 0.38
+Nodes (3): LeadingAdbCommand, ShellCommandNormalizer, TokenSlice
+
+### Community 543 - "ShellDirectory"
+Cohesion: 0.24
+Nodes (4): DirectoryResult, Moved, Rejected, ShellDirectory
 
 ### Community 544 - "BouncyDotsLoadingIndicator.kt"
 Cohesion: 0.83
 Nodes (3): BouncyDotsLoadingIndicator(), Color, Modifier
 
-### Community 547 - "PlatformDecoder"
-Cohesion: 0.27
-Nodes (3): DecoderSupport, PlatformDecoder, MediaCodecList
-
-### Community 548 - "TileBackupProvider.kt"
-Cohesion: 0.33
-Nodes (4): JsonElement, TileBackupModel, TileBackupProvider, TileBackupModule
-
 ### Community 549 - "1. Nature of the Application & Assumption of Risk"
 Cohesion: 0.67
 Nodes (3): 1.1 Irreversible Actions, Firmware Flashing, and Device Damage, 1.2 Absolute Disclaimer of Liability, 1. Nature of the Application & Assumption of Risk
 
-### Community 550 - "ObserveShellPackagesUseCase.kt"
-Cohesion: 0.19
-Nodes (4): Flow, ObserveShellPackagesUseCase, PackageFetchTarget, ObserveShellPackagesUseCaseTest
+### Community 551 - "DualStackInterleavedDns.kt"
+Cohesion: 0.70
+Nodes (3): Dns, DualStackInterleavedDns, InetAddress
 
-### Community 551 - "VideoRenderer"
-Cohesion: 0.33
-Nodes (3): Surface, VideoCodec, VideoRenderer
+### Community 553 - "AdbConnectionManager"
+Cohesion: 0.36
+Nodes (4): AdbConnectionManager, Certificate, Context, PrivateKey
 
-### Community 552 - "FastbootScreen.kt"
-Cohesion: 0.06
-Nodes (47): AnimationSpec, BatteryIndicator(), BatteryOrientation, HORIZONTAL, VERTICAL, Color, Modifier, FloatingNavPill() (+39 more)
+### Community 554 - "TurnUdpSession"
+Cohesion: 0.16
+Nodes (9): DatagramWireEndpoint, ByteArray, InetSocketAddress, ByteArray, CoroutineDispatcher, InetSocketAddress, Job, TurnDatagramWireEndpoint (+1 more)
 
-### Community 553 - "ScriptedChannel"
-Cohesion: 0.22
-Nodes (3): CommandWaiter, Override, ScriptedChannel
+### Community 555 - "ShizukuHelperPolicy"
+Cohesion: 0.39
+Nodes (5): ShizukuHelperPolicyModule, AppShizukuHelperPolicy, Flow, Flow, ShizukuHelperPolicy
 
-### Community 554 - "runQuietly"
-Cohesion: 0.08
-Nodes (17): runQuietly(), RunQuietlyTest, SideloadWakeLock, DatagramWireEndpoint, ByteArray, InetSocketAddress, RawDatagramWireEndpoint, ByteArray (+9 more)
-
-### Community 555 - "DiscoveryListener"
-Cohesion: 0.24
-Nodes (3): AdbFoundCallback, DiscoveryListener, invokeCallback()
-
-### Community 556 - "discoveryModeFor"
-Cohesion: 0.23
-Nodes (6): discoveryModeFor(), PairingTab, CodePair, QrPair, SavedDevices, PairingDiscoveryModeTest
+### Community 556 - "FakeSettingsRepository"
+Cohesion: 0.14
+Nodes (3): FakeSettingsRepository, Flow, SettingsRepository
 
 ### Community 557 - "Cloudflare Worker Relay (Free Plan, No Credit Card)"
 Cohesion: 0.40
 Nodes (4): Cloudflare Worker Relay (Free Plan, No Credit Card), Deploy, Features & Free-Tier Fair-Use Guardrails, Free-Plan Edge WAF Rate Limiting (Recommended)
 
-### Community 558 - "ForegroundServiceGate"
+### Community 561 - "discoveryModeFor"
 Cohesion: 0.25
-Nodes (5): ForegroundServiceGate, ServiceStopAction, AwaitStart, Ignore, StopService
+Nodes (6): discoveryModeFor(), PairingTab, CodePair, QrPair, SavedDevices, PairingDiscoveryModeTest
 
-### Community 559 - "AnimatedSnackBar"
-Cohesion: 0.27
-Nodes (8): AnimatedSnackBar(), Modifier, SnackBarContent(), Simple, SnackBarEvent, WithAction, Modifier, SnackBarHost()
+### Community 564 - "FileUtils.kt"
+Cohesion: 0.43
+Nodes (5): getColumnIndexOpenableColumnName(), getFileNameFromUri(), getFullPathFromTreeUri(), Context, Uri
 
-### Community 561 - "AndroidAppLogger"
-Cohesion: 0.33
-Nodes (4): AppLogger, LoggingModule, AndroidAppLogger, AppLogger
-
-### Community 564 - "BiometricError"
-Cohesion: 0.20
-Nodes (9): AuthError, AuthFailed, BiometricError, HardwareUnavailable, NoHardware, NoneEnrolled, SecurityUpdateRequired, StatusUnknown (+1 more)
+### Community 565 - "ScriptedChannel"
+Cohesion: 0.21
+Nodes (3): CommandWaiter, Override, ScriptedChannel
 
 ### Community 566 - "ClosableSink"
-Cohesion: 0.42
+Cohesion: 0.50
 Nodes (3): ClosableSink, ClosableSource, PipePumpTest
 
-### Community 571 - "ReconnectListener"
-Cohesion: 0.22
-Nodes (3): ReconnectListener, ReconnectListener, ReconnectListener
+### Community 568 - "OtgRepository"
+Cohesion: 0.24
+Nodes (3): AdbConnection, Flow, OtgRepository
 
-### Community 572 - "ScrcpyFrameHeader"
-Cohesion: 0.43
-Nodes (5): InvalidPacketSize, MediaFrameFramer, Packet, ScrcpyFrameHeader, Session
-
-### Community 573 - "LocalAdbTcpIpDialogAction"
-Cohesion: 0.38
-Nodes (6): LocalAdbTcpIpDialogAction, ShowDeveloperOptionsOff, ShowPolicyRestrictedToast, ShowTcpIpUnavailable, ShowUsbDebuggingOff, toLocalAdbTcpIpAction()
+### Community 570 - "ResponseStatus"
+Cohesion: 0.25
+Nodes (5): ResponseStatus, DATA, FAIL, INFO, OKAY
 
 ### Community 575 - "LogSelectionController"
 Cohesion: 0.08
-Nodes (16): Uri, LogExportRepositoryImpl, LogcatBindsModule, Document, ExportTarget, ShareCache, LogExportRepository, BuildLogExportFileNameUseCase (+8 more)
-
-### Community 576 - "PairingDiscoveryMode"
-Cohesion: 0.32
-Nodes (4): PairingDiscoveryMode, Code, None, Qr
+Nodes (15): Uri, LogExportRepositoryImpl, Document, ExportTarget, ShareCache, LogExportRepository, BuildLogExportFileNameUseCase, toLogcatLine() (+7 more)
 
 ### Community 577 - "ControlMessage"
-Cohesion: 0.06
-Nodes (37): Bounds, VideoViewport, BackOrScreenOn, CollapsePanels, ControlMessage, ExpandNotificationPanel, ExpandSettingsPanel, InjectKeycode (+29 more)
+Cohesion: 0.04
+Nodes (41): Bounds, VideoViewport, BackOrScreenOn, CollapsePanels, ControlMessage, ExpandNotificationPanel, ExpandSettingsPanel, InjectKeycode (+33 more)
 
-### Community 581 - "java.net.Socket"
-Cohesion: 0.43
-Nodes (3): Override, TcpChannel, java.net.Socket
+### Community 580 - "overrides/com/genymobile/scrcpy/video/ScreenCapture.java"
+Cohesion: 0.04
+Nodes (35): android.content.res.Configuration, android.graphics.SurfaceTexture, android.hardware.display.VirtualDisplay, android.opengl.EGLContext, android.opengl.EGLDisplay, android.opengl.EGLSurface, android.os.Handler, android.os.HandlerThread (+27 more)
 
-### Community 582 - "Expect"
+### Community 584 - "NotificationChannelManager"
 Cohesion: 0.29
-Nodes (7): Expect, CODEC_ID, DEVICE_NAME, DUMMY_BYTE, HEADER, NOTHING, PAYLOAD
+Nodes (6): Context, NotificationChannelManager, Notification, NotificationManager, LogcatNotificationHelper, NotificationChannel
 
-### Community 586 - "OperationStatus"
-Cohesion: 0.33
-Nodes (5): OperationStatus, COMPLETED, FAILED, IN_PROGRESS, PENDING
-
-### Community 587 - "Level"
-Cohesion: 0.29
-Nodes (6): Level, DEBUG, ERROR, INFO, VERBOSE, WARN
-
-### Community 588 - "AppFontViewModel.kt"
-Cohesion: 0.83
-Nodes (3): AppFontViewModel, StateFlow, ViewModel
+### Community 586 - "InternetAdbDeeplinkHolder"
+Cohesion: 0.60
+Nodes (3): InternetAdbDeeplinkHolder, InviteDeeplinkPayload, StateFlow
 
 ### Community 589 - "test_vecdeque.c"
 Cohesion: 0.60
 Nodes (5): main(), test_vecdeque_grow(), test_vecdeque_push_pop(), test_vecdeque_push_uninitialized(), test_vecdeque_reserve()
 
-### Community 592 - "Expect"
+### Community 591 - "ShellMode"
+Cohesion: 0.29
+Nodes (5): ShellMode, INTERNET, LOCAL, OTG, WIFI
+
+### Community 592 - "LocalAdbTcpIpDialogAction"
+Cohesion: 0.38
+Nodes (6): LocalAdbTcpIpDialogAction, ShowDeveloperOptionsOff, ShowPolicyRestrictedToast, ShowTcpIpUnavailable, ShowUsbDebuggingOff, toLocalAdbTcpIpAction()
+
+### Community 594 - "runQuietly"
+Cohesion: 0.12
+Nodes (9): runQuietly(), RunQuietlyTest, SideloadWakeLock, WifiManager, SessionPowerLocks, AdblibDuplexStream, ByteArray, ByteArray (+1 more)
+
+### Community 597 - "BaseShellScreen.kt"
+Cohesion: 0.03
+Nodes (93): TerminalFontStyle, CardColors, Modifier, LabelChip(), TooltipContent(), ButtonConfig, ButtonGroupIconButtonConfig, ButtonGroupIconButtonDefaults (+85 more)
+
+### Community 598 - "Expect"
 Cohesion: 0.40
 Nodes (5): Expect, CODEC_ID, HEADER, NOTHING, PAYLOAD
 
-### Community 594 - "ShellViewModel.kt"
-Cohesion: 0.07
-Nodes (17): PermissionProvider, ShellMode, INTERNET, LOCAL, OTG, WIFI, SuggestionLabel, SYSTEM (+9 more)
-
-### Community 595 - "Shape.kt"
-Cohesion: 1.00
-Nodes (3): Density, Dp, toDp()
-
-### Community 596 - "Level"
-Cohesion: 0.29
-Nodes (6): Level, DEBUG, ERROR, INFO, VERBOSE, WARN
-
-### Community 597 - "AdbFileBrowserConnectionMode"
-Cohesion: 0.33
-Nodes (4): AdbFileBrowserConnectionMode, INTERNET_ADB, OTG_ADB, WIFI_ADB
-
-### Community 603 - "CodePairingStage"
-Cohesion: 0.33
-Nodes (4): CodePairingStage, Connecting, Idle, Pairing
-
-### Community 605 - "DualStackInterleavedDns.kt"
-Cohesion: 0.70
-Nodes (3): Dns, DualStackInterleavedDns, InetAddress
-
-### Community 606 - "TcpIpEnableUiState"
-Cohesion: 0.40
-Nodes (4): Finished, Idle, Running, TcpIpEnableUiState
-
-### Community 607 - "RemoteLogcat.kt"
-Cohesion: 0.83
-Nodes (3): Flow, logcatLines(), supportsUidColumn()
+### Community 599 - "java.lang.reflect.Method"
+Cohesion: 0.04
+Nodes (18): android.hardware.camera2.CameraManager, android.os.IInterface, android.view.IDisplayWindowListener, android.view.InputEvent, installApk(), java.lang.reflect.Method, ActivityManager, SuppressWarnings (+10 more)
 
 ## Knowledge Gaps
-- **1280 isolated node(s):** `Color01`, `Color02`, `Color03`, `Color04`, `Color05` (+1275 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3598 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **107 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1321 isolated node(s):** `Color01`, `Color02`, `Color03`, `Color04`, `Color05` (+1316 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3638 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **103 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SettingsKeys` connect `SettingsKeys` to `R`, `AnalysisResult`, `AiTool`, `FakeSettingsRepository`, `FakeSettingsRepository`, `ShellSideDrawer`, `TunnelError`, `ShizukuHelperPolicy`, `AutoUpdateViewModel`, `LogcatScreen.kt`, `FakeSettingsRepository`, `AboutScreen.kt`, `ConfigureSaveDirectoryDialog.kt`, `AppNavigation.kt`, `FontFamily`, `GenerateColorSchemeScreen.kt`, `TunnelTarget`, `withHaptic`, `PortsScreen.kt`, `UserGeneratedColorSchemeEntity`, `GoogleAuthRepository`, `SettingsSearchViewModel`, `FakeCommandRepository`, `BackupProvider`, `FakeSettingsRepository`, `SettingsDataStore`, `InternetAdbDevice`, `LogcatViewModel`, `MainActivity.kt`, `SettingsRepository`, `TunnelEditorViewModel`, `LogcatService`, `ExternalDeviceTransport`, `LogLevel`, `HomeViewModelTest.kt`, `AiChatViewModel`, `CustomSearchBar`, `InternetAdbSetupViewModel`, `ControlMessage`, `AutoBackupWorker.kt`, `SettingsRepositoryImpl`, `NavRoutes`, `.remember`, `BackupAndRestoreViewModel`, `DocPreviews.kt`, `AppFontViewModel.kt`, `LookAndFeelViewModel`, `AutoUpdateViewModelTest.kt`, `MirrorState`, `ShellViewModel.kt`, `MirrorContent.kt`, `LlmProvider`, `PortForwardSettingsViewModel`, `Color.kt`, `ScrollBottomHapticConnection`, `BackupType`, `GenerateAiChatResponseUseCaseTest.kt`, `CompositionLocals.kt`, `SettingsRepository`, `SettingsViewModel`, `AppScaffold`, `CustomCard`, `TunnelEditorContent.kt`, `CommandExamplesViewModel`, `UpdateBottomSheet.kt`, `RecordingSettings`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
-- **Why does `runQuietly()` connect `runQuietly` to `ShizukuUserServiceConnector`, `AdbDuplexStream`, `ShellProcessBinder`, `withHaptic`, `ExternalDeviceState`, `HybridTunnelTransport.kt`, `StunClient`, `ShizukuPermissionHandler`, `LocalhostAdbBridge`, `AudioDecoderInstance`, `InternetAdbDevice`, `SecureRandom`, `Result`, `SideloadStreamer.kt`, `SideloadPackage`, `InternetAdbRelayHealth`, `ShizukuRemoteShellProcess`, `InternetAdbException`, `OtgRepositoryImpl`, `MultiplexedFrame`, `ControlMessage`, `SyncTransport`, `StunBatchProber.kt`, `LibadbDuplexStream`, `WifiAdbLanUdpBridge.kt`, `HostDirectScrcpyBridge.kt`, `MediaPacket`, `EncryptedTunnelMuxSupport.kt`, `ShizukuBinderSource`, `FastbootRepositoryImpl`, `InputStream`, `SyncBackedDeviceChannel`, `ShizukuGatewayImpl`, `SideloadRepositoryImpl`, `UsbChannel`, `AudioTrackOutput`, `InternetAdbLoopbackConnector`, `InternetAdbConnectionManager`, `CancellationException`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **Why does `withHaptic()` connect `withHaptic` to `R`, `ColorPickerBottomSheet.kt`, `LogcatScreen.kt`, `TunnelSpec`, `LogEntry`, `AboutScreen.kt`, `ConfigureSaveDirectoryDialog.kt`, `AppNavigation.kt`, `GenerateColorSchemeScreen.kt`, `ExternalDeviceState`, `PortsScreen.kt`, `FastbootScreen.kt`, `CreateTileScreen.kt`, `AnimatedSnackBar`, `LogLevel`, `Text`, `SideloadOperation`, `FilterProfileForm`, `CustomSearchBar`, `NavRoutes`, `.remember`, `DocPreviews.kt`, `ChatMessageEntity`, `TextAlign`, `VideoQualitySheet.kt`, `MirrorContent.kt`, `AnalysisContent.kt`, `AppScaffold`, `CustomCard`, `TunnelEditorContent.kt`, `UpdateBottomSheet.kt`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Are the 377 inferred relationships involving `Text` (e.g. with `ChangelogBottomSheet()` and `LegalDocsUpdateDialog()`) actually correct?**
-  _`Text` has 377 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `runQuietly()` connect `runQuietly` to `AudioDecoderInstance`, `InternetAdbRelayHealth`, `ShizukuUserServiceConnector`, `ShellProcessBinder`, `WifiAdbDeviceChannel.kt`, `HybridTunnelTransport.kt`, `WifiAdbCommandExecutor`, `SecureRandom`, `TurnUdpSession`, `Result`, `SideloadStreamer.kt`, `AudioTrackOutput`, `SideloadPackage`, `ShizukuRemoteShellProcess`, `EncryptedTunnelMuxSupport.kt`, `InternetAdbError`, `InternetAdbCommandExecutor`, `InternetAdbDeviceChannel.kt`, `NavRoutes`, `OtgRepositoryImpl`, `MultiplexedFrame`, `ControlMessage`, `SyncBackedDeviceChannel`, `InputStream`, `StunClient`, `LocalhostAdbBridge`, `EncryptedTunnelMux`, `InternetAdbException`, `WifiAdbLanUdpBridge.kt`, `HostDirectScrcpyBridge.kt`, `DispatcherProvider`, `ShizukuBinderSource`, `ExternalDeviceChannel`, `FastbootRepositoryImpl`, `InternetAdbDevice`, `AdbDuplexStream`, `SideloadRepositoryImpl`, `ShizukuGatewayImpl`, `AdbCrypto`, `VideoRenderer`, `OtgCommandExecutor`, `InternetAdbConnectionManager`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+- **Why does `SettingsKeys` connect `SettingsKeys` to `R`, `AnalysisResult`, `AiTool`, `FakeSettingsRepository`, `GenerateColorSchemeViewModel`, `FakeSettingsRepository`, `ThinkingLevel`, `SettingsStateImpl`, `AutoUpdateViewModelTest.kt`, `LogcatScreen.kt`, `AppLifecycleObserver`, `ApiKeyCard.kt`, `FontFamily`, `FakeSettingsRepository`, `TunnelTarget`, `FakeSettingsRepository`, `GoogleAuthRepository`, `SettingsSearchViewModel`, `SettingsUiEvent`, `BackupProvider`, `FakeSettingsRepository`, `SettingsDataStore`, `LogcatViewModel`, `TunnelState`, `withHaptic`, `ShizukuHelperPolicy`, `SettingsRepository`, `FakeSettingsRepository`, `TunnelEditorViewModel`, `LogcatService`, `TunnelEditorScreen.kt`, `Text`, `NavRoutes`, `CommandExamplesScreen.kt`, `InternetAdbSetupViewModel`, `ControlMessage`, `BackupType`, `SettingsRepositoryImpl`, `CustomCard`, `AppFontViewModel.kt`, `BackupAndRestoreViewModel`, `InternetAdbState`, `PortForwardSettingsScreen.kt`, `TunnelRuntime`, `LookAndFeelViewModel`, `FlashPartitionBottomSheet.kt`, `.remember`, `SettingsViewModel`, `MirrorState`, `BaseShellScreen.kt`, `PortForwardDefaults`, `MirrorContent.kt`, `LlmProvider`, `PortForwardSettingsViewModel`, `ShellViewModel.kt`, `Color.kt`, `ScrollBottomHapticConnection`, `ExternalDeviceTransport`, `FakeSettingsRepository`, `BackupAndRestoreRepositoryImpl`, `CompositionLocals.kt`, `SettingsRepository`, `InternetAdbDevice`, `AppNavigation.kt`, `TunnelSpec`, `GenerateColorSchemeScreen.kt`, `CommandExamplesViewModel`, `FakeSettingsRepository`, `RecordingSettings`?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+- **Why does `VideoSize` connect `VideoSize` to `ControlMessage`, `ScrcpyFrameHeader`, `ExternalDeviceTransport`, `QualityResolverTest`, `QualitySelection`, `VideoStreamParserTest`, `VideoStreamParser`, `MirrorState`, `PlatformDecoder`, `MirrorOptions`, `VideoRenderer`, `MirrorContent.kt`, `CappedLog`, `.detect`, `MirrorStreamer.kt`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Are the 380 inferred relationships involving `Text` (e.g. with `ChangelogBottomSheet()` and `LegalDocsUpdateDialog()`) actually correct?**
+  _`Text` has 380 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Color01`, `Color02`, `Color03` to the rest of the system?**
-  _1280 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1321 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `R` be split into smaller, more focused modules?**
-  _Cohesion score 0.03455810476683342 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03656330749354005 - nodes in this community are weakly interconnected._
 - **Should `AnalysisResult` be split into smaller, more focused modules?**
-  _Cohesion score 0.03289473684210526 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.028796653796653797 - nodes in this community are weakly interconnected._

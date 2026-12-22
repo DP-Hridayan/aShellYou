@@ -189,6 +189,15 @@ fun LookAndFeelScreen(
                     }
                 }
 
+                group(R.string.mascots) {
+                    clickableItem(SettingsKeys.Mascots) {
+                        title(R.string.mascots)
+                        description(R.string.des_mascots)
+                        icon(R.drawable.ic_smart_toy)
+                        onClick { navController.navigate(NavRoutes.MascotsScreen) }
+                    }
+                }
+
 
                 group(R.string.additional_settings) {
                     switchItem(SettingsKeys.HapticsAndVibration) {

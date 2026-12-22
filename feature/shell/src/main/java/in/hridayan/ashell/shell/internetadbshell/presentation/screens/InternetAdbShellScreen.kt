@@ -84,6 +84,7 @@ fun InternetAdbShellScreen(
         includeScreenMirror = hasFastLane,
         shellViewModel = shellViewModel,
         shellMode = ShellMode.INTERNET,
+        isDisconnected = !isConnected && !isHosting,
         onOpenScreen = {
             navController.navigate(NavRoutes.MirrorScreen(ExternalDeviceTransport.INTERNET_ADB))
         },

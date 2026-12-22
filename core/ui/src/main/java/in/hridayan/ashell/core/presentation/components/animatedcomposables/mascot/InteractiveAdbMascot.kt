@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.AdbMascotController
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.AdbMascotDefaults
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.AdbMascotPalette
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.TransitioningAdbMascot
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.rememberAdbMascotController
 import kotlinx.coroutines.launch
 
 private const val PRESS_SQUASH_SCALE = 0.94f
@@ -29,6 +34,7 @@ fun InteractiveAdbMascot(
     controller: AdbMascotController = rememberAdbMascotController(),
     palette: AdbMascotPalette = AdbMascotDefaults.palette(),
     enableHaptics: Boolean = true,
+    enableInteractions: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -40,15 +46,8 @@ fun InteractiveAdbMascot(
         controller::onClipCompleted
     }
 
-    TransitioningAdbMascot(
-        clip = request.clip,
-        palette = palette,
-        playToken = request.token,
-        interruptTransition = request.interrupt,
-        isPlaying = isPlaying,
-        pressScale = { pressScale.value },
-        onClipFinished = onClipFinished,
-        modifier = modifier.pointerInput(controller, enableHaptics) {
+    val gestureModifier = if (enableInteractions) {
+        Modifier.pointerInput(controller, enableHaptics) {
             detectTapGestures(
                 onPress = {
                     if (!controller.isInteractionActive) {
@@ -79,6 +78,19 @@ fun InteractiveAdbMascot(
                     }
                 },
             )
-        },
+        }
+    } else {
+        Modifier
+    }
+
+    TransitioningAdbMascot(
+        clip = request.clip,
+        palette = palette,
+        playToken = request.token,
+        interruptTransition = request.interrupt,
+        isPlaying = isPlaying,
+        pressScale = { pressScale.value },
+        onClipFinished = onClipFinished,
+        modifier = modifier.then(gestureModifier),
     )
 }

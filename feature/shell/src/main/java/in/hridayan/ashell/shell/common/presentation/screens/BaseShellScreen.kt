@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -80,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -111,6 +113,11 @@ import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.presentation.components.ai.AiAnalysisBottomSheet
 import `in`.hridayan.ashell.core.presentation.components.ai.AiAnalysisButton
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.shell.ShellMascotInput
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.shell.ShellMascotPlayground
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.clips.shell.ShellMascotResult
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.rememberMascotConfig
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.rememberMascotReducedMotion
 import `in`.hridayan.ashell.core.presentation.components.dialog.AiAccessPromptHost
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
 import `in`.hridayan.ashell.core.presentation.components.scrollbar.VerticalScrollbar
@@ -180,6 +187,7 @@ fun BaseShellScreen(
     onOpenPorts: () -> Unit = {},
     portsBadgeCount: Int = 0,
     shellMode: ShellMode = ShellMode.LOCAL,
+    isDisconnected: Boolean = false,
     extraContent: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -238,6 +246,28 @@ fun BaseShellScreen(
     val savePath = settings[SettingsKeys.OutputSaveDirectory].toUri()
     val saveWholeOutput = settings[SettingsKeys.SaveWholeOutput]
     val bookmarksSortType = settings[SettingsKeys.BookmarkSortType]
+    val mascotConfig = rememberMascotConfig()
+    val mascotReducedMotion = rememberMascotReducedMotion(mascotConfig)
+    var isCommandFieldFocused by remember { mutableStateOf(false) }
+    var pendingMascotResult by remember { mutableStateOf<ShellMascotResult?>(null) }
+    var lastCommandAborted by remember { mutableStateOf(false) }
+    var wasShellBusy by remember { mutableStateOf(states.shellState is ShellState.Busy) }
+
+    LaunchedEffect(states.shellState) {
+        val isNowBusy = states.shellState is ShellState.Busy
+        if (isNowBusy) {
+            lastCommandAborted = false
+            pendingMascotResult = null
+        } else if (wasShellBusy) {
+            pendingMascotResult = when {
+                lastCommandAborted -> ShellMascotResult.Aborted
+                states.output.lastOrNull()?.outputFlow?.value?.any { it.isError } == true -> ShellMascotResult.Error
+                else -> ShellMascotResult.Success
+            }
+            lastCommandAborted = false
+        }
+        wasShellBusy = isNowBusy
+    }
 
     LaunchedEffect(suggestedCommand) {
         if (!suggestedCommand.isNullOrBlank()) {
@@ -287,6 +317,7 @@ fun BaseShellScreen(
             }
 
             is ShellState.Busy -> {
+                lastCommandAborted = true
                 shellViewModel.stopCommand()
             }
 
@@ -514,24 +545,62 @@ fun BaseShellScreen(
                                         .fillMaxHeight(),
                                     contentAlignment = Alignment.CenterStart
                                 ) {
-                                    if (FeatureConfig.isAiEnabled && states.commandField.fieldValue.text.isNotBlank()) {
-                                        AiAnalysisButton(
-                                            onClick = {
-                                                val commandToAnalyze =
-                                                    states.commandField.fieldValue.text
-                                                if (commandToAnalyze.isNotBlank()) {
-                                                    shellViewModel.analyzeCommand(
-                                                        command = commandToAnalyze,
-                                                        onAnalyseStart = { showAiAnalysisSheet = true }
-                                                    )
-                                                } else {
-                                                    showToast(
-                                                        context,
-                                                        "Command cannot be empty"
-                                                    )
-                                                }
+                                    val showAnalyseButton =
+                                        FeatureConfig.isAiEnabled && states.commandField.fieldValue.text.isNotBlank()
+                                    val isShellBusy = states.shellState is ShellState.Busy
+                                    val isCommandFieldError = states.commandField.isError
+                                    val isSearchOpen = states.search.isVisible && states.output.isNotEmpty()
+                                    val currentCommandText by rememberUpdatedState(states.commandField.fieldValue.text)
+                                    val commandTextProvider: () -> String = remember { { currentCommandText } }
+                                    val onAnalyseClick: () -> Unit = remember(shellViewModel, context) {
+                                        {
+                                            val commandToAnalyze = currentCommandText
+                                            if (commandToAnalyze.isNotBlank()) {
+                                                shellViewModel.analyzeCommand(
+                                                    command = commandToAnalyze,
+                                                    onAnalyseStart = { showAiAnalysisSheet = true }
+                                                )
+                                            } else {
+                                                showToast(context, "Command cannot be empty")
                                             }
+                                        }
+                                    }
+                                    val analyseButtonSlot: @Composable () -> Unit = remember(onAnalyseClick) {
+                                        { AiAnalysisButton(onClick = onAnalyseClick) }
+                                    }
+                                    val onMascotResultConsumed: () -> Unit = remember {
+                                        { pendingMascotResult = null }
+                                    }
+                                    if (mascotConfig.enabled && mascotConfig.shellEnabled) {
+                                        val mascotInput = remember(
+                                            isShellBusy,
+                                            isDisconnected,
+                                            isCommandFieldFocused,
+                                            isCommandFieldError,
+                                            showAnalyseButton,
+                                            pendingMascotResult,
+                                            isSearchOpen,
+                                        ) {
+                                            ShellMascotInput(
+                                                isBusy = isShellBusy,
+                                                isDisconnected = isDisconnected,
+                                                isFieldFocused = isCommandFieldFocused,
+                                                isCommandFieldError = isCommandFieldError,
+                                                showAnalyseButton = showAnalyseButton,
+                                                pendingResult = pendingMascotResult,
+                                                isSearchOpen = isSearchOpen,
+                                            )
+                                        }
+                                        ShellMascotPlayground(
+                                            input = mascotInput,
+                                            config = mascotConfig,
+                                            reducedMotion = mascotReducedMotion,
+                                            analyseButtonContent = analyseButtonSlot,
+                                            onResultConsumed = onMascotResultConsumed,
+                                            commandTextProvider = commandTextProvider,
                                         )
+                                    } else if (showAnalyseButton) {
+                                        AiAnalysisButton(onClick = onAnalyseClick)
                                     } else {
                                         Image(
                                             imageVector = DynamicColorImageVectors.appBrandingNoPadding(),
@@ -578,6 +647,7 @@ fun BaseShellScreen(
                                             .weight(1f)
                                             .fillMaxWidth()
                                             .focusRequester(textFieldFocusRequester)
+                                            .onFocusChanged { isCommandFieldFocused = it.isFocused }
                                             .menuAnchor(
                                                 ExposedDropdownMenuAnchorType.PrimaryNotEditable,
                                                 enabled = true

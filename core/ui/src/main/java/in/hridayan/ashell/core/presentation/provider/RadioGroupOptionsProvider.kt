@@ -3,6 +3,7 @@ package `in`.hridayan.ashell.core.presentation.provider
 import androidx.appcompat.app.AppCompatDelegate
 import `in`.hridayan.ashell.core.common.domain.model.AppFont
 import `in`.hridayan.ashell.core.common.domain.model.GithubReleaseType
+import `in`.hridayan.ashell.core.common.domain.model.MascotMotionMode
 import `in`.hridayan.ashell.core.common.domain.model.SortType
 import `in`.hridayan.ashell.core.common.domain.model.backup.BackupFrequency
 import `in`.hridayan.ashell.core.common.domain.model.backup.BackupType
@@ -119,6 +120,21 @@ class RadioGroupOptionsProvider {
             RadioButtonOption(
                 value = BackupFrequency.MONTHLY,
                 labelResId = R.string.monthly
+            ),
+        )
+
+        val mascotMotionModeOptions: List<RadioButtonOption> = listOf(
+            RadioButtonOption(
+                value = MascotMotionMode.FOLLOW_SYSTEM,
+                labelResId = R.string.mascot_motion_follow_system
+            ),
+            RadioButtonOption(
+                value = MascotMotionMode.ALWAYS_ON,
+                labelResId = R.string.mascot_motion_always_on
+            ),
+            RadioButtonOption(
+                value = MascotMotionMode.STILL,
+                labelResId = R.string.mascot_motion_still
             ),
         )
 

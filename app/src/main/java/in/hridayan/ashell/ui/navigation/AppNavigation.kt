@@ -83,6 +83,7 @@ import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.DarkT
 import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.EditColorSchemeScreen
 import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.GenerateColorSchemeScreen
 import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.LookAndFeelScreen
+import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.MascotsScreen
 import `in`.hridayan.ashell.settings.presentation.page.lookandfeel.screens.UiScaleScreen
 import `in`.hridayan.ashell.settings.presentation.page.mainscreen.screen.SettingsScreen
 import `in`.hridayan.ashell.settings.presentation.page.privacyandsecurity.screens.PrivacySecurityScreen
@@ -189,6 +190,10 @@ fun AppNavigation(
 
             composable<NavRoutes.LookAndFeelScreen> {
                 LookAndFeelScreen()
+            }
+
+            composable<NavRoutes.MascotsScreen> {
+                MascotsScreen()
             }
 
             composable<NavRoutes.DarkThemeScreen> {

@@ -83,6 +83,7 @@ fun OtgAdbScreen(
         deviceConnection = if (isConnected) DeviceConnection.OTHER_DEVICE else DeviceConnection.NONE,
         shellViewModel = shellViewModel,
         shellMode = ShellMode.OTG,
+        isDisconnected = !isConnected,
         onOpenScreen = { navController.navigate(NavRoutes.MirrorScreen(ExternalDeviceTransport.OTG)) },
         onOpenPorts = { navController.navigate(NavRoutes.PortsScreen(ExternalDeviceTransport.OTG)) },
         portsBadgeCount = tunnelSummary.runningOn(ExternalDeviceTransport.OTG),

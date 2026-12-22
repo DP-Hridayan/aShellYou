@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +47,11 @@ import `in`.hridayan.ashell.core.common.settings.SettingsKeys
 import `in`.hridayan.ashell.core.navigation.LocalNavController
 import `in`.hridayan.ashell.core.navigation.NavRoutes
 import `in`.hridayan.ashell.core.navigation.navigateBack
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.AdbMascotClip
 import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.InteractiveAdbMascot
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.engine.AdbMascotController
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.rememberMascotConfig
+import `in`.hridayan.ashell.core.presentation.components.animatedcomposables.mascot.rememberMascotReducedMotion
 import `in`.hridayan.ashell.core.presentation.components.card.CustomCard
 import `in`.hridayan.ashell.core.presentation.components.card.cardPressRotation
 import `in`.hridayan.ashell.core.presentation.components.haptic.withHaptic
@@ -69,6 +74,13 @@ fun AboutScreen(modifier: Modifier = Modifier) {
     val navController = LocalNavController.current
     val context = LocalContext.current
     val hapticsEnabled = LocalSettings.current[SettingsKeys.HapticsAndVibration]
+    val mascotConfig = rememberMascotConfig()
+    val mascotReducedMotion = rememberMascotReducedMotion(mascotConfig)
+    val mascotController = remember(mascotReducedMotion, mascotConfig.idleAnimationsEnabled) {
+        val pool = if (mascotConfig.idleAnimationsEnabled) AdbMascotClip.defaultIdlePool else emptyList()
+        AdbMascotController(idlePool = pool, reducedMotion = mascotReducedMotion)
+    }
+    val showMascot = mascotConfig.enabled && mascotConfig.heroEnabled
     val angle = steadySlowRotation()
     val listState = rememberLazyListState()
     val topAppBarState = rememberTopAppBarState()
@@ -98,23 +110,27 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(15.dp),
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        ) {
-                            Spacer(
-                                modifier = Modifier
-                                    .requiredSize(120.dp)
-                                    .graphicsLayer {
-                                        rotationZ = angle()
-                                    }
-                                    .clip(MaterialShapes.Cookie9Sided.toShape())
-                                    .background(MaterialTheme.colorScheme.primaryContainer)
-                            )
-                            InteractiveAdbMascot(
-                                modifier = Modifier.size(124.dp),
-                                enableHaptics = hapticsEnabled,
-                            )
+                        if (showMascot) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Spacer(
+                                    modifier = Modifier
+                                        .requiredSize(120.dp)
+                                        .graphicsLayer {
+                                            rotationZ = angle()
+                                        }
+                                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                )
+                                InteractiveAdbMascot(
+                                    modifier = Modifier.size(124.dp),
+                                    controller = mascotController,
+                                    enableHaptics = hapticsEnabled,
+                                    enableInteractions = mascotConfig.interactionsEnabled,
+                                )
+                            }
                         }
 
                         Image(

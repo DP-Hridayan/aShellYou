@@ -105,6 +105,7 @@ class SettingsSearchDriftTest {
             "SettingsKeys.ThemeMode",
             "SettingsKeys.GithubReleaseType",
             "SettingsKeys.LocalAdbWorkingMode",
+            "SettingsKeys.MascotMotionMode",
             "SettingsKeys.TerminalFontStyle",
             "SettingsKeys.AutoBackupFrequency",
             "SettingsKeys.AutoBackupType",

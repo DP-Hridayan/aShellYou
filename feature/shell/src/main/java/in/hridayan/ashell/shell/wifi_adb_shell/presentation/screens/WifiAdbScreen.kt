@@ -132,6 +132,7 @@ fun WifiAdbScreen(
         },
         shellViewModel = shellViewModel,
         shellMode = ShellMode.WIFI,
+        isDisconnected = !isConnected,
         onOpenScreen = {
             navController.navigate(NavRoutes.MirrorScreen(ExternalDeviceTransport.WIFI_ADB))
         },

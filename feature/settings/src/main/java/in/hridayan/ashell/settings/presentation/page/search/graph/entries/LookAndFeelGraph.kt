@@ -66,6 +66,12 @@ internal fun SearchScreenScope.lookAndFeelGraph(
             icon(R.drawable.ic_high_density)
         }
 
+        entry(key = SettingsKeys.Mascots) {
+            title(R.string.mascots)
+            description(R.string.des_mascots)
+            icon(R.drawable.ic_smart_toy)
+        }
+
         entry(key = SettingsKeys.HapticsAndVibration) {
             title(R.string.haptics_and_vibration)
             description(R.string.des_haptics_and_vibration)
@@ -86,5 +92,6 @@ internal fun SearchScreenScope.lookAndFeelGraph(
         }
 
         darkThemeGraph(navController)
+        mascotsGraph(navController)
     }
 }
