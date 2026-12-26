@@ -1348,11 +1348,11 @@
     <string name="stopped" comment="State of something that is not running">已停止</string>
     <string name="storage_used_by_ai_models" comment="%.1f = storage size in megabytes">AI 模型已使用 %.1f MB</string>
     <string name="stream_statistics" comment="Overlay over the mirrored video. %1$s is a size, %2$s a frame rate, %3$d a count of dropped frames, %4$s a data rate, %5$s a codec">%1$s · %2$s · %3$d · %4$s · %5$s</string>
-    <string name="style_filled">填充的</string>
-    <string name="style_outlined">外观</string>
+    <string name="style_filled">填充</string>
+    <string name="style_outlined">描边</string>
     <string name="style_rounded">圆角</string>
-    <string name="style_sharp">锋利的</string>
-    <string name="style_two_tone">双音调</string>
+    <string name="style_sharp">直角</string>
+    <string name="style_two_tone">双色</string>
     <string name="subtitle" comment="Field label for Quick Settings tile subtitle text">副标题</string>
     <string name="subtitle_off_state" comment="Field label for tile subtitle text when Quick Settings tile is OFF">副标题 (关闭状态)</string>
     <string name="subtitle_on_state" comment="Field label for tile subtitle text when Quick Settings tile is ON">副标题 (开启状态)</string>
@@ -1774,4 +1774,37 @@ UI 小幅更改。</string>
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">%1$s”停止主持互联网ADB会议。</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s 断开连接 (%2$s)。</string>
     <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">主机停止托管或关闭 Internet ADB 会话。</string>
+    <string name="mascots" comment="Settings entry and screen title for configuring animated ADB mascots">吉祥物</string>
+    <string name="des_mascots" comment="Subtitle under Mascots entry in Look and Feel settings">动态伙伴、Shell 游乐场、动效</string>
+    <string name="mascot_show_app_wide" comment="Master switch title to enable or disable mascots across the app">显示吉祥物</string>
+    <string name="des_mascot_show_app_wide" comment="Master switch description for mascots">在支持的屏幕上显示 ADB 的动画</string>
+    <string name="mascot_where_to_show" comment="Section title grouping screens where mascots appear">显示位置</string>
+    <string name="mascot_hero_about" comment="Toggle title for showing the interactive mascot on the About screen">关于界面</string>
+    <string name="des_mascot_hero_about" comment="Toggle description for About screen mascot">旋转徽章内的互动吉祥物</string>
+    <string name="mascot_shell_screens" comment="Toggle title for showing the animated mascot playground in shell screens">Shell 屏幕</string>
+    <string name="des_mascot_shell_screens" comment="Toggle description for shell mascot playground">键入或运行命令时标记接管和实时反应</string>
+    <string name="mascot_ai_chat" comment="Toggle title for showing the mascot on the AI welcome screen">AI 聊天</string>
+    <string name="des_mascot_ai_chat" comment="Toggle description for AI welcome mascot">在新聊天欢迎屏幕上显示吉祥物</string>
+    <string name="mascot_behavior_and_motion" comment="Section title for mascot interaction and motion preferences">Behavior &amp; motion</string>
+    <string name="mascot_touch_interactions" comment="Toggle title for tap and long-press mascot reactions">触摸交互</string>
+    <string name="des_mascot_touch_interactions" comment="Toggle description for mascot touch reactions">被点击或长按时播放受惊、旋转、眩晕和蓄力反应</string>
+    <string name="mascot_idle_animations" comment="Toggle title for playful random idle animations">有趣的闲置动画</string>
+    <string name="des_mascot_idle_animations" comment="Toggle description for mascot idle animations">闲置时偶尔挥手、打字、东张西望或打瞌睡</string>
+    <string name="mascot_motion_mode" comment="Title for mascot motion mode setting in search">吉祥物运动</string>
+    <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">跟随系统</string>
+    <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">始终活动</string>
+    <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">保持静态</string>
+    <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">吉祥物已关闭</string>
+    <string name="personalization" comment="Section header in Look &amp; Feel settings grouping visual accents like mascots and AI chat bubble">个性化</string>
+    <string name="ai_chat_bubble" comment="Settings entry and screen title for customizing the floating AI chat button">AI 聊天气泡</string>
+    <string name="des_ai_chat_bubble" comment="Subtitle under AI chat bubble entry in Look &amp; Feel settings">可视性、气泡样式</string>
+    <string name="ai_chat_bubble_show" comment="Master switch title to show or hide the floating AI chat bubble on the home screen">显示 AI 聊天提示</string>
+    <string name="des_ai_chat_bubble_show" comment="Switch description explaining how to access AI chat if the floating bubble is hidden">在主屏幕上显示浮动按钮。您仍然可以从应用快捷方式打开聊天室。</string>
+    <string name="ai_chat_bubble_style" comment="Section title for choosing the visual style of the AI chat bubble">气泡样式</string>
+    <string name="ai_chat_bubble_ask_agent" comment="Label inside the extended floating AI chat pill button">询问智能体</string>
+    <string name="cd_ai_bubble_style_terminal" comment="Accessibility label for the terminal spark AI chat bubble style swatch">终端闪光灯样式</string>
+    <string name="cd_ai_bubble_style_cookie" comment="Accessibility label for the spark cookie AI chat bubble style swatch">Spark cookie 气泡样式</string>
+    <string name="cd_ai_bubble_style_agent" comment="Accessibility label for the agent head AI chat bubble style swatch">智能体头像气泡样式</string>
+    <string name="cd_ai_bubble_style_layered" comment="Accessibility label for the layered pulse AI chat bubble style swatch">分层脉冲气泡样式</string>
+    <string name="cd_ai_bubble_style_extended" comment="Accessibility label for the extended pill AI chat bubble style swatch">扩展药丸气泡样式</string>
 </resources>

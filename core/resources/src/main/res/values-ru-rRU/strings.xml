@@ -1813,4 +1813,37 @@
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" остановленный хостинг и Internet ADB сессия.</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s отключено (%2$s).</string>
     <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">Хост-устройство остановило хостинг и закрыло Интернет ADB сессию.</string>
+    <string name="mascots" comment="Settings entry and screen title for configuring animated ADB mascots">Талисманы</string>
+    <string name="des_mascots" comment="Subtitle under Mascots entry in Look and Feel settings">Анимированный компаньон, оболочка игровой площадки, в движении</string>
+    <string name="mascot_show_app_wide" comment="Master switch title to enable or disable mascots across the app">Показать талисманы</string>
+    <string name="des_mascot_show_app_wide" comment="Master switch description for mascots">Отображение анимированного компаньона ADB в поддерживаемых экранах</string>
+    <string name="mascot_where_to_show" comment="Section title grouping screens where mascots appear">Где показать</string>
+    <string name="mascot_hero_about" comment="Toggle title for showing the interactive mascot on the About screen">Об экране</string>
+    <string name="des_mascot_hero_about" comment="Toggle description for About screen mascot">Интерактивный талисман внутри вращающегося значка</string>
+    <string name="mascot_shell_screens" comment="Toggle title for showing the animated mascot playground in shell screens">Экраны оболочки</string>
+    <string name="des_mascot_shell_screens" comment="Toggle description for shell mascot playground">Захват бренда и живые реакции при вводе текста или выполнении команд</string>
+    <string name="mascot_ai_chat" comment="Toggle title for showing the mascot on the AI welcome screen">AI чат</string>
+    <string name="des_mascot_ai_chat" comment="Toggle description for AI welcome mascot">Показывать талисман на новом экране приветствия в чате</string>
+    <string name="mascot_behavior_and_motion" comment="Section title for mascot interaction and motion preferences">Поведение &amp; движение</string>
+    <string name="mascot_touch_interactions" comment="Toggle title for tap and long-press mascot reactions">Взаимодействия касания</string>
+    <string name="des_mascot_touch_interactions" comment="Toggle description for mascot touch reactions">Играть в старт, вращение, головокружение и реакции зарядки при нажатии или удерживании</string>
+    <string name="mascot_idle_animations" comment="Toggle title for playful random idle animations">Игривые анимации бездействия</string>
+    <string name="des_mascot_idle_animations" comment="Toggle description for mascot idle animations">Изредка махайте, тип, оглянись вокруг, или дремать, когда бездейственно</string>
+    <string name="mascot_motion_mode" comment="Title for mascot motion mode setting in search">Движение талисмана</string>
+    <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">Следовать системе</string>
+    <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">Всегда анимировать</string>
+    <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">Все еще поза</string>
+    <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">Талисманы отключены</string>
+    <string name="personalization" comment="Section header in Look &amp; Feel settings grouping visual accents like mascots and AI chat bubble">Персонализация</string>
+    <string name="ai_chat_bubble" comment="Settings entry and screen title for customizing the floating AI chat button">AI чат пузырь</string>
+    <string name="des_ai_chat_bubble" comment="Subtitle under AI chat bubble entry in Look &amp; Feel settings">Видимость, стиль пузырька</string>
+    <string name="ai_chat_bubble_show" comment="Master switch title to show or hide the floating AI chat bubble on the home screen">Показать AI пузырь чата</string>
+    <string name="des_ai_chat_bubble_show" comment="Switch description explaining how to access AI chat if the floating bubble is hidden">Отображать плавающую кнопку на главном экране. Вы можете по-прежнему открывать чат с помощью ярлыка приложения.</string>
+    <string name="ai_chat_bubble_style" comment="Section title for choosing the visual style of the AI chat bubble">Стиль пузырьков</string>
+    <string name="ai_chat_bubble_ask_agent" comment="Label inside the extended floating AI chat pill button">Спросить Агента</string>
+    <string name="cd_ai_bubble_style_terminal" comment="Accessibility label for the terminal spark AI chat bubble style swatch">Стиль пузырьков искры терминала</string>
+    <string name="cd_ai_bubble_style_cookie" comment="Accessibility label for the spark cookie AI chat bubble style swatch">Искра cookie пузырьковый стиль</string>
+    <string name="cd_ai_bubble_style_agent" comment="Accessibility label for the agent head AI chat bubble style swatch">Стиль главного пузыря агента</string>
+    <string name="cd_ai_bubble_style_layered" comment="Accessibility label for the layered pulse AI chat bubble style swatch">Многослойный стиль импульсного пузыря</string>
+    <string name="cd_ai_bubble_style_extended" comment="Accessibility label for the extended pill AI chat bubble style swatch">Расширенный стиль пузырьков с таблетками</string>
 </resources>

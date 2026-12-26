@@ -1995,4 +1995,37 @@ aShell You يحتاج إلى إذن Shizuku لتنفيذ أوامر الاختص
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">توقف%1$s\" عن استضافة دورة بنك ADB على الانترنت.</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s قطع الاتصال (%2$s).</string>
     <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">توقف الجهاز المضيف عن استضافة أو إغلاق جلسة الإنترنت ADB.</string>
+    <string name="mascots" comment="Settings entry and screen title for configuring animated ADB mascots">ماسكوتس</string>
+    <string name="des_mascots" comment="Subtitle under Mascots entry in Look and Feel settings">صاحب متحرك، ملعب قذيفة، حركة</string>
+    <string name="mascot_show_app_wide" comment="Master switch title to enable or disable mascots across the app">إظهار الأقمشة</string>
+    <string name="des_mascot_show_app_wide" comment="Master switch description for mascots">عرض مصاحبة ADB المتحركة في الشاشات المدعومة</string>
+    <string name="mascot_where_to_show" comment="Section title grouping screens where mascots appear">أين تظهر</string>
+    <string name="mascot_hero_about" comment="Toggle title for showing the interactive mascot on the About screen">حول الشاشة</string>
+    <string name="des_mascot_hero_about" comment="Toggle description for About screen mascot">رائحة تفاعلية داخل شارة الدوران</string>
+    <string name="mascot_shell_screens" comment="Toggle title for showing the animated mascot playground in shell screens">شاشات قذيفة</string>
+    <string name="des_mascot_shell_screens" comment="Toggle description for shell mascot playground">العلامة التجارية للاستيلاء والتفاعلات المباشرة أثناء كتابة أو تشغيل الأوامر</string>
+    <string name="mascot_ai_chat" comment="Toggle title for showing the mascot on the AI welcome screen">محادثة AI</string>
+    <string name="des_mascot_ai_chat" comment="Toggle description for AI welcome mascot">إظهار الرسم على شاشة الترحيب الجديدة</string>
+    <string name="mascot_behavior_and_motion" comment="Section title for mascot interaction and motion preferences">السلوك &amp; الحركة</string>
+    <string name="mascot_touch_interactions" comment="Toggle title for tap and long-press mascot reactions">تفاعلات اللمس</string>
+    <string name="des_mascot_touch_interactions" comment="Toggle description for mascot touch reactions">تشغيل البدء، تدوير الدوار، وردود الفعل عند النقر أو الاستمرار</string>
+    <string name="mascot_idle_animations" comment="Toggle title for playful random idle animations">الرسوم المتحركة العاطلة</string>
+    <string name="des_mascot_idle_animations" comment="Toggle description for mascot idle animations">الموجة أحياناً، النوع، النظر حولها، أو إيقاف التشغيل عند الخمول</string>
+    <string name="mascot_motion_mode" comment="Title for mascot motion mode setting in search">حركة الماسكوت</string>
+    <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">اتبع النظام</string>
+    <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">تحريك دائمًا</string>
+    <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">لا تزال تؤلف</string>
+    <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">تم إيقاف تشغيل الماسكوتس</string>
+    <string name="personalization" comment="Section header in Look &amp; Feel settings grouping visual accents like mascots and AI chat bubble">التخصيص</string>
+    <string name="ai_chat_bubble" comment="Settings entry and screen title for customizing the floating AI chat button">فقاعة الدردشة AI</string>
+    <string name="des_ai_chat_bubble" comment="Subtitle under AI chat bubble entry in Look &amp; Feel settings">وضوح، نمط الفقاعة</string>
+    <string name="ai_chat_bubble_show" comment="Master switch title to show or hide the floating AI chat bubble on the home screen">إظهار فقاعة الدردشة AI</string>
+    <string name="des_ai_chat_bubble_show" comment="Switch description explaining how to access AI chat if the floating bubble is hidden">عرض الزر العائم على الشاشة الرئيسية. لا يزال بإمكانك فتح المحادثة من اختصار التطبيق.</string>
+    <string name="ai_chat_bubble_style" comment="Section title for choosing the visual style of the AI chat bubble">نمط الفقاعة</string>
+    <string name="ai_chat_bubble_ask_agent" comment="Label inside the extended floating AI chat pill button">اسأل الوكيل</string>
+    <string name="cd_ai_bubble_style_terminal" comment="Accessibility label for the terminal spark AI chat bubble style swatch">نمط فقاعة الشرارة الطرفية</string>
+    <string name="cd_ai_bubble_style_cookie" comment="Accessibility label for the spark cookie AI chat bubble style swatch">نمط فقاعة الكوكيز</string>
+    <string name="cd_ai_bubble_style_agent" comment="Accessibility label for the agent head AI chat bubble style swatch">نمط فقاعة رأس العميل</string>
+    <string name="cd_ai_bubble_style_layered" comment="Accessibility label for the layered pulse AI chat bubble style swatch">نمط فقاعة النبض الطبقة</string>
+    <string name="cd_ai_bubble_style_extended" comment="Accessibility label for the extended pill AI chat bubble style swatch">نمط فقاعة الحبوب الموسعة</string>
 </resources>
