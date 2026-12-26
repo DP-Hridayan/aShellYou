@@ -1777,4 +1777,37 @@ cdなどのADBコマンドを使用する際に、無効または存在しない
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" はインターネットADB セッションのホストを停止しました。</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s が切断されました (%2$s).</string>
     <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">ホストデバイスがホスティングを停止するか、インターネット ADB セッションを閉じました。</string>
+    <string name="mascots" comment="Settings entry and screen title for configuring animated ADB mascots">Mascots</string>
+    <string name="des_mascots" comment="Subtitle under Mascots entry in Look and Feel settings">アニメーションコンパニオン、シェル遊び場、モーション</string>
+    <string name="mascot_show_app_wide" comment="Master switch title to enable or disable mascots across the app">マスコットを表示</string>
+    <string name="des_mascot_show_app_wide" comment="Master switch description for mascots">サポートされている画面で ADB コンパニオンアニメーションを表示する</string>
+    <string name="mascot_where_to_show" comment="Section title grouping screens where mascots appear">表示場所</string>
+    <string name="mascot_hero_about" comment="Toggle title for showing the interactive mascot on the About screen">画面について</string>
+    <string name="des_mascot_hero_about" comment="Toggle description for About screen mascot">回転するバッジの中のインタラクティブなマスコットです</string>
+    <string name="mascot_shell_screens" comment="Toggle title for showing the animated mascot playground in shell screens">シェル画面</string>
+    <string name="des_mascot_shell_screens" comment="Toggle description for shell mascot playground">コマンドの入力または実行中の乗っ取りやライブリアクションをブランディングする</string>
+    <string name="mascot_ai_chat" comment="Toggle title for showing the mascot on the AI welcome screen">AIチャット</string>
+    <string name="des_mascot_ai_chat" comment="Toggle description for AI welcome mascot">新しいチャットウェルカム画面にマスコットを表示する</string>
+    <string name="mascot_behavior_and_motion" comment="Section title for mascot interaction and motion preferences">ビヘイビア &amp; モーション</string>
+    <string name="mascot_touch_interactions" comment="Toggle title for tap and long-press mascot reactions">タッチ操作</string>
+    <string name="des_mascot_touch_interactions" comment="Toggle description for mascot touch reactions">タップまたは保持時にスタート、スピン、めまい、充電反応を再生します</string>
+    <string name="mascot_idle_animations" comment="Toggle title for playful random idle animations">遊んでいるアニメーションを表示する</string>
+    <string name="des_mascot_idle_animations" comment="Toggle description for mascot idle animations">時折ウェーブ、タイプ、アイドル時に見回したりうなずいたりします</string>
+    <string name="mascot_motion_mode" comment="Title for mascot motion mode setting in search">マスコットの動き</string>
+    <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">システムをフォロー</string>
+    <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">常にアニメーション</string>
+    <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">ポーズをつける</string>
+    <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">マスコットがオフになっています</string>
+    <string name="personalization" comment="Section header in Look &amp; Feel settings grouping visual accents like mascots and AI chat bubble">個人設定</string>
+    <string name="ai_chat_bubble" comment="Settings entry and screen title for customizing the floating AI chat button">AIチャットバブル</string>
+    <string name="des_ai_chat_bubble" comment="Subtitle under AI chat bubble entry in Look &amp; Feel settings">可視性、バブルスタイル</string>
+    <string name="ai_chat_bubble_show" comment="Master switch title to show or hide the floating AI chat bubble on the home screen">AIチャットバブルを表示</string>
+    <string name="des_ai_chat_bubble_show" comment="Switch description explaining how to access AI chat if the floating bubble is hidden">ホーム画面にフローティングボタンを表示します。まだアプリのショートカットからチャットを開くことができます。</string>
+    <string name="ai_chat_bubble_style" comment="Section title for choosing the visual style of the AI chat bubble">バブルスタイル</string>
+    <string name="ai_chat_bubble_ask_agent" comment="Label inside the extended floating AI chat pill button">エージェントに確認する</string>
+    <string name="cd_ai_bubble_style_terminal" comment="Accessibility label for the terminal spark AI chat bubble style swatch">端末のスパークバブルスタイル</string>
+    <string name="cd_ai_bubble_style_cookie" comment="Accessibility label for the spark cookie AI chat bubble style swatch">Spark cookieバブルスタイル</string>
+    <string name="cd_ai_bubble_style_agent" comment="Accessibility label for the agent head AI chat bubble style swatch">エージェントのヘッドバブルスタイル</string>
+    <string name="cd_ai_bubble_style_layered" comment="Accessibility label for the layered pulse AI chat bubble style swatch">Layered pulse bubble style</string>
+    <string name="cd_ai_bubble_style_extended" comment="Accessibility label for the extended pill AI chat bubble style swatch">拡張ピルバブルスタイル</string>
 </resources>
