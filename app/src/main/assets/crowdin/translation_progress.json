@@ -32,7 +32,7 @@
     "androidCode": "fa-rIR",
     "editorCode": "fa",
     "locale": "fa-IR",
-    "translationProgress": 86,
+    "translationProgress": 84,
     "approvalProgress": 0
   },
   {
@@ -50,7 +50,7 @@
     "androidCode": "hi-rIN",
     "editorCode": "hi",
     "locale": "hi-IN",
-    "translationProgress": 92,
+    "translationProgress": 91,
     "approvalProgress": 0
   },
   {
@@ -104,8 +104,8 @@
     "androidCode": "tr-rTR",
     "editorCode": "tr",
     "locale": "tr-TR",
-    "translationProgress": 86,
-    "approvalProgress": 71
+    "translationProgress": 84,
+    "approvalProgress": 70
   },
   {
     "languageId": "uk",
@@ -122,8 +122,8 @@
     "androidCode": "vi-rVN",
     "editorCode": "vi",
     "locale": "vi-VN",
-    "translationProgress": 85,
-    "approvalProgress": 53
+    "translationProgress": 84,
+    "approvalProgress": 52
   },
   {
     "languageId": "zh-CN",
@@ -131,7 +131,7 @@
     "androidCode": "zh-rCN",
     "editorCode": "zhcn",
     "locale": "zh-CN",
-    "translationProgress": 100,
+    "translationProgress": 99,
     "approvalProgress": 0
   },
   {
@@ -140,7 +140,7 @@
     "androidCode": "zh-rTW",
     "editorCode": "zhtw",
     "locale": "zh-TW",
-    "translationProgress": 92,
+    "translationProgress": 91,
     "approvalProgress": 0
   }
 ]
