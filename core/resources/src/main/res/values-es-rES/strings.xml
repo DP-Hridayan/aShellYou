@@ -1777,4 +1777,37 @@
     <string name="internet_adb_disconnected_host_stopped_msg" comment="Dialog message shown to the controller when the host device stopped hosting">\"%1$s\" dejó de albergar la sesión de Internet ADB.</string>
     <string name="internet_adb_disconnected_generic_msg" comment="Dialog message shown to the controller when the Internet ADB connection closed">%1$s desconectado (%2$s).</string>
     <string name="mirror_ended_internet_adb_disconnected" comment="Explains that Internet ADB mirroring ended because the remote host stopped hosting or closed the session">El dispositivo anfitrión dejó de alojar o cerró la sesión de Internet ADB.</string>
+    <string name="mascots" comment="Settings entry and screen title for configuring animated ADB mascots">Mascotas</string>
+    <string name="des_mascots" comment="Subtitle under Mascots entry in Look and Feel settings">Compañía animada, parque de conchas, movimiento</string>
+    <string name="mascot_show_app_wide" comment="Master switch title to enable or disable mascots across the app">Mostrar mascotas</string>
+    <string name="des_mascot_show_app_wide" comment="Master switch description for mascots">Mostrar el complemento ADB animado en pantallas compatibles</string>
+    <string name="mascot_where_to_show" comment="Section title grouping screens where mascots appear">Dónde mostrar</string>
+    <string name="mascot_hero_about" comment="Toggle title for showing the interactive mascot on the About screen">Acerca de la pantalla</string>
+    <string name="des_mascot_hero_about" comment="Toggle description for About screen mascot">Mascota interactiva dentro de la insignia de giro</string>
+    <string name="mascot_shell_screens" comment="Toggle title for showing the animated mascot playground in shell screens">Pantallas de Shell</string>
+    <string name="des_mascot_shell_screens" comment="Toggle description for shell mascot playground">Marca de adquisiciones y reacciones en vivo al escribir o ejecutar comandos</string>
+    <string name="mascot_ai_chat" comment="Toggle title for showing the mascot on the AI welcome screen">Chat IA</string>
+    <string name="des_mascot_ai_chat" comment="Toggle description for AI welcome mascot">Mostrar la mascota en la nueva pantalla de bienvenida del chat</string>
+    <string name="mascot_behavior_and_motion" comment="Section title for mascot interaction and motion preferences">Comportamiento &amp; movimiento</string>
+    <string name="mascot_touch_interactions" comment="Toggle title for tap and long-press mascot reactions">Pulsar interacciones</string>
+    <string name="des_mascot_touch_interactions" comment="Toggle description for mascot touch reactions">Juega la estrella, gire, mareos, y reacciones de carga cuando toque o mantenga</string>
+    <string name="mascot_idle_animations" comment="Toggle title for playful random idle animations">Animaciones reproducidas</string>
+    <string name="des_mascot_idle_animations" comment="Toggle description for mascot idle animations">Ocasionalmente ondea, tipo, mire hacia el otro lado o desconecte cuando esté inactivo</string>
+    <string name="mascot_motion_mode" comment="Title for mascot motion mode setting in search">Movimiento de mascota</string>
+    <string name="mascot_motion_follow_system" comment="Radio option to match system animator duration scale">Seguir sistema</string>
+    <string name="mascot_motion_always_on" comment="Radio option to always play mascot animations">Siempre animar</string>
+    <string name="mascot_motion_still" comment="Radio option to keep mascots on a calm static pose">Seguir pose</string>
+    <string name="mascot_disabled_preview" comment="Short message shown in Mascots settings preview when mascots are disabled">Las mascotas están desactivadas</string>
+    <string name="personalization" comment="Section header in Look &amp; Feel settings grouping visual accents like mascots and AI chat bubble">Personalización</string>
+    <string name="ai_chat_bubble" comment="Settings entry and screen title for customizing the floating AI chat button">Burbuja de chat de IA</string>
+    <string name="des_ai_chat_bubble" comment="Subtitle under AI chat bubble entry in Look &amp; Feel settings">Visibilidad, estilo burbuja</string>
+    <string name="ai_chat_bubble_show" comment="Master switch title to show or hide the floating AI chat bubble on the home screen">Mostrar burbuja de chat de IA</string>
+    <string name="des_ai_chat_bubble_show" comment="Switch description explaining how to access AI chat if the floating bubble is hidden">Mostrar el botón flotante en la pantalla de inicio. Todavía puede abrir el chat desde el acceso directo de la aplicación.</string>
+    <string name="ai_chat_bubble_style" comment="Section title for choosing the visual style of the AI chat bubble">Estilo de burbuja</string>
+    <string name="ai_chat_bubble_ask_agent" comment="Label inside the extended floating AI chat pill button">Preguntar agente</string>
+    <string name="cd_ai_bubble_style_terminal" comment="Accessibility label for the terminal spark AI chat bubble style swatch">Estilo de chispa de terminal</string>
+    <string name="cd_ai_bubble_style_cookie" comment="Accessibility label for the spark cookie AI chat bubble style swatch">Estilo de burbuja de galletas de Spark</string>
+    <string name="cd_ai_bubble_style_agent" comment="Accessibility label for the agent head AI chat bubble style swatch">Estilo de burbuja de agente</string>
+    <string name="cd_ai_bubble_style_layered" comment="Accessibility label for the layered pulse AI chat bubble style swatch">Estilo de burbuja de pulso apilada</string>
+    <string name="cd_ai_bubble_style_extended" comment="Accessibility label for the extended pill AI chat bubble style swatch">Estilo de burbuja de píldora extendida</string>
 </resources>
