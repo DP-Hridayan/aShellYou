@@ -192,8 +192,8 @@
 
 <p align="start">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/translations-dark.svg?ts=1797246691">
-    <source media="(prefers-color-scheme: light)" srcset="docs/translations-light.svg?ts=1797246691">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/translations-dark.svg?ts=1798777201">
+    <source media="(prefers-color-scheme: light)" srcset="docs/translations-light.svg?ts=1798777201">
     <img src="translations-light.svg" alt="Translation Progress" />
   </picture>
 </p>
@@ -212,9 +212,9 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)"
-    srcset="https://star-chart-xi.vercel.app/api/stars?repo=DP-Hridayan/aShellYou&theme=dark&v=4">
+    srcset="https://star-chart-xi.vercel.app/api/stars?repo=DP-Hridayan/aShellYou&theme=dark&v=5">
   <img alt="Star History"
-    src="https://star-chart-xi.vercel.app/api/stars?repo=DP-Hridayan/aShellYou&theme=light&v=4">
+    src="https://star-chart-xi.vercel.app/api/stars?repo=DP-Hridayan/aShellYou&theme=light&v=5">
 </picture>
 
 <br/>
