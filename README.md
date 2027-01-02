@@ -212,9 +212,9 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)"
-    srcset="https://stars.ashellyou.com/DP-Hridayan/aShellYou?theme=dark">
+    srcset="https://stars.ashellyou.com?theme=dark">
   <img alt="Star History"
-    src="https://stars.ashellyou.com/DP-Hridayan/aShellYou">
+    src="https://stars.ashellyou.com">
 </picture>
 
 <br/>
